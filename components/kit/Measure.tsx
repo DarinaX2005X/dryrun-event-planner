@@ -46,7 +46,30 @@ export interface MeasureProps {
   marks?: { at: number; label: string }[];
   /** Hide the part names above the blade (a narrow place). */
   bare?: boolean;
+  /** Draw the tape's case at the start of the blade, with the Dry Run mark printed on it. For a hero tape with room at its left. */
+  housing?: boolean;
   className?: string;
+}
+
+/**
+ * The tape's case, seen from above like the blade: a steel housing with the Dry Run mark on its hub
+ * and the blade leaving through the mouth at its right. The blade spans y 25 to 115 of the 140 units.
+ */
+function Housing() {
+  return (
+    <svg className="measure__housing" viewBox="0 0 124 140" aria-hidden="true">
+      <rect className="measure__housing-body" x="2" y="2" width="116" height="136" rx="24" />
+      <rect className="measure__housing-face" x="12" y="12" width="96" height="116" rx="16" />
+      <circle className="measure__housing-hub" cx="58" cy="70" r="28" />
+      <g className="measure__housing-mark" transform="translate(42 54)">
+        <rect x="2.5" y="9" width="2.8" height="15" rx="0.8" />
+        <path fillRule="evenodd" d="M5.3 12h17.2v9H5.3Z M9 12h1.6v3.4H9Z M13.2 12h1.8v4.8h-1.8Z M17.6 12h1.6v3.4h-1.6Z" />
+        <rect x="25.8" y="4" width="3" height="24" rx="1" />
+      </g>
+      <rect className="measure__housing-mouth" x="110" y="21" width="14" height="98" rx="3" />
+      <rect className="measure__housing-lock" x="30" y="-1" width="34" height="9" rx="3" />
+    </svg>
+  );
 }
 
 function niceStep(raw: number) {
@@ -70,6 +93,7 @@ export function Measure({
   size = "row",
   marks = [],
   bare,
+  housing,
   className,
 }: MeasureProps) {
   const total = parts.reduce((s, p) => s + p.value, 0);
@@ -88,6 +112,7 @@ export function Measure({
   const style = {
     "--m-len": pct(Math.min(total, limit)),
     "--m-total": pct(Math.max(total, limit)),
+    "--m-end": pct(total),
     "--m-limit": pct(limit),
     "--m-over": fits ? "0%" : pct(over),
     "--m-was": was !== undefined ? pct(was) : "0%",
@@ -102,6 +127,7 @@ export function Measure({
         was !== undefined && "measure--was",
         marks.length > 0 && "measure--marks",
         bare && "measure--bare",
+        housing && "measure--housing",
         className,
       ]
         .filter(Boolean)
@@ -113,8 +139,10 @@ export function Measure({
       </figcaption>
       <div className="measure__rule" style={style} aria-hidden="true">
         <div className="measure__track">
+          {housing && <Housing />}
           <span className="measure__blade" />
           {!fits && <span className="measure__over" />}
+          <span className="measure__hook" />
           {segs.slice(1).map((s) => (
             <span key={s.key} className="measure__joint" style={{ left: pct(s.start) }} />
           ))}

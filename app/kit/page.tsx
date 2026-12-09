@@ -211,10 +211,7 @@ export default function KitPage() {
     <main className="kit" id="main">
       <header className="kit__top">
         <Brand href="/kit" />
-        <p className="kit__lead">
-          The parts Dry Run is built from, shown on one event: Maya&apos;s wedding, 80 guests, $18,000, Saturday 20 March 2027. Values live in app/globals.css,
-          reasons in .vibemachina/DESIGN.md.
-        </p>
+        <Button variant="secondary">Try a sample</Button>
       </header>
 
       {/* 1. The first screen: one object, the day measured against the venue */}
@@ -232,6 +229,7 @@ export default function KitPage() {
         <div className="kit__heroObject">
           <Measure
             size="hero"
+            housing
             caption="Maya's wedding day, as Dry Run ran it"
             parts={DAY_FIRST}
             limit={540}
@@ -340,14 +338,14 @@ export default function KitPage() {
           </div>
         </div>
         <div className="kit__pair">
-          <Page title="Budget" round={2} state="go" owner="workhorse" callWord="Approved after 1 return">
+          <Page title="Budget" round={2} state="go" owner="workhorse" callWord="Approved after 1 return" fill={18000 / 18000}>
             <Ledger lines={REVISED} budget={18000} currency="USD" caption="Budget, revised" />
           </Page>
           <div className="kit__stack">
             <Page title="Budget with a live band" round={3} state="yours" owner="devil" callWord="Your decision">
               <Ledger lines={OVER} budget={18000} currency="USD" caption="Budget with a live band" />
             </Page>
-            <Page title="Checklist" round={2} state="go" owner="workhorse">
+            <Page title="Checklist" round={2} state="go" owner="workhorse" fill={37 / 101}>
               <ul aria-label="This week">
                 <TaskItem
                   title="Book the venue"

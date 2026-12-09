@@ -35,9 +35,25 @@
   --standby: #a9c0ee; /* pencil graphite: being checked now. 9.7:1 on field */
   --pencil: rgba(236, 238, 230, 0.5); /* earlier measurement left on the tape */
 
+  /* ---- Steel: the tape's hook and its case ---- */
+  --steel: #2b322e;
+  --steel-face: #1f2522;
+  --steel-edge: rgba(255, 244, 214, 0.32); /* the lamp catching a steel edge */
+
   /* ---- Lamp: one warm lamp above the bench, upper left ---- */
-  --lamp-light: radial-gradient(80% 60% at 18% -12%, rgba(255, 236, 190, 0.09), rgba(255, 236, 190, 0.02) 50%, transparent 78%);
-  --board-light: linear-gradient(160deg, rgba(255, 244, 214, 0.045), transparent 42%);
+  --lamp-light: radial-gradient(70% 55% at 20% -8%, rgba(255, 236, 190, 0.11), rgba(255, 236, 190, 0.03) 48%, transparent 76%);
+  --board-light: linear-gradient(160deg, rgba(255, 244, 214, 0.05), transparent 42%);
+  /* the mat's own grain, a few percent, so the big green field reads as a material and does not band */
+  --mat-grain: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='g'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .92 0 0 0 0 .95 0 0 0 0 .9 0 0 0 .05 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23g)'/%3E%3C/svg%3E");
+  /* the curve of a steel blade under a lamp: a bright band near the top edge, the lower edge in shade */
+  --blade-sheen: linear-gradient(
+    180deg,
+    rgba(255, 255, 255, 0.42) 0,
+    rgba(255, 255, 255, 0.12) 16%,
+    rgba(255, 255, 255, 0) 38%,
+    rgba(60, 40, 0, 0.08) 72%,
+    rgba(60, 40, 0, 0.24) 100%
+  );
 
   /* ---- Compatibility aliases for screens built on the first kit. New code uses the names above ---- */
   --gel: var(--tape);
@@ -70,7 +86,8 @@
   --t-amount: 700 19px / 1.3 var(--font-d); /* money and counts in rows */
   --t-heading: 700 20px / 1.25 var(--font-t); /* part and section headings */
   --t-body: 400 16px / 1.5 var(--font-t); /* reading text, values */
-  --t-label: 700 14px / 1.35 var(--font-t); /* labels, call words, agent names */
+  --t-strong: 700 16px / 1.35 var(--font-t); /* buttons, agent names, block names on the run, totals' labels */
+  --t-label: 700 14px / 1.35 var(--font-t); /* labels, call words */
   --t-note: 400 14px / 1.45 var(--font-t); /* help, evidence, second lines */
   --t-scale: 700 12px / 1 var(--font-d); /* numerals printed on the blade, never prose */
   --wdth-display: 72;
@@ -95,7 +112,7 @@
   --desk-width: 340px;
   --reading: 68ch;
   --blade: 28px; /* height of the tape blade in the Measure */
-  --blade-edge: 6px; /* the tape along the top edge of a plan part */
+  --blade-edge: 8px; /* the tape lying across the top edge of a plan part */
 
   /* ---- Shadows: one lamp, upper left; boards cast down and right onto the mat ---- */
   --lie: 0 1px 0 rgba(0, 0, 0, 0.45), 0 18px 36px -20px rgba(0, 0, 0, 0.8);
@@ -129,7 +146,7 @@ html {
 body {
   margin: 0;
   min-height: 100vh;
-  background: var(--lamp-light), var(--field);
+  background: var(--lamp-light), var(--mat-grain), var(--field);
   color: var(--on-field);
   font: var(--t-body);
   -webkit-font-smoothing: antialiased;
@@ -241,8 +258,7 @@ a:hover {
   padding: 0 var(--s-5);
   border: 1px solid transparent;
   border-radius: var(--corner);
-  font: var(--t-label);
-  font-size: 16px;
+  font: var(--t-strong);
   cursor: pointer;
   text-decoration: none;
   transition:
@@ -678,8 +694,7 @@ textarea.field__control {
     background-color var(--d-hover) ease;
 }
 .agent__name {
-  font: var(--t-label);
-  font-size: 16px;
+  font: var(--t-strong);
   color: var(--on-field);
   padding-top: 2px;
 }
@@ -787,14 +802,79 @@ textarea.field__control {
   top: 0;
   bottom: 0;
   width: var(--m-len);
-  background: var(--tape);
+  background: var(--blade-sheen), var(--tape);
   border-radius: 2px 0 0 2px;
   box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.35),
-    inset 0 -2px 0 rgba(0, 0, 0, 0.16),
+    inset 0 1px 0 rgba(255, 255, 255, 0.45),
+    inset 0 -2px 0 rgba(0, 0, 0, 0.18),
     var(--lie);
   transform-origin: left;
   animation: blade-pull var(--d-pull) var(--ease-pull) both;
+}
+/* the hook at the free end of the blade: a bent steel tab that hangs over the edge of what is measured */
+.measure__hook {
+  position: absolute;
+  top: -3px;
+  bottom: -9px;
+  left: var(--m-end);
+  width: 5px;
+  margin-left: -2px;
+  border-radius: 0 2px 2px 0;
+  background: linear-gradient(90deg, var(--steel-edge), var(--steel) 45%);
+  box-shadow:
+    1px 0 0 rgba(0, 0, 0, 0.5),
+    3px 6px 8px -3px rgba(0, 0, 0, 0.7);
+  /* the blade arrives, then the hook drops over the end */
+  animation: hook-in var(--d-local) var(--ease-snap) calc(var(--d-pull) - 120ms) both;
+}
+@keyframes hook-in {
+  from {
+    opacity: 0;
+    transform: translateY(-6px);
+  }
+}
+.measure--hero .measure__hook {
+  width: 9px;
+  margin-left: -4px;
+  top: -6px;
+  bottom: -16px;
+}
+/* the case the blade is pulled from: the mark is printed on it */
+/* the mouth of the case (x 110 of 124) sits on the start of the blade, the blade (y 25 to 115 of 140) runs out of it */
+.measure--housing .measure__rule {
+  padding-left: calc(var(--m-blade) * 1.23);
+}
+.measure__housing {
+  position: absolute;
+  left: calc(var(--m-blade) * -1.222);
+  top: calc(var(--m-blade) * -0.278);
+  width: calc(var(--m-blade) * 1.378);
+  max-width: none;
+  height: auto;
+  z-index: 2;
+  filter: drop-shadow(6px 14px 14px rgba(0, 0, 0, 0.55));
+}
+.measure__housing-body {
+  fill: var(--steel);
+  stroke: var(--steel-edge);
+  stroke-width: 1.5;
+}
+.measure__housing-face {
+  fill: var(--steel-face);
+}
+.measure__housing-hub {
+  fill: var(--steel);
+  stroke: rgba(0, 0, 0, 0.5);
+  stroke-width: 2;
+}
+.measure__housing-mark {
+  fill: var(--tape);
+}
+.measure__housing-mouth {
+  fill: var(--field-inset);
+}
+.measure__housing-lock {
+  fill: var(--tape);
 }
 @keyframes blade-pull {
   from {
@@ -807,8 +887,8 @@ textarea.field__control {
   bottom: 0;
   left: var(--m-limit);
   width: var(--m-over);
-  background: var(--hold-fill);
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.25);
+  background: var(--blade-sheen), var(--hold-fill);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.3);
   animation: over-in var(--d-page) var(--ease-pull) calc(var(--d-pull) - 120ms) both;
   transform-origin: left;
 }
@@ -859,7 +939,6 @@ textarea.field__control {
   position: absolute;
   bottom: calc(100% + 8px);
   font: var(--t-note);
-  font-size: 13px;
   color: var(--on-field-2);
   white-space: nowrap;
   overflow: hidden;
@@ -918,9 +997,22 @@ textarea.field__control {
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
 }
+/* on the hero the overrun is said under the end of the blade, the figure in the title voice */
 .measure--hero .measure__end {
-  font: var(--t-time);
-  font-size: 28px;
+  font: var(--t-title);
+  font-variation-settings: "wdth" var(--wdth-display);
+  top: calc(100% + var(--s-3));
+  left: auto;
+  right: calc(100% - var(--m-end));
+  transform: none;
+}
+/* when it fits, what is left is said under the gap, ending at the limit line */
+.measure--hero.measure--fit .measure__end {
+  right: calc(100% - var(--m-limit));
+}
+/* a day that ends in time but breaks inside: the break is the news, the verdict says the rest */
+.measure--hero.measure--fit.measure--marks .measure__end {
+  display: none;
 }
 .measure--over .measure__end {
   color: var(--hold);
@@ -971,7 +1063,6 @@ textarea.field__control {
   left: var(--m-was);
   transform: translateX(-50%);
   font: var(--t-note);
-  font-size: 13px;
   color: var(--on-field-3);
   white-space: nowrap;
   text-decoration: line-through;
@@ -988,7 +1079,14 @@ textarea.field__control {
   padding-bottom: var(--s-5);
 }
 .measure--hero .measure__blade {
-  border-radius: 4px 0 0 4px;
+  border-radius: var(--corner) 0 0 var(--corner);
+}
+/* on the hero the blade ends in open mat: no dashed path and no graduations past its end */
+.measure--hero .measure__track {
+  background: none;
+}
+.measure--hero .measure__tick--off {
+  display: none;
 }
 .measure--hero .measure__tick::before {
   height: 22%;
@@ -1002,7 +1100,6 @@ textarea.field__control {
   bottom: 12%;
   transform: translateX(6px);
   font: var(--t-time);
-  font-size: clamp(16px, 1.8vw, 26px);
   font-variation-settings: "wdth" var(--wdth-display);
   color: var(--on-tape);
 }
@@ -1012,10 +1109,10 @@ textarea.field__control {
 .measure--hero .measure__num {
   z-index: 1;
   padding: 0 4px;
-  background: var(--tape);
 }
+.measure--hero .measure__rule,
 .measure--hero.measure--marks .measure__rule {
-  padding-bottom: 56px;
+  padding-bottom: var(--s-8);
 }
 .measure--marks .measure__verdict {
   color: var(--hold);
@@ -1025,8 +1122,7 @@ textarea.field__control {
 }
 .measure--hero .measure__over .measure__num,
 .measure--hero .measure__seg {
-  font: var(--t-label);
-  font-size: 15px;
+  font: var(--t-strong);
 }
 .measure--hero .measure__seg {
   bottom: calc(100% + 12px);
@@ -1039,7 +1135,7 @@ textarea.field__control {
 }
 .measure--hero .measure__limitlab {
   top: 0;
-  font-size: 16px;
+  font: var(--t-strong);
 }
 .measure--hero .measure__head {
   order: 2;
@@ -1048,7 +1144,7 @@ textarea.field__control {
   font: var(--t-note);
 }
 .measure--hero .measure__verdict {
-  font-size: 16px;
+  font: var(--t-strong);
 }
 
 /* ==========================================================================
@@ -1079,99 +1175,139 @@ textarea.field__control {
     opacity: 0;
   }
 }
-/* the tape along the top edge */
+/* The tape lies across the board's top edge, half on the board and half on the mat, from the
+   board's left margin to its right edge. The right edge is the limit. Its length is the real share
+   of the limit when the screen passes `fill`, otherwise the state's resting length. */
 .page__tape {
   position: absolute;
-  left: 0;
+  left: var(--s-5);
   right: 0;
-  top: 0;
+  top: calc(var(--blade-edge) * -0.5);
   height: var(--blade-edge);
-  border-radius: var(--corner) var(--corner) 0 0;
-  overflow: hidden;
-  background: var(--tape-track);
+  pointer-events: none;
 }
 .page__tape::before {
   content: "";
   position: absolute;
-  left: 0;
-  top: 0;
-  bottom: 0;
-  width: 100%;
-  background: repeating-linear-gradient(90deg, rgba(23, 20, 10, 0.5) 0 1px, transparent 1px 10px), var(--tape);
+  inset: 0;
+  border-radius: 1px 0 0 1px;
+  background:
+    repeating-linear-gradient(90deg, rgba(23, 20, 10, 0.55) 0 1px, transparent 1px 9px) 0 0 / 100% 45% no-repeat,
+    var(--blade-sheen),
+    var(--tape);
+  box-shadow: 0 3px 6px -2px rgba(0, 0, 0, 0.7);
   transform-origin: left;
-  transform: scaleX(var(--tape-len, 0));
+  transform: scaleX(var(--tape-len, var(--tape-rest, 0)));
   transition: transform var(--d-pull) var(--ease-pull);
 }
+/* the red length past the edge, and the pencil, live in ::after */
 .page__tape::after {
   content: "";
   position: absolute;
   top: 0;
   bottom: 0;
-  left: 82%;
+  left: 100%;
   width: 0;
-  background: var(--hold-fill);
+}
+/* the limit: a short line standing up at the board's right edge */
+.page::before {
+  content: "";
+  position: absolute;
+  right: -1px;
+  top: calc(var(--blade-edge) * -1.6);
+  width: 2px;
+  height: calc(var(--blade-edge) * 3.2);
+  border-radius: 1px;
+  background: var(--on-field-3);
+}
+.page--queued::before {
+  display: none;
 }
 .page--queued {
   background: transparent;
   box-shadow: inset 0 0 0 1px var(--field-line);
 }
+/* waiting: the tape is not pulled; only its dashed path on the edge */
 .page--queued .page__tape {
+  height: 2px;
+  top: -1px;
   background: repeating-linear-gradient(90deg, var(--tape-track) 0 10px, transparent 10px 14px);
 }
+.page--queued .page__tape::before {
+  display: none;
+}
+/* drafting: the blade runs out and back while Workhorse works */
 .page--drafting .page__tape::before {
   animation: tape-draft 1600ms var(--ease-pull) infinite alternate;
 }
 @keyframes tape-draft {
   from {
-    transform: scaleX(0.1);
+    transform: scaleX(0.12);
   }
   to {
-    transform: scaleX(0.7);
+    transform: scaleX(0.66);
   }
 }
-.page--standby .page__tape::before,
-.page--go .page__tape::before,
-.page--yours .page__tape::before {
-  --tape-len: 0.82;
+.page--standby {
+  --tape-rest: 0.9;
+}
+.page--go {
+  --tape-rest: 0.8;
+}
+.page--yours {
+  --tape-rest: 1;
 }
 /* checking: the pencil runs along the pulled tape */
 .page--standby .page__tape::after {
   left: 0;
-  width: 3px;
+  top: -4px;
+  bottom: -4px;
+  width: 2px;
   background: var(--standby);
   animation: pencil-run 2200ms ease-in-out infinite alternate;
 }
 @keyframes pencil-run {
   to {
-    transform: translateX(calc(min(82cqi, 600px)));
+    transform: translateX(calc(100cqi - var(--s-5) - var(--s-6)));
   }
 }
 .page--standby {
   container-type: inline-size;
 }
-/* sent back: the blade runs past the limit, the overflow red */
+.page--standby::before {
+  background: var(--standby);
+}
+/* sent back: the blade reaches the edge and runs past it onto the mat, the overflow red with the hook at its end */
 .page--hold .page__tape::before {
-  --tape-len: 0.82;
+  transform: scaleX(1);
 }
 .page--hold .page__tape::after {
-  width: 18%;
-  animation: over-in var(--d-page) var(--ease-pull) var(--d-pull) both;
+  width: var(--s-4);
+  border-radius: 0 1px 1px 0;
+  background: var(--blade-sheen), var(--hold-fill);
+  box-shadow:
+    inset -3px 0 0 var(--steel),
+    0 3px 6px -2px rgba(0, 0, 0, 0.7);
   transform-origin: left;
+  animation: over-in var(--d-page) var(--ease-pull) var(--d-pull) both;
+}
+.page--hold::before {
+  background: var(--hold);
 }
 .page--hold {
   box-shadow:
     inset 0 0 0 1px rgba(255, 106, 85, 0.45),
     var(--lie);
 }
-.page--go .page__tape::after {
-  left: 86%;
-  width: 2px;
+/* approved: the blade ends short of the edge, the limit line green */
+.page--go::before {
   background: var(--go);
 }
-.page--yours .page__tape::after {
-  left: 82%;
+/* your decision: the blade stopped against the edge, the limit line in the accent, breathing */
+.page--yours::before {
   width: 3px;
   background: var(--tape-bright);
+  animation: call-wait 1600ms ease-in-out infinite;
 }
 .page__head {
   display: flex;
@@ -1181,7 +1317,6 @@ textarea.field__control {
 }
 .page__title {
   font: var(--t-heading);
-  font-size: 22px;
   color: var(--on-field);
 }
 .page__rev {
@@ -1211,17 +1346,21 @@ textarea.field__control {
   color: var(--on-field-3);
 }
 /* earlier rounds: pencil marks left at the head of the tape, one per earlier measurement */
+/* pencil risks across the head of the tape, one per earlier measurement */
 .page__marks {
   position: absolute;
-  top: calc(var(--blade-edge) + 4px);
-  left: var(--s-6);
+  z-index: 1;
+  top: calc(var(--blade-edge) * -1.25);
+  left: calc(var(--s-5) + var(--s-2));
   display: flex;
-  gap: 5px;
+  gap: 6px;
 }
 .page__marks span {
   width: 2px;
-  height: 10px;
-  background: var(--pencil);
+  height: calc(var(--blade-edge) * 2.5);
+  border-radius: 1px;
+  background: var(--on-field-2);
+  transform: rotate(8deg);
 }
 .page__under {
   display: none;
@@ -1288,8 +1427,7 @@ textarea.field__control {
   padding-top: var(--s-4);
 }
 .pline--total .pline__label {
-  font: var(--t-label);
-  font-size: 16px;
+  font: var(--t-strong);
 }
 .pline--total .pline__figure {
   font-size: 22px;
@@ -1386,7 +1524,6 @@ textarea.field__control {
 .scale__lab {
   position: absolute;
   font: var(--t-scale);
-  font-size: 13px;
   font-variation-settings: "wdth" var(--wdth-display);
   white-space: nowrap;
 }
@@ -1558,13 +1695,11 @@ textarea.field__control {
 }
 .run__end {
   font: var(--t-note);
-  font-size: 13px;
   color: var(--on-field-3);
   margin-top: 4px;
 }
 .run__what {
-  font: var(--t-label);
-  font-size: 17px;
+  font: var(--t-strong);
   color: var(--on-field);
 }
 .run__who {
@@ -1729,7 +1864,6 @@ textarea.field__control {
 }
 .task__date {
   font: var(--t-time);
-  font-size: 20px;
   font-variation-settings: "wdth" var(--wdth-display);
   color: var(--on-field);
 }
@@ -1868,8 +2002,11 @@ textarea.field__control {
   .page {
     padding: calc(var(--blade-edge) + var(--s-4)) var(--s-4) var(--s-5);
   }
-  .page__marks {
+  .page__tape {
     left: var(--s-4);
+  }
+  .page__marks {
+    left: calc(var(--s-4) + var(--s-2));
   }
   .run::before,
   .run__row--past::after,

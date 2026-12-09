@@ -14,11 +14,6 @@
   gap: var(--s-5);
   flex-wrap: wrap;
 }
-.kit__lead {
-  font: var(--t-note);
-  color: var(--on-field-2);
-  max-width: 62ch;
-}
 
 /* First screen: the headline in the lamp's light, the tape crossing the whole frame under it */
 .kit__hero {
@@ -254,8 +249,10 @@
     margin-right: calc(var(--s-4) * -1);
     overflow: hidden;
   }
+  /* the tape keeps its size and is cut by the left edge, so the end of the day and the limit stay in frame */
   .kit__heroObject .measure__rule {
-    min-width: 640px;
+    width: 640px;
+    margin-left: calc(100% - 640px);
   }
   .kit__band {
     padding: var(--s-4);

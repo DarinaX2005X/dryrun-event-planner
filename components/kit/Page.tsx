@@ -5,12 +5,15 @@ import { Reason, type WhyLike } from "./Reason";
 
 /**
  * A part of the plan (budget, the day, checklist) is a board on the bench with a measuring tape
- * along its top edge. The state is what the tape does, plus the word:
- * queued: the tape is not pulled (dashed track), drafting: the blade runs out and back,
- * standby: pulled to the limit while a pencil runs along it, hold: it runs past the limit and the
- * overflow is red, go: it ends short of the limit, yours: it stops at the limit and waits.
- * Earlier rounds are pencil marks at the head of the tape, one per earlier measurement.
+ * lying across its top edge. The board's right edge is the part's limit. The state is what the tape
+ * does, plus the word:
+ * queued: the tape is not pulled (dashed path), drafting: the blade runs out and back,
+ * standby: pulled close to the edge while a pencil runs along it, hold: it runs past the edge onto
+ * the mat and the overflow is red, go: it ends short of the edge, yours: it stops against the edge and waits.
+ * `fill` gives the real share of the limit (spent / budget, day length / venue hours) for the length.
+ * Earlier rounds are pencil risks across the head of the tape, one per earlier measurement.
  * Nothing is ever laid over a part: its states are changes of the part itself.
+ * Keep `overflow: visible` on whatever holds a Page, so the tape can cross the board's edges.
  */
 
 /** Kept for screens built on the first kit. Every round now shares one surface. */
@@ -43,16 +46,24 @@ export interface PageProps {
   /** Play the arrival of a redone part once. */
   arrive?: boolean;
   headingLevel?: 2 | 3;
+  /**
+   * How much of its limit this part uses, from the real numbers (budget spent / budget, day length / venue hours).
+   * Sets the length of the tape on the board's top edge; the board's right edge is the limit.
+   * Without it the tape takes the state's resting length. A held part always runs past the edge.
+   */
+  fill?: number;
   className?: string;
 }
 
 const CALL: Record<PageState, CallKind> = { queued: "queued", drafting: "drafting", standby: "standby", hold: "hold", go: "go", yours: "yours" };
 
-export function Page({ title, round = 1, state, owner, callWord, children, arrive, headingLevel = 3, className }: PageProps) {
+export function Page({ title, round = 1, state, owner, callWord, children, arrive, headingLevel = 3, fill, className }: PageProps) {
   const H = headingLevel === 2 ? "h2" : "h3";
   const marks = state === "queued" ? 0 : Math.min(Math.max(round - 1, 0), 6);
+  const len =
+    fill !== undefined && state !== "hold" && state !== "queued" ? { ["--tape-len" as string]: Math.min(Math.max(fill, 0.04), 1).toFixed(3) } : undefined;
   return (
-    <div className={["pagestack", `pagestack--${state}`, className].filter(Boolean).join(" ")}>
+    <div className={["pagestack", `pagestack--${state}`, className].filter(Boolean).join(" ")} style={len}>
       <article className={["page", `page--${state}`, arrive && "page--arrive"].filter(Boolean).join(" ")} data-stock={stockForRound(round)}>
         <span className="page__tape" aria-hidden="true" />
         {marks > 0 && (
