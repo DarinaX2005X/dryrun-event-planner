@@ -1,6 +1,6 @@
 <picture>
-  <source media="(max-width: 640px)" srcset="docs/banner-narrow.svg">
-  <img src="docs/banner.svg" width="100%" alt="Dry Run. Rehearse your event before it happens. A yellow tape measure marked from 16:00 to 23:00 runs past a white line labelled Venue until 23:00, and the part past the line is red with +24 min under it.">
+  <source media="(max-width: 640px)" srcset="docs/banner-narrow.png">
+  <img src="docs/banner.png" width="100%" alt="Dry Run. Rehearse your event before it happens. A yellow tape measure marked from 16:00 to 23:00 runs past a white line labelled Venue until 23:00, and the part past the line is red with +24 min under it.">
 </picture>
 
 <p align="center">
@@ -76,7 +76,7 @@ Four decisions shape the product.
 ## How the solution works
 
 <p align="center">
-  <img src="docs/loop.svg" width="100%" alt="The agent loop. The brief goes to Mastermind, which works out days left, money per guest, the food floor and a task graph. Workhorse drafts the budget and the run of show in parallel, then the checklist, using an allocator, a schedule builder and a lead-time calculator. Devil's Advocate runs hard checks with numeric evidence and sends a failing part back to Workhorse, for up to 3 rounds. Once everything is approved, Workhorse books the day's staff and logistics, a simulator plays the day in 5 minute steps, Devil's Advocate reports each incident with its time, count and norm, and a day-run fixer changes staff, buffers and meal time, for up to 3 runs. A day that holds becomes the plan. Problems only the person can settle become a Needs your decision card, and the answer, like any change to a finished plan, goes back to Mastermind.">
+  <img src="docs/loop.png" width="100%" alt="The agent loop. The brief goes to Mastermind, which works out days left, money per guest, the food floor and a task graph. Workhorse drafts the budget and the run of show in parallel, then the checklist, using an allocator, a schedule builder and a lead-time calculator. Devil's Advocate runs hard checks with numeric evidence and sends a failing part back to Workhorse, for up to 3 rounds. Once everything is approved, Workhorse books the day's staff and logistics, a simulator plays the day in 5 minute steps, Devil's Advocate reports each incident with its time, count and norm, and a day-run fixer changes staff, buffers and meal time, for up to 3 runs. A day that holds becomes the plan. Problems only the person can settle become a Needs your decision card, and the answer, like any change to a finished plan, goes back to Mastermind.">
 </p>
 
 <sub>Dashed boxes are deterministic code only. The agents run on the language model when a key is set and on the rules engine otherwise, and the tools under them always compute the numbers.</sub>
