@@ -20,7 +20,9 @@ export function money(amount: number, currency: string, locale = "en-US") {
 }
 
 function wholeMoney(amount: number, currency: string) {
-  return new Intl.NumberFormat("en-US", { style: "currency", currency, maximumFractionDigits: 0, notation: amount >= 100000 ? "compact" : "standard" }).format(amount);
+  return new Intl.NumberFormat("en-US", { style: "currency", currency, maximumFractionDigits: 0, notation: amount >= 100000 ? "compact" : "standard" }).format(
+    amount,
+  );
 }
 
 /**

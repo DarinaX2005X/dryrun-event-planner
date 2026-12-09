@@ -85,7 +85,7 @@
   padding: 0 var(--s-5);
 }
 .lp-hero__copy .lp-h1 {
-  max-width: 15ch;
+  max-width: 19ch;
 }
 .lp-hero__copy .lp-lead {
   max-width: 58ch;
@@ -657,7 +657,7 @@
   }
   .lp-hero__tape .measure__rule {
     width: 860px;
-    margin-left: calc(100% - 860px - var(--s-2));
+    margin-left: calc(100% - 860px - var(--s-8));
   }
   .lp-hero__tape .measure__head {
     padding: 0 var(--s-4);

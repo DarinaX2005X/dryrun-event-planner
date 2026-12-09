@@ -40,7 +40,13 @@ const clock = (min: number) => {
 const minutes = (n: number) => `${Math.round(Math.abs(n))} min`;
 
 const FIRST: LedgerLine[] = [
-  { key: "venue", label: "Venue", detail: "Hall and garden, 14:00 to 23:00", amount: 4800, why: { agent: "workhorse", reason: "The hall's weekend rate for nine hours, from the venue's price list." } },
+  {
+    key: "venue",
+    label: "Venue",
+    detail: "Hall and garden, 14:00 to 23:00",
+    amount: 4800,
+    why: { agent: "workhorse", reason: "The hall's weekend rate for nine hours, from the venue's price list." },
+  },
   {
     key: "catering",
     label: "Catering",
@@ -135,7 +141,8 @@ const RUN_HOLD: RunRow[] = [
     who: "1 bartender",
     hold: (
       <>
-        At 17:10, <strong>80 guests</strong> reach the bar together. One bartender pours about 60 drinks an hour, so the line grows to <strong>23 minutes</strong>.
+        At 17:10, <strong>80 guests</strong> reach the bar together. One bartender pours about 60 drinks an hour, so the line grows to{" "}
+        <strong>23 minutes</strong>.
       </>
     ),
     why: { agent: "workhorse", reason: "One bartender came with the venue package; the run counts drinks per guest per hour from the catering norm." },
@@ -166,14 +173,14 @@ const COLORS: { token: string; role: string; use: string; ratio?: string }[] = [
   { token: "--field", role: "The mat", use: "Page background" },
   { token: "--field-raised", role: "A board", use: "Plan parts, the desk" },
   { token: "--field-inset", role: "A well", use: "Inputs, the open check" },
-  { token: "--on-field", role: "Text", use: "Everything read", ratio: "15.6 : 1" },
-  { token: "--on-field-2", role: "Second text", use: "Roles, owners, help", ratio: "9.6 : 1" },
-  { token: "--on-field-3", role: "Quiet text", use: "Scale numerals, ends of blocks", ratio: "6.2 : 1" },
-  { token: "--tape", role: "The tape", use: "The measured length, the main action", ratio: "ink 12.0 : 1" },
-  { token: "--tape-bright", role: "Tape on text", use: "Links, focus, your decision", ratio: "12.4 : 1" },
-  { token: "--hold", role: "Past the limit", use: "Sent back, the day breaks here", ratio: "6.6 : 1" },
-  { token: "--go", role: "Fits", use: "Adds up, approved, fixed", ratio: "10.4 : 1" },
-  { token: "--standby", role: "Pencil", use: "Being checked now", ratio: "10.2 : 1" },
+  { token: "--on-field", role: "Text", use: "Everything read", ratio: "15.1 : 1" },
+  { token: "--on-field-2", role: "Second text", use: "Roles, owners, help", ratio: "9.1 : 1" },
+  { token: "--on-field-3", role: "Quiet text", use: "Scale numerals, ends of blocks", ratio: "6.1 : 1" },
+  { token: "--tape", role: "The tape", use: "The measured length, the main action", ratio: "ink 11.8 : 1" },
+  { token: "--tape-bright", role: "Tape-yellow text", use: "Links, focus, your decision", ratio: "12.4 : 1" },
+  { token: "--hold", role: "Past the limit", use: "Sent back, the day breaks here", ratio: "6.3 : 1" },
+  { token: "--go", role: "Fits", use: "Adds up, approved, fixed", ratio: "9.9 : 1" },
+  { token: "--standby", role: "Pencil", use: "Being checked now", ratio: "9.7 : 1" },
 ];
 
 const TYPE: { token: string; spec: string; sample: string; display?: boolean }[] = [
@@ -217,8 +224,8 @@ export default function KitPage() {
             Rehearse your event before the day
           </h1>
           <p className="kit__heroP">
-            Enter the date, the budget and the guests. Three agents write the budget, the day and a checklist, then run the day minute by minute and show
-            where it runs past what you have.
+            Enter the date, the budget and the guests. Three agents write the budget, the day and a checklist, then run the day minute by minute and show where
+            it runs past what you have.
           </p>
           <Button>Plan my event</Button>
         </div>
@@ -233,6 +240,7 @@ export default function KitPage() {
             scaleFormat={clock}
             step={15}
             majorEvery={4}
+            marks={[{ at: 190, label: "The bar line hits 23 minutes" }]}
           />
         </div>
       </section>
@@ -408,7 +416,10 @@ export default function KitPage() {
                 why={{ agent: "mastermind", reason: "Weddings of 80 spend about 12% on photos; this keeps it under that." }}
               />
             </div>
-            <Reason why={{ agent: "devil", reason: "The bar norm is 1 bartender for 50 guests at peak, from the caterers' staffing guide." }} label="Why this check?" />
+            <Reason
+              why={{ agent: "devil", reason: "The bar norm is 1 bartender for 50 guests at peak, from the caterers' staffing guide." }}
+              label="Why this check?"
+            />
           </div>
         </div>
       </section>

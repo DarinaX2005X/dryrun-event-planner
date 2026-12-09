@@ -5,7 +5,14 @@
  */
 export function Mark({ className, title }: { className?: string; title?: string }) {
   return (
-    <svg viewBox="0 0 32 32" className={className} role={title ? "img" : undefined} aria-label={title} aria-hidden={title ? undefined : true} fill="currentColor">
+    <svg
+      viewBox="0 0 32 32"
+      className={className}
+      role={title ? "img" : undefined}
+      aria-label={title}
+      aria-hidden={title ? undefined : true}
+      fill="currentColor"
+    >
       <rect x="2.5" y="9" width="2.8" height="15" rx="0.8" />
       <path fillRule="evenodd" d="M5.3 12h17.2v9H5.3Z M9 12h1.6v3.4H9Z M13.2 12h1.8v4.8h-1.8Z M17.6 12h1.6v3.4h-1.6Z" />
       <rect x="25.8" y="4" width="3" height="24" rx="1" />

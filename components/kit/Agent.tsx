@@ -15,7 +15,16 @@ export const AGENT: Record<AgentId, { name: string; role: string }> = {
  */
 export function AgentSign({ agent, className }: { agent: AgentId; className?: string }) {
   return (
-    <svg viewBox="0 0 36 36" className={className} aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+    <svg
+      viewBox="0 0 36 36"
+      className={className}
+      aria-hidden="true"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="2"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+    >
       {agent === "mastermind" && (
         <>
           <rect x="4" y="6" width="28" height="24" rx="2" />

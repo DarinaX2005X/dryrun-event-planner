@@ -36,7 +36,7 @@
 .kit__heroH {
   font: var(--t-hero);
   font-variation-settings: "wdth" var(--wdth-display);
-  max-width: 13ch;
+  max-width: 19ch;
   text-wrap: balance;
 }
 .kit__heroP {

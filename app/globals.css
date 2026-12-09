@@ -17,22 +17,22 @@
   --field-line: rgba(232, 238, 226, 0.12); /* the one rule on the bench */
   --field-line-strong: rgba(232, 238, 226, 0.28); /* input borders at rest */
 
-  --on-field: #eceee6; /* 15.6:1 on field */
-  --on-field-2: #b3bdb3; /* 9.6:1 secondary */
-  --on-field-3: #8f9a91; /* 6.2:1 on field, 5.7:1 on raised: quiet notes only */
+  --on-field: #eceee6; /* 15.1:1 on field, 13.6:1 on raised */
+  --on-field-2: #b3bdb3; /* 9.1:1 on field, 8.2:1 on raised */
+  --on-field-3: #8f9a91; /* 6.1:1 on field, 5.5:1 on raised: quiet notes only */
 
   /* ---- The tape: the measuring blade. Accent with two jobs: the measure and the main action ---- */
   --tape: #f4cb2e; /* blade, primary button fill */
   --tape-press: #e0b718;
   --tape-bright: #f7d658; /* accent text and focus on the bench, 12.4:1 */
-  --on-tape: #17140a; /* graduations and text on the blade, 12.0:1 */
+  --on-tape: #17140a; /* graduations and text on the blade, 11.8:1 */
   --tape-track: rgba(244, 203, 46, 0.14); /* where the blade would run: retracted length */
 
   /* ---- Marks on the tape (semantic). Always with their word, never colour alone ---- */
-  --hold: #ff6a55; /* the limit mark and what runs past it: sent back, breaks the day. 6.6:1 on field */
+  --hold: #ff6a55; /* the limit mark and what runs past it: sent back, breaks the day. 6.3:1 on field, 5.7:1 on raised */
   --hold-fill: #e0412c; /* overflow length on the blade */
-  --go: #7dd3a0; /* fits: approved, adds up. 10.4:1 on field */
-  --standby: #a9c0ee; /* pencil graphite: being checked now. 10.2:1 on field */
+  --go: #7dd3a0; /* fits: approved, adds up. 9.9:1 on field */
+  --standby: #a9c0ee; /* pencil graphite: being checked now. 9.7:1 on field */
   --pencil: rgba(236, 238, 230, 0.5); /* earlier measurement left on the tape */
 
   /* ---- Lamp: one warm lamp above the bench, upper left ---- */
@@ -63,7 +63,7 @@
   --font-d: var(--font-display), "Arial Narrow", system-ui, sans-serif;
   --font-t: var(--font-text), system-ui, -apple-system, "Segoe UI", sans-serif;
 
-  --t-hero: 700 clamp(56px, 9vw, 120px) / 0.9 var(--font-d); /* landing headline, the result's total */
+  --t-hero: 700 clamp(52px, 7.4vw, 104px) / 0.92 var(--font-d); /* landing headline, the result's total */
   --t-figure: 700 clamp(40px, 5vw, 60px) / 1 var(--font-d); /* the subject number of a block */
   --t-title: 700 34px / 1.05 var(--font-d); /* screen title */
   --t-time: 700 22px / 1 var(--font-d); /* times on the run, due dates */
@@ -912,7 +912,7 @@ textarea.field__control {
   position: absolute;
   top: 50%;
   transform: translateY(-50%);
-  left: calc(max(var(--m-len), var(--m-limit)) + 12px);
+  left: calc(var(--m-total) + 12px);
   font: var(--t-amount);
   font-variation-settings: "wdth" var(--wdth-amount);
   font-variant-numeric: tabular-nums;
@@ -932,6 +932,31 @@ textarea.field__control {
   left: auto;
   right: calc(100% - var(--m-limit) + 12px);
 }
+/* where the day breaks inside its length: a red cut through the blade, words below it */
+.measure--marks .measure__rule {
+  padding-bottom: 64px;
+}
+.measure__cut {
+  position: absolute;
+  top: -4px;
+  bottom: -14px;
+  width: 4px;
+  margin-left: -2px;
+  background: var(--hold);
+  box-shadow: 0 0 0 2px var(--field);
+  animation: over-in var(--d-local) var(--ease-snap) var(--d-pull) both;
+}
+.measure__cutlab {
+  position: absolute;
+  top: calc(100% + 6px);
+  right: -2px;
+  padding-right: var(--s-2);
+  border-right: 4px solid var(--hold);
+  font: var(--t-label);
+  color: var(--hold);
+  white-space: nowrap;
+}
+
 /* an earlier measurement: a pencil line left on the tape */
 .measure__was {
   position: absolute;
@@ -982,7 +1007,21 @@ textarea.field__control {
   color: var(--on-tape);
 }
 .measure--hero .measure__tick--off .measure__num {
-  color: var(--on-field-3);
+  display: none;
+}
+.measure--hero .measure__num {
+  z-index: 1;
+  padding: 0 4px;
+  background: var(--tape);
+}
+.measure--hero.measure--marks .measure__rule {
+  padding-bottom: 56px;
+}
+.measure--marks .measure__verdict {
+  color: var(--hold);
+}
+.measure--marks .measure__end {
+  color: var(--on-field-2);
 }
 .measure--hero .measure__over .measure__num,
 .measure--hero .measure__seg {
@@ -1058,9 +1097,7 @@ textarea.field__control {
   top: 0;
   bottom: 0;
   width: 100%;
-  background:
-    repeating-linear-gradient(90deg, rgba(23, 20, 10, 0.5) 0 1px, transparent 1px 10px),
-    var(--tape);
+  background: repeating-linear-gradient(90deg, rgba(23, 20, 10, 0.5) 0 1px, transparent 1px 10px), var(--tape);
   transform-origin: left;
   transform: scaleX(var(--tape-len, 0));
   transition: transform var(--d-pull) var(--ease-pull);

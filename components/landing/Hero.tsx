@@ -60,7 +60,12 @@ export function Hero({ r }: { r: Rehearsal }) {
     if (d < 0) d += 1440;
     return d;
   };
-  const parts: MeasurePart[] = blocks.map((b) => ({ key: b.id, label: b.title, value: span(b.actualStart, b.actualEnd), hold: b.id === holdBlock?.id || b.slip > 0 }));
+  const parts: MeasurePart[] = blocks.map((b) => ({
+    key: b.id,
+    label: b.title,
+    value: span(b.actualStart, b.actualEnd),
+    hold: b.id === holdBlock?.id || b.slip > 0,
+  }));
   const limit = blocks.length ? span(blocks[0].actualStart, m.plannedFinish) : 0;
   const late = m.overtimeMinutes > 0;
 
@@ -80,7 +85,7 @@ export function Hero({ r }: { r: Rehearsal }) {
       <div className="lp-hero__tape">
         <Measure
           size="hero"
-          caption={`Sample: ${r.label}, the day as Dry Run first ran it${hold ? `. ${hold.title}.` : ""}`}
+          caption={`Sample: ${r.label}, the day as Dry Run first ran it`}
           parts={parts}
           limit={limit}
           limitLabel={`Venue until ${m.plannedFinish}`}
@@ -88,11 +93,12 @@ export function Hero({ r }: { r: Rehearsal }) {
           scaleFormat={(n) => hhmm(origin + n)}
           step={15}
           majorEvery={4}
+          marks={hold ? [{ at: span(blocks[0].actualStart, hold.at), label: hold.title }] : []}
           verdict={
             late
               ? `Ends at ${m.actualFinish}: ${m.overtimeMinutes} min past closing${m.overtimeCost > 0 ? `, ${roundMoney(m.overtimeCost, r.currency)} in overtime` : ""}`
               : hold
-                ? `${hold.title} at ${hold.at}`
+                ? `Ends in time, but breaks at ${hold.at}`
                 : undefined
           }
         />

@@ -171,11 +171,7 @@ export function Toggles({
             value={o.value}
             checked={values === undefined ? undefined : values.includes(o.value)}
             defaultChecked={defaultValues === undefined ? undefined : defaultValues.includes(o.value)}
-            onChange={
-              onChange && values
-                ? (e) => onChange(e.target.checked ? [...values, o.value] : values.filter((v) => v !== o.value))
-                : undefined
-            }
+            onChange={onChange && values ? (e) => onChange(e.target.checked ? [...values, o.value] : values.filter((v) => v !== o.value)) : undefined}
             readOnly={!onChange && values !== undefined}
           />
           <span className="choice__face">

@@ -42,6 +42,8 @@ export interface MeasureProps {
   verdict?: string;
   /** "hero" is the large blade for the first screen and the result; "row" sits inside a part. */
   size?: "hero" | "row";
+  /** Points where something breaks inside the length (the bar line at 17:10): a red cut through the blade with its words below. */
+  marks?: { at: number; label: string }[];
   /** Hide the part names above the blade (a narrow place). */
   bare?: boolean;
   className?: string;
@@ -66,6 +68,7 @@ export function Measure({
   caption,
   verdict,
   size = "row",
+  marks = [],
   bare,
   className,
 }: MeasureProps) {
@@ -79,23 +82,31 @@ export function Measure({
   for (let v = st; v < max; v += st) ticks.push(v);
   const sf = scaleFormat ?? format;
 
-  let at = 0;
-  const segs = parts.map((p) => {
-    const s = { ...p, start: at };
-    at += p.value;
-    return s;
-  });
+  const segs = parts.map((p, i) => ({ ...p, start: parts.slice(0, i).reduce((s, q) => s + q.value, 0) }));
 
   const said = verdict ?? (fits ? `Fits, ${format(-over)} to spare` : `Runs ${format(over)} past the limit`);
   const style = {
     "--m-len": pct(Math.min(total, limit)),
+    "--m-total": pct(Math.max(total, limit)),
     "--m-limit": pct(limit),
     "--m-over": fits ? "0%" : pct(over),
     "--m-was": was !== undefined ? pct(was) : "0%",
   } as CSSProperties;
 
   return (
-    <figure className={["measure", `measure--${size}`, fits ? "measure--fit" : "measure--over", was !== undefined && "measure--was", bare && "measure--bare", className].filter(Boolean).join(" ")}>
+    <figure
+      className={[
+        "measure",
+        `measure--${size}`,
+        fits ? "measure--fit" : "measure--over",
+        was !== undefined && "measure--was",
+        marks.length > 0 && "measure--marks",
+        bare && "measure--bare",
+        className,
+      ]
+        .filter(Boolean)
+        .join(" ")}
+    >
       <figcaption className="measure__head">
         <span className="measure__caption">{caption}</span>
         <span className={`measure__verdict measure__verdict--${fits ? "fit" : "over"}`}>{said}</span>
@@ -110,7 +121,11 @@ export function Measure({
           {ticks.map((v, i) => {
             const major = (i + 1) % majorEvery === 0;
             return (
-              <span key={v} className={`measure__tick${major ? " measure__tick--major" : ""}${v > total ? " measure__tick--off" : ""}`} style={{ left: pct(v) }}>
+              <span
+                key={v}
+                className={`measure__tick${major ? " measure__tick--major" : ""}${v > total ? " measure__tick--off" : ""}`}
+                style={{ left: pct(v) }}
+              >
                 {major && <span className="measure__num">{sf(v)}</span>}
               </span>
             );
@@ -126,13 +141,18 @@ export function Measure({
           <span className="measure__limit">
             <span className="measure__limitlab">{limitLabel}</span>
           </span>
+          {marks.map((k) => (
+            <span key={k.at + k.label} className="measure__cut" style={{ left: pct(k.at) }}>
+              <span className="measure__cutlab">{k.label}</span>
+            </span>
+          ))}
           {was !== undefined && (
             <>
               <span className="measure__was" />
               {wasLabel && <span className="measure__waslab">{wasLabel}</span>}
             </>
           )}
-          <span className="measure__end">{fits ? format(-over) + " left" : "+" + format(over)}</span>
+          {size === "hero" && <span className="measure__end">{fits ? format(-over) + " left" : "+" + format(over)}</span>}
         </div>
       </div>
       <ul className="sr-only">
@@ -145,6 +165,9 @@ export function Measure({
         <li>
           {limitLabel}. Total {format(total)}. {said}.
         </li>
+        {marks.map((k) => (
+          <li key={k.at + k.label}>{k.label}</li>
+        ))}
         {was !== undefined && <li>Before the fix: {wasLabel ?? format(was)}</li>}
       </ul>
     </figure>
