@@ -1,6 +1,6 @@
 import { CURRENCIES, EVENT_TYPES, type Currency, type EventInputDraft, type EventType } from "@/lib/domain";
 import { SAMPLES } from "@/lib/samples";
-import { addDays, daysBetween } from "@/lib/tools/dates";
+import { addDays, daysBetween, formatDay } from "@/lib/tools/dates";
 
 /** What the person types, kept as text so nothing they wrote is lost on an error. */
 export interface BriefForm {
@@ -99,6 +99,27 @@ export function parseStoredForm(raw: string | null): BriefForm | null {
 }
 
 const WHOLE = /^\d+$/;
+
+/** The picked date said the way the rest of the product writes dates, with how far off it is: "Wed 20 Jan 2027, in 42 days". */
+export function dayInWords(date: string, today: string): string | undefined {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) return undefined;
+  const left = daysBetween(today, date);
+  if (Number.isNaN(left)) return undefined;
+  const day = formatDay(date);
+  if (left < 1) return day;
+  return `${day}, ${left === 1 ? "tomorrow" : `in ${left} days`}`;
+}
+
+/** Reads a typed time the way people type it ("1830", "9.30", "9") as HH:MM; anything else is left for the check to explain. */
+export function tidyTime(raw: string): string {
+  const t = raw.trim().replace(/[.\sh]/i, ":");
+  const parts = /^(\d{1,2})(?::?(\d{2}))?$/.exec(t);
+  if (!parts) return raw;
+  const h = Number(parts[1]);
+  const m = parts[2] === undefined ? 0 : Number(parts[2]);
+  if (h > 23 || m > 59) return raw;
+  return `${String(h).padStart(2, "0")}:${String(m).padStart(2, "0")}`;
+}
 
 /** Checks the brief the way the planner will, and says what to change in plain words. */
 export function validateBrief(f: BriefForm, today: string): { errors: FieldErrors; draft?: EventInputDraft } {

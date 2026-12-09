@@ -7,6 +7,8 @@
 .rs {
   container-type: inline-size;
   display: grid;
+  /* one track no wider than the sheet: a long word or a row of buttons wraps instead of widening the page */
+  grid-template-columns: minmax(0, 1fr);
   gap: var(--s-8);
   color: var(--on-field);
 }
@@ -29,6 +31,13 @@
   justify-content: center;
   gap: var(--s-2) var(--s-6);
   margin: var(--s-4) 0 0;
+}
+/* the page above already names the event: the sheet opens on its facts */
+.rs-top--untitled {
+  padding-top: 0;
+}
+.rs-top--untitled .rs-facts {
+  margin-top: 0;
 }
 .rs-facts div {
   display: grid;
@@ -78,6 +87,10 @@
 /* the day ends exactly at the limit: the verdict says so, "0 min left" would only repeat it */
 .rs-tape--flush .measure__end {
   display: none;
+}
+/* the day fits the clock but its board is still held: the verdict is not a green "fits" */
+.rs-tape--held .measure__verdict {
+  color: var(--hold);
 }
 
 /* ---- What changed, after a rehearsed change ---- */
@@ -226,21 +239,9 @@
   font: var(--t-label);
   color: var(--go);
 }
-.rs-figure__of--off {
-  color: var(--hold);
-}
 .rs-check .rs-figure__of {
   font: var(--t-note);
   color: var(--on-field-2);
-}
-
-/* each budget line's share sits under its amount, so shares compare down the edge */
-.rs-pct {
-  font: var(--t-note);
-  font-family: var(--font-d);
-  font-variation-settings: "wdth" var(--wdth-amount);
-  font-variant-numeric: tabular-nums;
-  color: var(--on-field-3);
 }
 
 /* the day: the run, then its staff and what the last run measured */
@@ -311,9 +312,21 @@
   }
 }
 
-/* held issues on their board */
+/* held issues on their board: a long title wraps under its mark instead of widening the board */
 .rs-slips {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
+}
+.rs-slips .note {
+  grid-template-columns: minmax(0, 1fr);
+}
+.rs-slips .call {
+  white-space: normal;
+  align-items: baseline;
+}
+.rs-slips .call__lamp {
+  align-self: flex-start;
+  margin-top: 2px;
 }
 
 /* ---- What was checked: the closing of the sheet ---- */

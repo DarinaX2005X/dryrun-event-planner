@@ -12,6 +12,7 @@ import type {
   Staffing,
 } from "../domain";
 import { money } from "../context";
+import { inSentence, monthName, plural } from "../text";
 import { toLocal } from "../profiles";
 import { toMinutes } from "../tools/dates";
 import {
@@ -404,8 +405,6 @@ interface CheckResult {
 
 type Check = (c: CheckContext) => CheckResult | null;
 
-const plural = (n: number, one: string, many = `${one}s`) => `${n} ${n === 1 ? one : many}`;
-
 function normOf(id: DayIncidentKind): { norm: string; source: string } {
   const list = NORMS[id] ?? [];
   return { norm: list.map((n) => `${n.label}: ${n.value}`).join("; "), source: list.map((n) => n.source).join("; ") };
@@ -453,7 +452,7 @@ const barCheck: Check = ({ input, run, tl, bar, peaks }) => {
   return result("bar", label, m.peakBarWait > BAR_WAIT_BLOCK ? "blocker" : "warning", "", {
     at: m.peakBarWaitAt,
     title: `The ${station} line hits ${m.peakBarWait} minutes at ${m.peakBarWaitAt}`,
-    evidence: `At ${m.peakBarWaitAt}${during ? `, during ${during.toLowerCase()},` : ""} ${onSite} guests are on site, ${crowd}: about ${Math.round(barDemand(input, tl)(at) * 60)} orders an hour. ${plural(s.bartenders, who)} make${s.bartenders === 1 ? "s" : ""} about ${s.bartenders * POURS_PER_MINUTE * 60} drinks an hour, so ${Math.round(bar.queue.get(at) ?? 0)} orders are waiting.`,
+    evidence: `At ${m.peakBarWaitAt}${during ? `, during ${inSentence(during)},` : ""} ${onSite} guests are on site, ${crowd}: about ${Math.round(barDemand(input, tl)(at) * 60)} orders an hour. ${plural(s.bartenders, who)} make${s.bartenders === 1 ? "s" : ""} about ${s.bartenders * POURS_PER_MINUTE * 60} drinks an hour, so ${Math.round(bar.queue.get(at) ?? 0)} orders are waiting.`,
     fix: `Book ${plural(need, who)} (about 1 per ${Math.round(input.guests / need) || GUESTS_PER_BARTENDER} guests here) so nobody waits more than ${BAR_WAIT_WARN} minutes at the arrival peak.`,
   });
 };
@@ -515,7 +514,7 @@ const overtimeCheck: Check = ({ input, run, budget }) => {
       "overtime",
       "Venue end",
       "ok",
-      `The venue empties at ${m.actualFinish}, on time for the ${m.plannedFinish} end${over.length ? `; ${over.map((b) => b.title.toLowerCase()).join(", ")} can run over without pushing it` : ""}.`,
+      `The venue empties at ${m.actualFinish}, on time for the ${m.plannedFinish} end${over.length ? `; ${over.map((b) => inSentence(b.title)).join(", ")} can run over without pushing it` : ""}.`,
     );
   }
   const causes = run.blocks
@@ -631,7 +630,7 @@ const coatCheck: Check = ({ input, run, tl, coats }) => {
   return result("coatCheck", "Coat check", wait > COAT_WAIT_BLOCK || n === 0 ? "blocker" : "warning", "", {
     at: p.at >= 0 ? clock(p.at) : "",
     title: n === 0 ? `No coat check for ${input.guests} guests in a cold month` : `The coat line hits ${wait} minutes at ${clock(p.at)}`,
-    evidence: `${input.date.slice(0, 7)} is a cold-season date (northern hemisphere assumed): about ${Math.round(COAT_SHARE * 100)}% of ${input.guests} guests check a coat. ${plural(n, "attendant")} handle about ${Math.round(n * COATS_PER_MINUTE * 10) / 10} coats a minute, so ${Math.round(coats.queue.get(p.at) ?? 0)} people wait ${leaving ? "to get their coats back at the end" : "as guests arrive"}.`,
+    evidence: `${monthName(input.date)} is a cold month (northern hemisphere assumed): about ${Math.round(COAT_SHARE * 100)}% of ${input.guests} guests check a coat. ${plural(n, "attendant")} handle about ${Math.round(n * COATS_PER_MINUTE * 10) / 10} coats a minute, so ${Math.round(coats.queue.get(p.at) ?? 0)} people wait ${leaving ? "to get their coats back at the end" : "as guests arrive"}.`,
     fix: `Staff ${plural(need, "coat-check attendant")}, so nobody waits more than ${COAT_WAIT_WARN} minutes.`,
   });
 };

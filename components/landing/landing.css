@@ -189,6 +189,11 @@
   gap: var(--s-5);
   padding-top: var(--s-6);
 }
+/* the sample is named first, so the change of event and currency is read before the numbers */
+.lp-how__sample {
+  font: var(--t-strong);
+  color: var(--on-field);
+}
 /* The frame runs past the right edge of the screen; the bench continues out of view */
 .lp-how__frame {
   min-width: 0;
@@ -269,6 +274,9 @@
 .lp-day__sheet .run__head {
   left: 100px;
 }
+.lp-day__sheet .run__tight {
+  left: 106px;
+}
 .lp-day__sheet .run__break {
   font: var(--t-body);
 }
@@ -312,14 +320,18 @@
   --i: 9;
 }
 .lp-day__sheet[data-scene="armed"] .run__row::after,
-.lp-day__sheet[data-scene="armed"] .run__break {
+.lp-day__sheet[data-scene="armed"] .run__tight,
+.lp-day__sheet[data-scene="armed"] .run__break,
+.lp-day__sheet[data-scene="armed"] .run__warn {
   opacity: 0;
 }
 .lp-day__sheet[data-scene="in"] .run__row::after {
   transform-origin: top;
   animation: lp-rail var(--d-page) var(--ease-pull) calc(var(--i) * var(--d-page) / 2) both;
 }
-.lp-day__sheet[data-scene="in"] .run__break {
+.lp-day__sheet[data-scene="in"] .run__tight,
+.lp-day__sheet[data-scene="in"] .run__break,
+.lp-day__sheet[data-scene="in"] .run__warn {
   animation: check-open var(--d-page) var(--ease-pull) calc(var(--i) * var(--d-page) / 2 + var(--d-page)) both;
 }
 @keyframes lp-rail {
@@ -340,7 +352,7 @@
 /* a check per row: what was checked at one edge, why it holds or not beside it */
 .lp-check {
   display: grid;
-  grid-template-columns: 172px minmax(0, 1fr);
+  grid-template-columns: 184px minmax(0, 1fr);
   column-gap: var(--s-5);
   row-gap: var(--s-1);
   align-items: baseline;
@@ -357,7 +369,12 @@
 }
 .lp-check .call {
   grid-row: span 2;
+  align-items: baseline;
   font: var(--t-strong);
+  white-space: normal;
+}
+.lp-check .call__lamp {
+  flex: none;
 }
 .lp-check__detail {
   font: var(--t-note);
@@ -369,6 +386,10 @@
 .lp-check__src {
   font: var(--t-note);
   color: var(--on-field-3);
+}
+.lp-checks__rest {
+  font: var(--t-note);
+  color: var(--on-field-2);
 }
 
 /* ==========================================================================
@@ -600,6 +621,9 @@
   }
   .lp-day__sheet .run__head {
     left: 50px;
+  }
+  .lp-day__sheet .run__tight {
+    left: 56px;
   }
   .lp-result__head,
   .lp-result__boards {

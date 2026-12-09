@@ -30,14 +30,14 @@ describe("budget checks", () => {
     const hundred = brief({ budget: 10000, guests: 100, eventType: "birthday" });
     const fees = checkBudget(d, hundred, buildContext(hundred, TODAY)).find((i) => i.checkId === "budget.fees");
     expect(fees?.severity).toBe("warning");
-    expect(fees?.evidence).toContain("USD 7,500");
-    expect(fees?.evidence).toContain("USD 1,500");
+    expect(fees?.evidence).toContain("$7,500");
+    expect(fees?.evidence).toContain("$1,500");
   });
   it("catches lines that do not add up, with the gap as evidence", () => {
     const d: BudgetDraft = { kind: "budget", total: 10000, lines: [line("venue", 3000), line("catering", 4500), line("contingency", 1000)] };
     const issues = checkBudget(d, input, ctx);
     expect(ids(issues)).toContain("budget.sum");
-    expect(issues.find((i) => i.checkId === "budget.sum")?.evidence).toContain("USD 1,500 is unassigned");
+    expect(issues.find((i) => i.checkId === "budget.sum")?.evidence).toContain("$1,500 is unassigned");
   });
   it("flags a category over its ceiling and missing contingency", () => {
     const d: BudgetDraft = { kind: "budget", total: 10000, lines: [line("venue", 5200), line("catering", 4800)] };
@@ -51,7 +51,7 @@ describe("budget checks", () => {
     };
     const issue = checkBudget(d, input, ctx).find((i) => i.checkId === "budget.cateringFloor");
     expect(issue?.severity).toBe("blocker");
-    expect(issue?.evidence).toContain("USD 10 per guest");
+    expect(issue?.evidence).toContain("$10 per guest");
   });
   it("escalates a budget that cannot feed everyone, and downgrades it once the user accepts", () => {
     const poor = brief({ eventType: "meetup", budget: 600, guests: 80 });

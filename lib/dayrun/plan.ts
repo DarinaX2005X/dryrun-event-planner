@@ -1,5 +1,6 @@
 import type { DayLogistics, EventInput, ScheduleBlock, ScheduleDraft, Staffing } from "../domain";
 import { toMinutes } from "../tools/dates";
+import { plural } from "../text";
 import {
   ACCESSIBLE_TOILET_SHARE,
   ARRIVAL,
@@ -202,7 +203,7 @@ export function proposeLogistics(input: EventInput, schedule: ScheduleDraft, sta
   const crew = crewSize(schedule, staffing, { coatCheck, kidsHosts });
   const parts: string[] = [];
   if (toilets.units) parts.push(`${toilets.units} toilet units (${toilets.accessible} accessible) for an open site`);
-  if (coatCheck) parts.push(`${coatCheck} coat-check attendant${coatCheck === 1 ? "" : "s"} for a cold-season date`);
+  if (coatCheck) parts.push(`${plural(coatCheck, "coat-check attendant")} for a cold month`);
   if (needsParking(input)) parts.push(`${Math.ceil(input.guests / GUESTS_PER_CAR)} parking spaces or shuttle seats`);
   if (input.constraints.outdoor) parts.push("a tent as the rain plan");
   if (hours > CREW_BREAK_HOURS) parts.push(`${crew} crew meals for a ${Math.round(hours * 10) / 10}-hour day`);

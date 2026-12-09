@@ -38,16 +38,20 @@ function blockOf(day: DayRun, inc: DayIncident): string | undefined {
 }
 
 function rowsFor(day: DayRun, withHolds: boolean, before?: DayRun): RunRow[] {
+  // Where the day breaks (blocker) the row holds; where it only runs tight (warning) the row keeps its rail and says so.
   const holds = new Map<string, DayIncident[]>();
+  const tight = new Map<string, DayIncident[]>();
   if (withHolds) {
-    for (const inc of day.incidents.filter((i) => i.severity === "blocker")) {
-      const id = blockOf(day, inc);
-      if (id) holds.set(id, [...(holds.get(id) ?? []), inc]);
+    for (const inc of day.incidents) {
+      const into = inc.severity === "blocker" ? holds : inc.severity === "warning" ? tight : undefined;
+      const id = into && blockOf(day, inc);
+      if (into && id) into.set(id, [...(into.get(id) ?? []), inc]);
     }
   }
   const prev = new Map(before?.blocks.map((b) => [b.id, b]));
   return day.blocks.map((b) => {
     const hit = holds.get(b.id);
+    const warn = tight.get(b.id);
     const old = prev.get(b.id);
     const moved = old && (old.plannedStart !== b.plannedStart || old.plannedEnd !== b.plannedEnd);
     return {
@@ -62,6 +66,7 @@ function rowsFor(day: DayRun, withHolds: boolean, before?: DayRun): RunRow[] {
             ? undefined
             : "On time",
       hold: hit ? hit.map((i) => i.evidence).join(" ") : undefined,
+      warn: warn ? warn.map((i) => i.evidence).join(" ") : undefined,
       fixed: moved ? `Planned ${old.plannedStart} to ${old.plannedEnd} before, now ${b.plannedStart} to ${b.plannedEnd}.` : undefined,
     };
   });
@@ -137,7 +142,20 @@ function useNarrow() {
  * left as a pencil line, and the second run sheet under it shows what moved. A day that holds runs to the end
  * and says what was checked.
  */
-export function DayRunView({ runs, fixer, finished, big }: { runs: DayRun[]; fixer: string[]; finished: boolean; big?: boolean }) {
+export function DayRunView({
+  runs,
+  fixer,
+  finished,
+  big,
+  part,
+}: {
+  runs: DayRun[];
+  fixer: string[];
+  finished: boolean;
+  big?: boolean;
+  /** Under a finished plan the run is one part of "How the agents checked it": its heading steps down to a part's. */
+  part?: boolean;
+}) {
   const first = runs[0];
   const last = runs.length > 1 ? runs[runs.length - 1] : undefined;
   const firstRows = rowsFor(first, true);
@@ -159,6 +177,7 @@ export function DayRunView({ runs, fixer, finished, big }: { runs: DayRun[]; fix
   const stillBreaks = last ? last.incidents.some((i) => i.severity === "blocker") : breaks && finished;
   const holdAt = blockers[0]?.at;
   const m = (last ?? first).metrics;
+  const Group = part ? "h4" : "h3";
 
   // The tape: the first run as far as it has got; once a fix is back, the fixed day with the first end in pencil.
   const firstTape = tapeOf(first);
@@ -191,6 +210,7 @@ export function DayRunView({ runs, fixer, finished, big }: { runs: DayRun[]; fix
           limitLabel={`Venue until ${clockAfter(shown.origin, shown.limit)}`}
           format={(n) => `${Math.round(Math.abs(n))} min`}
           scaleFormat={(n) => clockAfter(shown.origin, n)}
+          origin={toMinutes(shown.origin)}
           step={15}
           majorEvery={4}
           was={fixedTape && firstTape.total !== shown.total ? firstTape.total : undefined}
@@ -205,9 +225,15 @@ export function DayRunView({ runs, fixer, finished, big }: { runs: DayRun[]; fix
   return (
     <section className={`ws-day${big ? " ws-day--big" : ""}`} aria-labelledby="day-title">
       <div className="ws-day__head">
-        <h2 className="ws-day__title display" id="day-title">
-          Run the day
-        </h2>
+        {part ? (
+          <h3 className="ws-day__title ws-day__title--part" id="day-title">
+            Run the day
+          </h3>
+        ) : (
+          <h2 className="ws-day__title display" id="day-title">
+            Run the day
+          </h2>
+        )}
         {!arrived ? (
           <Call kind="drafting" word={`Running ${firstRows[at]?.start ?? ""}`} />
         ) : breaks ? (
@@ -221,7 +247,7 @@ export function DayRunView({ runs, fixer, finished, big }: { runs: DayRun[]; fix
 
       <div className="ws-day__grid">
         <div className="ws-day__runs">
-          <RunSheet rows={arrived ? firstRows : firstRows.map((r) => ({ ...r, hold: undefined }))} at={firstRows[at]?.id} label="First run of the day" />
+          <RunSheet rows={arrived ? firstRows : firstRows.map((r) => ({ ...r, hold: undefined, warn: undefined }))} at={firstRows[at]?.id} label="First run of the day" />
           {last && arrived && (
             <>
               <Call kind={stillBreaks ? "hold" : "go"} word={stillBreaks ? `Run ${last.round} still breaks` : `Run ${last.round}, no stops`} />
@@ -233,7 +259,7 @@ export function DayRunView({ runs, fixer, finished, big }: { runs: DayRun[]; fix
         <div className="ws-day__side" aria-live="polite">
           {arrived && breaks && (
             <div className="ws-day__group">
-              <h3 className="ws-h3">Where the day breaks</h3>
+              <Group className="ws-h3">Where the day breaks</Group>
               <ol>
                 {blockers.map((i) => (
                   <li className="ws-incident" key={i.id}>
@@ -248,7 +274,7 @@ export function DayRunView({ runs, fixer, finished, big }: { runs: DayRun[]; fix
 
           {arrived && last && (
             <div className="ws-day__group">
-              <h3 className="ws-h3">How it was fixed</h3>
+              <Group className="ws-h3">How it was fixed</Group>
               {fixer.map((t) => (
                 <p className="ws-norm" key={t}>
                   {t}
@@ -279,7 +305,7 @@ export function DayRunView({ runs, fixer, finished, big }: { runs: DayRun[]; fix
 
           {arrived && !breaks && (
             <div className="ws-day__group">
-              <h3 className="ws-h3">What the run checked</h3>
+              <Group className="ws-h3">What the run checked</Group>
               <div className="ws-facts-list" role="table" aria-label="What the run checked">
                 <Fact label="Most guests on site at once" value={`${m.peakOnSite}`} />
                 <Fact label="Longest wait at the bar" value={m.peakBarWait ? `${m.peakBarWait} min at ${m.peakBarWaitAt}` : "No line"} />
@@ -292,7 +318,7 @@ export function DayRunView({ runs, fixer, finished, big }: { runs: DayRun[]; fix
 
           {arrived && warnings.length > 0 && (
             <div className="ws-day__group">
-              <h3 className="ws-h3">Risks to watch on the day</h3>
+              <Group className="ws-h3">Risks to watch on the day</Group>
               <ol>
                 {warnings.map((i) => (
                   <li className="ws-incident" key={i.id}>
@@ -307,7 +333,7 @@ export function DayRunView({ runs, fixer, finished, big }: { runs: DayRun[]; fix
 
           {arrived && !breaks && first.norms.length > 0 && (
             <div className="ws-day__group">
-              <h3 className="ws-h3">Why it holds</h3>
+              <Group className="ws-h3">Why it holds</Group>
               <ul>
                 {first.norms.slice(0, 5).map((n) => (
                   <li className="ws-incident" key={n.label}>

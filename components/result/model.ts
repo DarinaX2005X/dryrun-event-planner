@@ -73,7 +73,8 @@ export function fixedIncidents(first: DayRun, final: DayRun): DayIncident[] {
   return first.incidents.filter((i) => !still.has(`${i.kind}|${i.title}`) && !stillKinds.has(i.kind));
 }
 
-const toMin = (hhmm: string) => {
+/** Minutes since midnight of a clock time. */
+export const toMin = (hhmm: string) => {
   const [h, m] = hhmm.split(":").map(Number);
   return h * 60 + m;
 };
@@ -101,6 +102,13 @@ export interface DayTape {
   closes: string;
   /** Where the final run still breaks inside the day, first one. */
   breakAt?: string;
+  /** The day fits the clock but its board is not settled (a decision or a check still open on it). */
+  held: boolean;
+}
+
+/** Lower-cases the first letter so a title reads inside a sentence, keeping acronyms ("AV", "Q&A") as they are. */
+function inSentence(title: string): string {
+  return /^[A-Z][a-z]/.test(title) ? title[0].toLowerCase() + title.slice(1) : title;
 }
 
 /**
@@ -135,12 +143,19 @@ export function dayTape(r: PlanResult): DayTape | undefined {
   const firstTotal = firstBlocks.length ? span(firstBlocks[0].actualStart, first.metrics.actualFinish) : total;
   const was = firstTotal !== total && first !== final ? firstTotal : undefined;
   const marks = blockers.map((i) => ({ at: span(origin, i.at), label: i.title }));
+  // A day that fits the clock can still be held for something that is not a moment of it (staff nobody pays for):
+  // the tape then must not read as settled.
+  const openIssue = r.openIssues.find((i) => i.itemId === "schedule" && i.severity === "blocker");
+  const asked = r.escalations.find((e) => e.itemId === "schedule");
+  const held = !!openIssue || !!asked;
   const verdict =
     spare < 0
       ? `Ends at ${m.actualFinish}, ${-spare} min past closing`
       : blockers.length
         ? `Ends in time, but breaks at ${blockers[0].at}`
-        : spare === 0
+        : held
+          ? `Ends at ${m.actualFinish} in time, but ${inSentence(openIssue?.title ?? asked?.question ?? "the day waits on your decision")}`
+          : spare === 0
           ? `Ends at ${m.actualFinish}, the hour the venue must be empty`
           : `Ends at ${m.actualFinish}, ${spare} min before the venue must be empty`;
   return {
@@ -155,6 +170,7 @@ export function dayTape(r: PlanResult): DayTape | undefined {
     finish: m.actualFinish,
     closes: m.plannedFinish,
     breakAt: blockers[0]?.at,
+    held,
   };
 }
 

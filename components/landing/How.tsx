@@ -51,6 +51,13 @@ export function How({ data }: { data: Landing }) {
   const rounds = (id: string) => result.verdicts.filter((v) => v.itemId === id).length;
   const f = fills(result, data.today);
 
+  // Said before the scene, not under it: this may be another sample than the first screen's, with another currency.
+  const facts = `${s.label}${input.city ? ` in ${input.city}` : ""}, ${input.guests} guests, ${wholeMoney(input.budget, cur)}`;
+  const sample =
+    data.back && data.back.sampleId !== data.day.sampleId
+      ? `Here the sample changes to a ${facts.replace(/^./, (c) => c.toLowerCase())}. Its first budget was sent back, so you can see the check at work.`
+      : `Sample: ${facts}.`;
+
   const brief = logs.find((l) => l.agent === "mastermind");
   const drafted = logs.find((l) => l.agent === "workhorse" && /budget lines/.test(l.text) && /^First draft/.test(l.text));
   const revised = logs.find((l) => l.agent === "workhorse" && /budget lines/.test(l.text) && /^Revised/.test(l.text));
@@ -61,12 +68,10 @@ export function How({ data }: { data: Landing }) {
         <h2 className="lp-h2" id="lp-how-h">
           Three agents write your plan and check each other&apos;s numbers
         </h2>
+        <p className="lp-how__sample">{sample}</p>
         <p className="lp-text">
           Mastermind splits the event into the budget, the day and the checklist. Workhorse drafts each part with tools that count exact sums, times and dates.
           Devil&apos;s Advocate checks every draft against rules and sends a weak part back with the numbers that prove the problem, until the part holds.
-        </p>
-        <p className="lp-note">
-          Sample: {s.label}, {input.guests} guests, {wholeMoney(input.budget, cur)}.
         </p>
       </div>
 

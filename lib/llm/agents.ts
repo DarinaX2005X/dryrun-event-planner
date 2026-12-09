@@ -3,7 +3,7 @@ import { z } from "zod";
 import type { Brief, BudgetCategory, Draft, EventInput, Issue, ItemId } from "../domain";
 import { BUDGET_CATEGORIES } from "../domain";
 import { CATEGORY_CAP, CATEGORY_LABEL, DEFAULT_CAP, PROFILES } from "../profiles";
-import { allocate } from "../tools/allocator";
+import { allocate, budgetStep } from "../tools/allocator";
 import { buildSchedule } from "../tools/scheduleBuilder";
 import { scheduleTasks } from "../tools/checklistBuilder";
 import { fromMinutes, toMinutes } from "../tools/dates";
@@ -199,7 +199,7 @@ function budgetFrom(items: BudgetItemT[], input: EventInput): Draft {
   }
   const caps: Partial<Record<BudgetCategory, number>> = {};
   for (const c of Object.keys(weights) as BudgetCategory[]) caps[c] = CATEGORY_CAP[c] ?? DEFAULT_CAP;
-  const alloc = allocate({ total: input.budget, weights, caps });
+  const alloc = allocate({ total: input.budget, weights, caps, step: budgetStep(input.budget) });
   return {
     kind: "budget",
     total: input.budget,

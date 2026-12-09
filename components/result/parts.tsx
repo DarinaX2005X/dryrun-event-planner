@@ -1,11 +1,11 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { AgentSign, Measure, NoteSlip, Page, PlanLine, Reason, RunSheet, TaskItem, money, type PageState, type RunRow } from "@/components/kit";
+import { AgentSign, Ledger, Measure, NoteSlip, Page, Reason, RunSheet, TaskItem, money, type PageState, type RunRow } from "@/components/kit";
 import type { ItemId, PlanResult } from "@/lib/domain";
 import { CATEGORY_LABEL } from "@/lib/profiles";
 import { daysBetween } from "@/lib/tools/dates";
-import { blockAt, clockAfter, fixedIncidents, leftWords, returnsWord, roundsFor, sharePct, shortDay, span, type ChangeSet, type DayTape } from "./model";
+import { blockAt, clockAfter, fixedIncidents, leftWords, returnsWord, roundsFor, sharePct, shortDay, span, toMin, type ChangeSet, type DayTape } from "./model";
 
 /** The state of a part on the finished sheet: waiting on the person, still failing a check, or approved. */
 export function partState(r: PlanResult, item: ItemId): PageState {
@@ -27,7 +27,7 @@ function callWord(state: PageState, rounds: number, revised: boolean) {
 
 export function DayTapePart({ tape }: { tape: DayTape }) {
   return (
-    <div className={`rs-tape${tape.spare === 0 && !tape.marks.length ? " rs-tape--flush" : ""}`}>
+    <div className={`rs-tape${tape.spare === 0 && !tape.marks.length ? " rs-tape--flush" : ""}${tape.held ? " rs-tape--held" : ""}`}>
       <div className="rs-tape__inner">
         <Measure
           size="hero"
@@ -38,6 +38,7 @@ export function DayTapePart({ tape }: { tape: DayTape }) {
           limitLabel={`Venue until ${tape.closes}`}
           format={(n) => `${Math.round(Math.abs(n))} min`}
           scaleFormat={(n) => clockAfter(tape.origin, n)}
+          origin={toMin(tape.origin)}
           step={15}
           majorEvery={4}
           was={tape.was}
@@ -55,14 +56,11 @@ export function DayTapePart({ tape }: { tape: DayTape }) {
 /* ------------------------------------------------------------------ */
 
 export function BudgetPart({ r, change }: { r: PlanResult; change?: ChangeSet }) {
-  const cur = r.input.currency;
   const total = r.input.budget;
   const lines = [...r.budget.lines].sort((a, b) => b.amount - a.amount);
   const sum = Math.round(lines.reduce((s, l) => s + l.amount, 0) * 100) / 100;
   const rounds = roundsFor(r, "budget", change);
   const state = partState(r, "budget");
-  const whole = (n: number) => new Intl.NumberFormat("en-US", { style: "currency", currency: cur, maximumFractionDigits: 0 }).format(Math.abs(n));
-  const diff = Math.round((total - sum) * 100) / 100;
   return (
     <Page
       title="Budget"
@@ -73,42 +71,20 @@ export function BudgetPart({ r, change }: { r: PlanResult; change?: ChangeSet })
       fill={total ? sum / total : undefined}
       className="rs-budget"
     >
-      <p className="rs-figure">
-        <span className="rs-figure__n display">{money(sum, cur)}</span>
-        <span className={`rs-figure__of${diff === 0 ? "" : " rs-figure__of--off"}`}>
-          {diff === 0 ? `all of your ${money(total, cur)}` : diff > 0 ? `${money(diff, cur)} not assigned` : `${money(-diff, cur)} over your budget`}
-        </span>
-      </p>
-      <Measure
-        bare
-        caption="Each line laid against the budget, largest first"
-        verdict={diff === 0 ? "Exactly to the budget" : undefined}
-        parts={lines.map((l) => ({ key: l.category, label: l.label, value: l.amount }))}
-        limit={total}
-        limitLabel={`Budget ${whole(total)}`}
-        format={whole}
+      <Ledger
+        caption="Budget by line, largest first, with each line's share of the budget"
+        budget={total}
+        currency={r.input.currency}
+        held={state !== "go"}
+        lines={lines.map((l) => ({
+          key: l.category,
+          label: l.label,
+          detail: [l.note, `${sharePct(l.amount, total)} of the budget`].filter(Boolean).join(", "),
+          amount: l.amount,
+          was: change?.budgetWas.get(l.category),
+          why: l.why,
+        }))}
       />
-      <div role="table" aria-label="Budget by line, largest first, with each line's share of the budget" className="rs-lines">
-        {lines.map((l) => {
-          const was = change?.budgetWas.get(l.category);
-          return (
-            <PlanLine
-              key={l.category}
-              label={l.label}
-              detail={l.note || undefined}
-              figure={
-                <>
-                  {money(l.amount, cur)}
-                  <span className="rs-pct">{sharePct(l.amount, total)}</span>
-                </>
-              }
-              was={was !== undefined ? money(was, cur) : undefined}
-              why={l.why}
-            />
-          );
-        })}
-        <PlanLine label="Total" figure={money(sum, cur)} total />
-      </div>
       {change?.changes
         .filter((c) => c.item === "budget" && c.kind !== "changed")
         .map((c) => (
@@ -126,11 +102,18 @@ export function BudgetPart({ r, change }: { r: PlanResult; change?: ChangeSet })
 
 export function DayPart({ r, change }: { r: PlanResult; change?: ChangeSet }) {
   const { first, final } = r.dayRun;
-  const holds = final.incidents.filter((i) => i.severity === "blocker");
+  // Unpaid staff is a money problem, not a moment of the day: it stands on the held board above, not on a block.
+  const holds = final.incidents.filter((i) => i.severity === "blocker" && i.kind !== "staffCost");
   const holdAt = new Map<string, (typeof holds)[number]>();
   for (const i of holds) {
     const id = blockAt(final, i.at);
     if (id && !holdAt.has(id)) holdAt.set(id, i);
+  }
+  // Where the day holds but runs tight: the block keeps its rail and says so with the numbers.
+  const warnAt = new Map<string, string[]>();
+  for (const i of final.incidents.filter((x) => x.severity === "warning")) {
+    const id = blockAt(final, i.at);
+    if (id) warnAt.set(id, [...(warnAt.get(id) ?? []), i.evidence]);
   }
   const fixedAt = new Map<string, string[]>();
   for (const i of fixedIncidents(first, final)) {
@@ -150,6 +133,7 @@ export function DayPart({ r, change }: { r: PlanResult; change?: ChangeSet }) {
     const o = change ? old.get(b.title) : undefined;
     const moved = o && (o.start !== b.start || o.end !== b.end) ? `Was ${o.start} to ${o.end}.` : change && !o ? "New in this version." : "";
     const fixes = fixedAt.get(b.id);
+    const warns = warnAt.get(b.id);
     return {
       id: b.id,
       start: b.start,
@@ -157,6 +141,7 @@ export function DayPart({ r, change }: { r: PlanResult; change?: ChangeSet }) {
       title: b.title,
       who: [b.owner, b.note, moved].filter(Boolean).join(". ").replace(/\.\./g, "."),
       hold: hold ? `${hold.title}. ${hold.evidence}` : undefined,
+      warn: warns ? warns.join(" ") : undefined,
       fixed: fixes ? `Fixed after the first run: ${fixes.join(" ")}` : undefined,
       why: b.why,
     };

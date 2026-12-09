@@ -143,7 +143,15 @@ export function PartPage({
             />
           )}
           {draft.draft.kind === "budget" && (
-            <BudgetBody draft={draft.draft} old={old as BudgetDraft | undefined} budget={budget} currency={currency} compact={compact} checks={lineChecks} />
+            <BudgetBody
+              draft={draft.draft}
+              old={old as BudgetDraft | undefined}
+              budget={budget}
+              currency={currency}
+              compact={compact}
+              checks={lineChecks}
+              held={held}
+            />
           )}
           {draft.draft.kind === "schedule" && <ScheduleBody draft={draft.draft} old={old as ScheduleDraft | undefined} compact={compact} />}
           {draft.draft.kind === "checklist" && (
@@ -240,6 +248,7 @@ function BudgetBody({
   currency,
   compact,
   checks,
+  held,
 }: {
   draft: BudgetDraft;
   old?: BudgetDraft;
@@ -247,6 +256,8 @@ function BudgetBody({
   currency: string;
   compact?: boolean;
   checks: Record<string, LineCheck>;
+  /** The board is sent back, even when no check sits on a single line: the total stops saying it adds up. */
+  held?: boolean;
 }) {
   const before = new Map(old?.lines.map((l) => [l.category, l.amount]));
   const lines: LedgerLine[] = draft.lines.map((l) => {
@@ -262,7 +273,7 @@ function BudgetBody({
   });
   // A line held by the check comes first, so the figure under dispute and its scale open at the top of the board.
   if (!compact)
-    return <Ledger lines={[...lines.filter((l) => l.check), ...lines.filter((l) => !l.check)]} budget={budget} currency={currency} caption="Budget lines" />;
+    return <Ledger lines={[...lines.filter((l) => l.check), ...lines.filter((l) => !l.check)]} budget={budget} currency={currency} caption="Budget lines" held={held || undefined} />;
   const changed = lines.filter((l) => l.was !== undefined);
   const few = (changed.length ? changed : lines).slice(0, 3);
   const rest = draft.lines.length - few.length;

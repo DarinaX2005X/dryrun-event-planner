@@ -1,5 +1,6 @@
 import type { BudgetDraft, ChecklistDraft, Draft, EventInput, Issue, ItemId, PlanContext, ScheduleDraft } from "../domain";
 import { ESSENTIAL_SHARE, money } from "../context";
+import { inSentence } from "../text";
 import { CATEGORY_CAP, CATEGORY_LABEL, DEFAULT_CAP, MIN_CONTINGENCY, PROFILES, TASK_TEMPLATES, scaledLead } from "../profiles";
 import { formatDay, toMinutes } from "../tools/dates";
 
@@ -226,7 +227,7 @@ export function checkSchedule(d: ScheduleDraft, input: EventInput, _ctx: PlanCon
           "blocker",
           `${b.title} overlaps ${a.title}`,
           `${a.title} runs ${a.start}–${a.end}, but ${b.title} starts at ${b.start}, ${toMinutes(a.end) - toMinutes(b.start)} minutes before it ends.`,
-          `Start ${b.title.toLowerCase()} at ${a.end} or later and push the rest of the evening back.`,
+          `Start ${inSentence(b.title)} at ${a.end} or later and push the rest of the evening back.`,
         ),
       );
     } else if (toMinutes(b.start) - toMinutes(a.end) > 45) {
@@ -235,7 +236,7 @@ export function checkSchedule(d: ScheduleDraft, input: EventInput, _ctx: PlanCon
           "schedule",
           "schedule.gap",
           "warning",
-          `Guests wait between ${a.title.toLowerCase()} and ${b.title.toLowerCase()}`,
+          `Guests wait between ${inSentence(a.title)} and ${inSentence(b.title)}`,
           `${toMinutes(b.start) - toMinutes(a.end)} minutes with nothing planned (${a.end}–${b.start}).`,
           "Close the gap or fill it with something.",
         ),
@@ -451,7 +452,7 @@ export function checkChecklist(d: ChecklistDraft, input: EventInput, ctx: PlanCo
         "checklist",
         `checklist.lead.${t.category}`,
         "warning",
-        `Very little time to ${t.title.charAt(0).toLowerCase()}${t.title.slice(1)}`,
+        `Very little time to ${inSentence(t.title)}`,
         `It is due ${t.leadDays} day${t.leadDays === 1 ? "" : "s"} before the event; this usually needs at least ${min} days.`,
         "Expect fewer options and rush fees. Start today, or consider moving the date.",
       ),

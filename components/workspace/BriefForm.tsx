@@ -4,7 +4,7 @@ import { useEffect, useRef, type FormEvent } from "react";
 import { Button, Choice, SelectField, TextArea, TextField, Toggles } from "@/components/kit";
 import { CURRENCIES, EVENT_TYPES, type Currency, type EventType } from "@/lib/domain";
 import { SAMPLES } from "@/lib/samples";
-import { CURRENCY_LABEL, EVENT_LABEL, type BriefForm as Form, type FieldErrors, type FieldKey } from "./brief";
+import { CURRENCY_LABEL, EVENT_LABEL, dayInWords, tidyTime, type BriefForm as Form, type FieldErrors, type FieldKey } from "./brief";
 
 type ConstraintKey = "dietary" | "accessibility" | "kids" | "outdoor";
 
@@ -21,6 +21,7 @@ const CONSTRAINTS: { value: ConstraintKey; label: string }[] = [
  */
 export function BriefForm({
   form,
+  today,
   sample,
   errors,
   alert,
@@ -30,6 +31,8 @@ export function BriefForm({
   onSubmit,
 }: {
   form: Form;
+  /** The person's today, for saying how far off the picked date is. */
+  today: string;
   sample: string;
   errors: FieldErrors;
   alert?: string;
@@ -62,35 +65,23 @@ export function BriefForm({
   };
 
   return (
-    <form className="ws-form" onSubmit={submit} noValidate aria-labelledby="brief-title">
-      <div className="ws-form__head">
-        <h2 className="ws-form__title display" id="brief-title">
-          Your event
-        </h2>
-        <p className="ws-lead">
-          Three agents split it into a budget, the schedule of the day and a checklist from today, check every number and then run the day minute by minute.
-        </p>
-      </div>
+    <form className="ws-form" onSubmit={submit} noValidate aria-label="Your event">
+      <p className="ws-lead">
+        Three agents split it into a budget, the schedule of the day and a checklist from today, check every number and then run the day minute by minute.
+      </p>
 
       <Choice legend="Start from an example" name="sample" value={sample} onChange={onSample} options={SAMPLES.map((s) => ({ value: s.id, label: s.label }))} />
 
       <div className="ws-form__rule" aria-hidden="true" />
 
-      <div className="ws-type">
-        <Choice
-          legend="What are you planning"
-          name="eventType"
-          value={form.eventType}
-          onChange={(v) => onField("eventType", v as EventType)}
-          options={EVENT_TYPES.map((t) => ({ value: t, label: EVENT_LABEL[t] }))}
-        />
-        {errors.eventType && (
-          <p className="field__error" role="alert">
-            <span aria-hidden="true">!</span>
-            {errors.eventType}
-          </p>
-        )}
-      </div>
+      <Choice
+        legend="What are you planning"
+        name="eventType"
+        value={form.eventType}
+        onChange={(v) => onField("eventType", v as EventType)}
+        options={EVENT_TYPES.map((t) => ({ value: t, label: EVENT_LABEL[t] }))}
+        error={errors.eventType}
+      />
 
       <TextField label="Name it" placeholder="Maya turns 30" maxLength={80} autoComplete="off" {...text("title")} />
 
@@ -114,8 +105,22 @@ export function BriefForm({
           </SelectField>
         </div>
         <TextField label="Guests" figure inputMode="numeric" autoComplete="off" required help="Count everyone who eats, children too." {...text("guests")} />
-        <TextField label="Date" type="date" figure required {...text("date")} />
-        <TextField label="Guests arrive at" type="time" figure required {...text("startTime")} />
+        <TextField label="Date" type="date" figure required help={dayInWords(form.date, today)} {...text("date")} />
+        <TextField
+          label="Guests arrive at"
+          figure
+          inputMode="numeric"
+          autoComplete="off"
+          placeholder="18:30"
+          maxLength={5}
+          required
+          help="24-hour clock, like 18:30."
+          {...text("startTime")}
+          onBlur={(e) => {
+            const tidy = tidyTime(e.target.value);
+            if (tidy !== e.target.value) onField("startTime", tidy);
+          }}
+        />
         <TextField label="City" placeholder="Optional" maxLength={60} autoComplete="address-level2" {...text("city")} />
       </div>
 

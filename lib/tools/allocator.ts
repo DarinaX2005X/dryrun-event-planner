@@ -8,6 +8,14 @@ export interface AllocationRequest {
   floors?: Partial<Record<BudgetCategory, number>>;
   /** Maximum share of the total per category, 0..1. */
   caps?: Partial<Record<BudgetCategory, number>>;
+  /** When set, every line except contingency lands on a multiple of it; contingency takes what is left, so the sum stays exact. */
+  step?: number;
+}
+
+/** A round step for a budget: two orders of magnitude below it (60,000 gives 100, 4,000 gives 10), never below 1. */
+export function budgetStep(total: number): number {
+  if (!(total >= 1)) return 1;
+  return Math.pow(10, Math.max(0, Math.floor(Math.log10(total)) - 2));
 }
 
 export interface Allocation {
@@ -74,7 +82,50 @@ export function allocate(req: AllocationRequest): Allocation {
     }
   }
 
-  return { amounts: roundExact(raw, total), feasible, shortfall };
+  const exact = roundExact(raw, total);
+  const amounts = feasible && req.step && req.step > 1 ? snapToStep(exact, total, req.step, floors, caps) : exact;
+  return { amounts, feasible, shortfall };
+}
+
+/**
+ * Moves every line except contingency to a multiple of `step` (up where a floor
+ * needs it, down at a cap) and gives contingency the difference. Returns the
+ * exact amounts unchanged when contingency could not stay above its own floor.
+ */
+function snapToStep(
+  exact: Partial<Record<BudgetCategory, number>>,
+  total: number,
+  step: number,
+  floors: Partial<Record<BudgetCategory, number>>,
+  caps: Partial<Record<BudgetCategory, number>>,
+): Partial<Record<BudgetCategory, number>> {
+  const cats = Object.keys(exact) as BudgetCategory[];
+  const sink: BudgetCategory = cats.includes("contingency") ? "contingency" : [...cats].sort((a, b) => (exact[b] ?? 0) - (exact[a] ?? 0))[0];
+  const out: Partial<Record<BudgetCategory, number>> = {};
+  const lowest: Partial<Record<BudgetCategory, number>> = {};
+  for (const c of cats) {
+    if (c === sink) continue;
+    const amount = exact[c] ?? 0;
+    const floor = Math.ceil((floors[c] ?? 0) / step) * step;
+    const cap = caps[c] !== undefined ? Math.floor(((caps[c] as number) * total) / step) * step : Infinity;
+    const nearest = amount > 0 ? Math.max(step, Math.round(amount / step) * step) : 0;
+    out[c] = Math.max(floor, Math.min(nearest, cap));
+    lowest[c] = floor;
+  }
+  const sinkFloor = floors[sink] ?? 0;
+  let rest = total - cats.filter((c) => c !== sink).reduce((s, c) => s + (out[c] ?? 0), 0);
+  // Rounding up elsewhere can leave contingency short: take a step back from the line with the most room.
+  for (let guard = 0; rest < sinkFloor && guard < 1000; guard++) {
+    const donor = cats
+      .filter((c) => c !== sink && (out[c] ?? 0) - step >= (lowest[c] ?? 0) && (out[c] ?? 0) - step > 0)
+      .sort((a, b) => (out[b] ?? 0) - (out[a] ?? 0))[0];
+    if (!donor) return exact;
+    out[donor] = (out[donor] ?? 0) - step;
+    rest += step;
+  }
+  if (rest < Math.min(sinkFloor, exact[sink] ?? 0)) return exact;
+  out[sink] = rest;
+  return out;
 }
 
 /** Rounds amounts to integers whose sum equals `total` exactly. */

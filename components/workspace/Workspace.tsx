@@ -321,6 +321,7 @@ export function Workspace({ sample: sampleParam }: { sample?: string }) {
               <div className="scene__main ws-bench__main">
                 <BriefForm
                   form={form}
+                  today={today}
                   sample={sample}
                   errors={errors}
                   alert={alert}

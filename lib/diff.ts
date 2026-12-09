@@ -1,4 +1,5 @@
 import type { BudgetDraft, ChecklistDraft, ScheduleDraft } from "./domain";
+import { money } from "./context";
 import { formatDay } from "./tools/dates";
 
 export interface Change {
@@ -16,7 +17,7 @@ interface Plans {
 /** Plain-language list of what changed between two versions of a plan. */
 export function diffPlans(before: Plans, after: Plans, currency: string): Change[] {
   const out: Change[] = [];
-  const fmt = (n: number) => `${currency} ${n.toLocaleString("en-US")}`;
+  const fmt = (n: number) => money(n, currency);
 
   if (before.budget && after.budget) {
     const old = new Map(before.budget.lines.map((l) => [l.category, l]));

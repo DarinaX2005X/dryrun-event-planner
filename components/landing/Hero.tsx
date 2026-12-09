@@ -68,9 +68,12 @@ export function Hero({ data }: { data: Landing }) {
   const { day, incidents } = data;
   const run = day.result.dayRun.first;
   const m = run.metrics;
-  const tape = dayTape(run, incidents.slice(0, 1));
+  // Only a break is cut red into the blade; a place where the day holds but runs tight is said in words.
+  const breaks = incidents.filter((i) => i.severity === "blocker");
+  const tight = incidents.find((i) => i.severity !== "blocker");
+  const tape = dayTape(run, breaks.slice(0, 1));
   const late = m.overtimeMinutes > 0;
-  const problems = incidents.length;
+  const problems = breaks.length;
 
   return (
     <section className="lp-hero" aria-labelledby="lp-h1">
@@ -95,6 +98,7 @@ export function Hero({ data }: { data: Landing }) {
           limitLabel={`Venue until ${m.plannedFinish}`}
           format={(n) => `${Math.round(Math.abs(n))} min`}
           scaleFormat={(n) => clock(toMin(tape.origin) + n)}
+          origin={toMin(tape.origin)}
           step={15}
           majorEvery={4}
           marks={tape.marks}
@@ -103,7 +107,9 @@ export function Hero({ data }: { data: Landing }) {
               ? `Ends at ${m.actualFinish}, ${m.overtimeMinutes} min past closing${m.overtimeCost > 0 ? `: ${wholeMoney(m.overtimeCost, day.input.currency)} in overtime` : ""}`
               : problems > 0
                 ? `Ends at ${m.actualFinish} as booked, ${problems === 1 ? "with one place that does not hold" : `with ${problems} places that do not hold`}`
-                : `Ends at ${m.actualFinish} as booked`
+                : tight
+                  ? `Ends at ${m.actualFinish} as booked. Tight spot: ${tight.title.replace(/^./, (c) => c.toLowerCase())}`
+                  : `Ends at ${m.actualFinish} as booked`
           }
         />
       </div>

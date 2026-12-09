@@ -24,6 +24,11 @@ export interface PlanSheetProps {
   changing?: boolean;
   /** Go back to the plan before the change (workspace mode). */
   onRestore?: () => void;
+  /**
+   * Show the event's name at the top of the sheet. The workspace already names the event in its own
+   * header and passes `false`; the name then stays only for screen readers, as the sheet's label.
+   */
+  showTitle?: boolean;
 }
 
 const ITEM_WORD = { budget: "Budget", schedule: "The day", checklist: "Checklist" } as const;
@@ -33,7 +38,7 @@ const ITEM_WORD = { budget: "Budget", schedule: "The day", checklist: "Checklist
  * anything still waiting on the person or failing a check stands above the approved parts;
  * then the budget, the day and the checklist as boards, and what was checked.
  */
-export function PlanSheet({ result, before, onCurveball, changing, onRestore }: PlanSheetProps) {
+export function PlanSheet({ result, before, onCurveball, changing, onRestore, showTitle = true }: PlanSheetProps) {
   const own = !onCurveball;
   // Every version of the plan on this sheet, oldest first; the last one is shown.
   const [stack, setStack] = useState<PlanResult[]>([result]);
@@ -132,8 +137,8 @@ export function PlanSheet({ result, before, onCurveball, changing, onRestore }: 
 
   return (
     <article className="rs" aria-labelledby="rs-title">
-      <header className="rs-top">
-        <h2 id="rs-title" className="rs-title display">
+      <header className={`rs-top${showTitle ? "" : " rs-top--untitled"}`}>
+        <h2 id="rs-title" className={showTitle ? "rs-title display" : "sr-only"}>
           {name}
         </h2>
         <dl className="rs-facts">

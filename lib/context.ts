@@ -49,8 +49,13 @@ export function buildContext(input: EventInput, today: string): PlanContext {
   };
 }
 
-/** Money formatting shared by agents, checks and UI. */
+/**
+ * The one money format for every sentence the engine writes: the currency
+ * symbol where it has one ("₹60,000", "$4,400"), whole amounts without cents,
+ * and cents only for a small amount that really has them ("$12.50").
+ */
 export function money(amount: number, currency: string): string {
-  const digits = Math.abs(amount) < 100 && amount % 1 !== 0 ? 2 : 0;
-  return `${currency} ${amount.toLocaleString("en-US", { minimumFractionDigits: digits, maximumFractionDigits: digits })}`;
+  const cents = Math.round(amount * 100) / 100;
+  const digits = Math.abs(cents) < 100 && !Number.isInteger(cents) ? 2 : 0;
+  return new Intl.NumberFormat("en-US", { style: "currency", currency, minimumFractionDigits: digits, maximumFractionDigits: digits }).format(cents);
 }

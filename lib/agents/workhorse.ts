@@ -1,7 +1,8 @@
 import type { BudgetCategory, BudgetDraft, BudgetLine, Brief, ChecklistDraft, EventInput, Issue, ScheduleBlock, ScheduleDraft } from "../domain";
 import { money } from "../context";
 import { CATEGORY_CAP, CATEGORY_LABEL, DEFAULT_CAP, MIN_CONTINGENCY, OPTIONAL_CATEGORIES, PROFILES, TASK_TEMPLATES, scaledLead } from "../profiles";
-import { allocate } from "../tools/allocator";
+import { inSentence } from "../text";
+import { allocate, budgetStep } from "../tools/allocator";
 import { FEE_SHARE } from "../checks";
 import { buildSchedule, type BlockSpec } from "../tools/scheduleBuilder";
 import { scheduleTasks, type TaskSpec } from "../tools/checklistBuilder";
@@ -63,12 +64,13 @@ export function draftBudget(input: EventInput, brief: Pick<Brief, "context">, mo
   const caps: Partial<Record<BudgetCategory, number>> = {};
   for (const c of Object.keys(weights) as BudgetCategory[]) caps[c] = CATEGORY_CAP[c] ?? DEFAULT_CAP;
 
-  let alloc = allocate({ total, weights, floors, caps });
+  const step = budgetStep(total);
+  let alloc = allocate({ total, weights, floors, caps, step });
   // Quotes for food and venue rarely include service charge and tax: reserve them in contingency when the money allows.
   const feesFor = (a: typeof alloc) => Math.ceil(((a.amounts.catering ?? 0) + (a.amounts.venue ?? 0)) * FEE_SHARE);
   let feesReserved = false;
   if (essentialsFit && (alloc.amounts.contingency ?? 0) < feesFor(alloc)) {
-    const withFees = allocate({ total, weights, floors: { ...floors, contingency: Math.max(floors.contingency ?? 0, feesFor(alloc)) }, caps });
+    const withFees = allocate({ total, weights, floors: { ...floors, contingency: Math.max(floors.contingency ?? 0, feesFor(alloc)) }, caps, step });
     if (withFees.feasible) {
       alloc = withFees;
       feesReserved = true;
@@ -146,7 +148,7 @@ export function draftSchedule(input: EventInput): ScheduleDraft {
   const blocks = withBuffers(built.blocks).blocks;
   if (built.dropped.length) {
     const last = blocks[blocks.length - 2];
-    blocks[blocks.length - 2] = { ...last, note: `${last.note} Start earlier to fit ${built.dropped.join(", ").toLowerCase()} before midnight.`.trim() };
+    blocks[blocks.length - 2] = { ...last, note: `${last.note} Start earlier to fit ${built.dropped.map(inSentence).join(", ")} before midnight.`.trim() };
   }
 
   return {

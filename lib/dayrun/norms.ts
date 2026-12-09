@@ -1,4 +1,5 @@
 import type { EventType, Staffing } from "../domain";
+import { money } from "../context";
 
 /**
  * Operating norms for the day-of simulation. Each one is a planning rule of
@@ -183,7 +184,13 @@ export const NORMS: Record<string, Norm[]> = {
       source: "Venue and vendor contracts bill overtime per hour past the agreed end (Here Comes the Guide, Qondor)",
     },
   ],
-  staffCost: [{ label: "Day-of staff rates", value: "bartender USD 35 an hour, check-in or coat check USD 22 an hour (agency billing)", source: RULE }],
+  staffCost: [
+    {
+      label: "Day-of staff rates",
+      value: `bartender ${money(STAFF_RATE_USD.bartender, "USD")} an hour, check-in or coat check ${money(STAFF_RATE_USD.checkin, "USD")} an hour (agency billing)`,
+      source: RULE,
+    },
+  ],
   toilets: [
     { label: "Toilets on an open site", value: "1 unit per 50 guests for every 4 hours, 20% more with alcohol", source: RULE },
     {

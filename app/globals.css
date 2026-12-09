@@ -79,19 +79,25 @@
   --font-d: var(--font-display), "Arial Narrow", system-ui, sans-serif;
   --font-t: var(--font-text), system-ui, -apple-system, "Segoe UI", sans-serif;
 
-  --t-hero: 700 clamp(52px, 7.4vw, 104px) / 0.92 var(--font-d); /* landing headline, the result's total */
-  --t-figure: 700 clamp(40px, 5vw, 60px) / 1 var(--font-d); /* the subject number of a block */
-  --t-title: 700 34px / 1.05 var(--font-d); /* screen title */
-  --t-time: 700 22px / 1 var(--font-d); /* times on the run, due dates */
-  --t-amount: 700 19px / 1.3 var(--font-d); /* money and counts in rows */
+  /*
+   * The tape's roles carry Anybody's width inside the shorthand (condensed = wdth 75, semi-condensed = wdth 87.5),
+   * because `font: var(--t-…)` resets font-variation-settings: a class that sets a role after .display would
+   * otherwise fall back to the wide cut. --wdth-display and --wdth-amount are the same widths for the few places
+   * that set the axis by hand (the brand word keeps its own 66).
+   */
+  --t-hero: 700 condensed clamp(52px, 7.4vw, 104px) / 0.92 var(--font-d); /* landing headline, the result's total */
+  --t-figure: 700 condensed clamp(40px, 5vw, 60px) / 1 var(--font-d); /* the subject number of a block */
+  --t-title: 700 condensed 34px / 1.05 var(--font-d); /* screen title */
+  --t-time: 700 condensed 22px / 1 var(--font-d); /* times on the run, due dates */
+  --t-amount: 700 semi-condensed 19px / 1.3 var(--font-d); /* money and counts in rows */
   --t-heading: 700 20px / 1.25 var(--font-t); /* part and section headings */
   --t-body: 400 16px / 1.5 var(--font-t); /* reading text, values */
   --t-strong: 700 16px / 1.35 var(--font-t); /* buttons, agent names, block names on the run, totals' labels */
   --t-label: 700 14px / 1.35 var(--font-t); /* labels, call words */
   --t-note: 400 14px / 1.45 var(--font-t); /* help, evidence, second lines */
-  --t-scale: 700 12px / 1 var(--font-d); /* numerals printed on the blade, never prose */
-  --wdth-display: 72;
-  --wdth-amount: 88;
+  --t-scale: 700 condensed 12px / 1 var(--font-d); /* numerals printed on the blade, never prose */
+  --wdth-display: 75;
+  --wdth-amount: 87.5;
 
   /* ---- Space ---- */
   --s-1: 4px;
@@ -419,10 +425,40 @@ select.field__control {
   background-repeat: no-repeat;
   cursor: pointer;
 }
+/* The browser's picker opens from a drawn calendar in the field's own colour, lit yellow on hover like every control */
 input[type="date"].field__control::-webkit-calendar-picker-indicator,
 input[type="time"].field__control::-webkit-calendar-picker-indicator {
-  filter: invert(0.85) sepia(0.2);
+  width: 20px;
+  height: 20px;
+  padding: 0;
+  margin-left: var(--s-2);
+  background: var(--on-field-2);
+  -webkit-mask: var(--picker-icon) center / 20px 20px no-repeat;
+  mask: var(--picker-icon) center / 20px 20px no-repeat;
+  opacity: 1;
   cursor: pointer;
+  transition: background-color var(--d-hover) ease;
+}
+input[type="date"].field__control {
+  --picker-icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20'%3E%3Cpath fill-rule='evenodd' d='M5 1.5h2v2h6v-2h2v2h2a1 1 0 0 1 1 1V17a1 1 0 0 1-1 1H3a1 1 0 0 1-1-1V4.5a1 1 0 0 1 1-1h2ZM4 8v8h12V8Z'/%3E%3Crect x='6' y='10' width='3' height='3' rx='.5'/%3E%3C/svg%3E");
+}
+input[type="time"].field__control {
+  --picker-icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20'%3E%3Cpath fill-rule='evenodd' d='M10 2a8 8 0 1 1 0 16 8 8 0 0 1 0-16Zm0 2a6 6 0 1 0 0 12 6 6 0 0 0 0-12Zm-1 2h2v3.6l2.7 2.7-1.4 1.4L9 10.4Z'/%3E%3C/svg%3E");
+}
+input[type="date"].field__control:hover::-webkit-calendar-picker-indicator,
+input[type="time"].field__control:hover::-webkit-calendar-picker-indicator,
+input[type="date"].field__control:focus-visible::-webkit-calendar-picker-indicator,
+input[type="time"].field__control:focus-visible::-webkit-calendar-picker-indicator {
+  background: var(--tape-bright);
+}
+.field__control::-webkit-datetime-edit-day-field:focus,
+.field__control::-webkit-datetime-edit-month-field:focus,
+.field__control::-webkit-datetime-edit-year-field:focus,
+.field__control::-webkit-datetime-edit-hour-field:focus,
+.field__control::-webkit-datetime-edit-minute-field:focus {
+  background: var(--tape);
+  color: var(--on-tape);
+  border-radius: 2px;
 }
 textarea.field__control {
   min-height: 96px;

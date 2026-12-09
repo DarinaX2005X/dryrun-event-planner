@@ -21,6 +21,7 @@ import { DRINKS } from "../dayrun/norms";
 import { PROFILES, TASK_TEMPLATES, scaledLead } from "../profiles";
 import { scheduleTasks } from "../tools/checklistBuilder";
 import { formatDay } from "../tools/dates";
+import { plural } from "../text";
 import { assignRoles } from "./mastermind";
 import { planBrief, waves } from "./mastermind";
 import { draftBudget, draftChecklist, draftSchedule, type DraftMode } from "./workhorse";
@@ -415,7 +416,7 @@ export async function* runPipeline(input: EventInput, opts: RunOptions): AsyncGe
     text:
       finalIssues.length === 0
         ? "Final pass: every check passes. Nothing left to argue about."
-        : `Final pass: ${finalIssues.filter((i) => i.severity === "blocker").length} blocker(s) and ${finalIssues.filter((i) => i.severity === "warning").length} risk(s) left for you to see.`,
+        : `Final pass: ${plural(finalIssues.filter((i) => i.severity === "blocker").length, "blocker")} and ${plural(finalIssues.filter((i) => i.severity === "warning").length, "risk")} left for you to see.`,
   };
 
   const result: PlanResult = {
