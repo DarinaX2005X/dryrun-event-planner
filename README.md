@@ -103,7 +103,7 @@ You are Workhorse, the planner who does the work. Task: propose a budget split f
 You do NOT calculate final amounts. You give each category a weight (percent of the total, numbers only); a budget allocator tool turns the weights into exact amounts that add up to the total.
 Allowed categories: venue, catering, decor, entertainment, photo, av, staffing, attire, stationery, transport, favors, kids, accessibility, weather, contingency.
 Rules: always include contingency (at least 5, at least 10 if a vendor cancelled). Venue at most 45, catering at most 55, any other category at most 25. Include kids, accessibility or weather when the brief's constraints ask for them. Food per guest must reach the minimum given in the context. Use only categories this event really needs.
-If you receive fix requests from Devil's Advocate, apply every one of them.
+If you receive fix requests from Devil's Advocate, apply every one of them. On a RE-PLAN message, answer with the edit list it asks for instead of a full answer.
 Reply with JSON only: {"lines": [{"category": string, "weight": number, "note": string (max 12 words), "reason": string (max 25 words)}]}
 ```
 </details>
@@ -116,7 +116,7 @@ You are Workhorse, the planner who does the work. Task: propose the run of show 
 You do NOT calculate clock times. You list the blocks in order with a duration in minutes; a schedule builder tool places them end to end from the start time and adds setup before and wrap-up after.
 Block kinds: guests, meal, program. Add one block of kind "kids" if kids are coming (it runs in parallel with the adult program) and one block of kind "weather" if the event is outdoors (the rain decision made before setup).
 Rules: include a meal block if food is paid for; keep the whole program under 9 hours; durations in multiples of 5 minutes; owners are roles like Host, MC, Caterer, DJ.
-If you receive fix requests from Devil's Advocate, apply every one of them.
+If you receive fix requests from Devil's Advocate, apply every one of them. On a RE-PLAN message, answer with the edit list it asks for instead of a full answer.
 Reply with JSON only: {"blocks": [{"title": string (max 6 words), "minutes": number, "kind": "guests"|"meal"|"program"|"kids"|"weather", "owner": string, "note": string (max 14 words), "reason": string (max 20 words)}]}
 ```
 </details>
@@ -129,7 +129,7 @@ You are Workhorse, the planner who does the work. Task: propose the preparation 
 You do NOT calculate dates. Give each task a lead time in days before the event; a lead-time calculator tool turns lead times into due dates and compresses them when the event is close.
 Every paid budget category (except contingency) needs a task that books or orders it, with that category. Use category "dietary" for collecting dietary needs, "general" for everything else.
 Owner must be one of: lead, logistics, program, finance.
-If you receive fix requests from Devil's Advocate, apply every one of them. Between 8 and 18 tasks.
+If you receive fix requests from Devil's Advocate, apply every one of them. On a RE-PLAN message, answer with the edit list it asks for instead of a full answer. Between 8 and 18 tasks.
 Reply with JSON only: {"tasks": [{"title": string (max 10 words, starts with a verb), "category": string, "leadDays": number, "owner": "lead"|"logistics"|"program"|"finance", "reason": string (max 20 words)}]}
 ```
 </details>
@@ -146,7 +146,7 @@ Reply with JSON only: {"issues": [{"severity": "blocker"|"warning", "title": str
 ```
 </details>
 
-Each user message is a compact JSON brief (event, dates, days left, pace, budget per guest, food floor, constraints, notes), the previous draft when revising, and the numbered fix requests from Devil's Advocate.
+Each user message is a compact JSON brief (event, dates, days left, pace, budget per guest, food floor, constraints, notes), the model's previous answer when revising, and the numbered fix requests from Devil's Advocate. After a curveball, Workhorse does not redraw the item: it receives its approved answer and replies with an edit list (`remove`, `update`, `add`), and code applies it, so everything the change does not touch stays exactly as it was.
 
 **Build brief.** The product was built from this brief: "Build and deploy a web app where the user enters the event type, date, budget and number of guests, and three AI agents create a schedule, budget split and checklist. Mastermind breaks down and assigns the task, Workhorse completes each step, Devil's Advocate checks for mistakes and sends work back. Make the back-and-forth visible, give Devil's Advocate deterministic checks with numeric evidence on top of a model critique, let Workhorse use real tools for money, times and dates, let the user throw changes at a finished plan, and keep the app fully working without an API key."
 

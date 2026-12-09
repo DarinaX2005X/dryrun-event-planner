@@ -27,41 +27,41 @@ const BriefReply = z.object({
   summary: text(400),
   decisions: z.array(z.object({ topic: text(40), text: text(300) })).max(3).default([]),
 });
-const BudgetReply = z.object({
-  lines: z
-    .array(z.object({ category: z.enum(BUDGET_CATEGORIES), weight: z.number().min(0).max(100), note: text(80).default(""), reason: text(200).default("") }))
-    .min(2)
-    .max(15),
+const BudgetItem = z.object({ category: z.enum(BUDGET_CATEGORIES), weight: z.number().min(0).max(100), note: text(80).default(""), reason: text(200).default("") });
+const ScheduleItem = z.object({
+  title: text(60),
+  minutes: z.number().int().min(5).max(480),
+  kind: z.enum(["guests", "meal", "program", "kids", "weather"]),
+  owner: text(40),
+  note: text(120).default(""),
+  reason: text(160).default(""),
 });
-const ScheduleReply = z.object({
-  blocks: z
-    .array(
-      z.object({
-        title: text(60),
-        minutes: z.number().int().min(5).max(480),
-        kind: z.enum(["guests", "meal", "program", "kids", "weather"]),
-        owner: text(40),
-        note: text(120).default(""),
-        reason: text(160).default(""),
-      }),
-    )
-    .min(2)
-    .max(14),
+const ChecklistItem = z.object({
+  title: text(90),
+  category: z.union([z.enum(BUDGET_CATEGORIES), z.literal("general"), z.literal("dietary")]),
+  leadDays: z.number().int().min(1).max(400),
+  owner: z.enum(["lead", "logistics", "program", "finance"]),
+  reason: text(160).default(""),
 });
-const ChecklistReply = z.object({
-  tasks: z
-    .array(
-      z.object({
-        title: text(90),
-        category: z.union([z.enum(BUDGET_CATEGORIES), z.literal("general"), z.literal("dietary")]),
-        leadDays: z.number().int().min(1).max(400),
-        owner: z.enum(["lead", "logistics", "program", "finance"]),
-        reason: text(160).default(""),
-      }),
-    )
-    .min(4)
-    .max(20),
-});
+type BudgetItemT = z.infer<typeof BudgetItem>;
+type ScheduleItemT = z.infer<typeof ScheduleItem>;
+type ChecklistItemT = z.infer<typeof ChecklistItem>;
+
+const BudgetReply = z.object({ lines: z.array(BudgetItem).min(2).max(15) });
+const ScheduleReply = z.object({ blocks: z.array(ScheduleItem).min(2).max(14) });
+const ChecklistReply = z.object({ tasks: z.array(ChecklistItem).min(4).max(20) });
+
+/** Re-plan answer: a small edit list against the approved draft instead of a new draft. */
+const patchOf = <T extends z.ZodTypeAny>(item: T) =>
+  z.object({
+    remove: z.array(text(120)).max(12).default([]),
+    update: z.array(z.object({ key: text(120), value: z.number().min(0).max(1000), note: text(120).optional() })).max(12).default([]),
+    add: z.array(item).max(6).default([]),
+  });
+const BudgetPatch = patchOf(BudgetItem);
+const SchedulePatch = patchOf(ScheduleItem);
+const ChecklistPatch = patchOf(ChecklistItem);
+
 const CritiqueReply = z.object({
   issues: z
     .array(z.object({ severity: z.enum(["blocker", "warning"]), title: text(90), evidence: text(240), fix: text(200) }))
@@ -93,36 +93,49 @@ function briefFacts(input: EventInput, brief: Brief) {
   };
 }
 
-/**
- * A draft written back in the exact JSON shape the model answers with, so a
- * revision or a re-plan is an edit of the model's own previous answer.
- */
-function asReply(d: Draft, roles: Record<RoleKey, string>): unknown {
-  switch (d.kind) {
-    case "budget":
-      return { lines: d.lines.map((l) => ({ category: l.category, weight: Math.round((l.amount / d.total) * 1000) / 10, note: l.note, reason: l.why.reason })) };
-    case "schedule":
-      return {
-        blocks: d.blocks
-          .filter((b) => b.kind !== "setup" && b.kind !== "wrap")
-          .map((b) => ({ title: b.title, minutes: Math.max(5, toMinutes(b.end) - toMinutes(b.start)), kind: b.kind, owner: b.owner, note: b.note, reason: b.why.reason })),
-      };
-    case "checklist": {
-      const keyOf = (owner: string) => (Object.keys(roles) as RoleKey[]).find((k) => roles[k] === owner) ?? "lead";
-      return { tasks: d.tasks.map((t) => ({ title: t.title, category: t.category, leadDays: Math.max(1, t.leadDays), owner: keyOf(t.owner), reason: t.why.reason })) };
-    }
-  }
+/** A draft written back in the JSON shape the model answers with. */
+function budgetItems(d: Draft & { kind: "budget" }): BudgetItemT[] {
+  return d.lines.map((l) => ({ category: l.category, weight: Math.round((l.amount / d.total) * 1000) / 10, note: l.note, reason: l.why.reason }));
+}
+function scheduleItems(d: Draft & { kind: "schedule" }): ScheduleItemT[] {
+  return d.blocks
+    .filter((b) => b.kind !== "setup" && b.kind !== "wrap")
+    .map((b) => ({ title: b.title, minutes: Math.max(5, toMinutes(b.end) - toMinutes(b.start)), kind: b.kind as ScheduleItemT["kind"], owner: b.owner, note: b.note, reason: b.why.reason }));
+}
+function checklistItems(d: Draft & { kind: "checklist" }, roles: Record<RoleKey, string>): ChecklistItemT[] {
+  const keyOf = (owner: string) => (Object.keys(roles) as RoleKey[]).find((k) => roles[k] === owner) ?? "lead";
+  return d.tasks.map((t) => ({ title: t.title, category: t.category, leadDays: Math.max(1, t.leadDays), owner: keyOf(t.owner), reason: t.why.reason }));
 }
 
-/** On a re-plan the model edits its approved answer instead of starting over, so the diff shows only real changes. */
-function changeText(brief: Brief, previous: Draft | undefined, roles: Record<RoleKey, string>): string {
-  if (!brief.change || !previous) return "";
+/**
+ * Applies a re-plan edit list. Entries the model does not mention stay exactly
+ * as they were, so the "What changed" list shows only what the change caused.
+ */
+export function applyPatch<T>(
+  items: T[],
+  keyOf: (t: T) => string,
+  setValue: (t: T, value: number, note?: string) => T,
+  patch: { remove: string[]; update: { key: string; value: number; note?: string }[]; add: T[] },
+): T[] {
+  const norm = (k: string) => k.trim().toLowerCase();
+  const removed = new Set(patch.remove.map(norm));
+  const updates = new Map(patch.update.map((u) => [norm(u.key), u]));
+  const kept = items
+    .filter((t) => !removed.has(norm(keyOf(t))))
+    .map((t) => {
+      const u = updates.get(norm(keyOf(t)));
+      return u ? setValue(t, u.value, u.note) : t;
+    });
+  const existing = new Set(kept.map((t) => norm(keyOf(t))));
+  return [...kept, ...patch.add.filter((t) => !existing.has(norm(keyOf(t))))];
+}
+
+function replanText(brief: Brief, current: unknown, keyName: string, valueName: string): string {
   return [
-    "",
-    "",
     `RE-PLAN. What changed: ${brief.change}`,
-    "This is your approved answer from before the change. Return it again as JSON, copying every entry exactly as it is, and edit only the few entries this change requires (add, remove or adjust them). Keep all other titles, categories and numbers unchanged.",
-    JSON.stringify(asReply(previous, roles)),
+    `Your approved answer before the change is below. Reply with an edit list only: "remove" (${keyName}s to drop), "update" ({"key": ${keyName}, "value": new ${valueName}}) and "add" (new entries in the usual format). Leave out everything the change does not affect; it stays as it is.`,
+    `Reply with JSON only: {"remove": [], "update": [], "add": []}`,
+    `Approved answer: ${JSON.stringify(current)}`,
   ].join("\n");
 }
 
@@ -138,12 +151,75 @@ function draftSummary(d: Draft | undefined): unknown {
     case "budget":
       return d.lines.map((l) => `${l.label} [${l.category}]: ${l.amount} (${((l.amount / d.total) * 100).toFixed(1)}%)`);
     case "schedule":
-      return d.blocks
-        .filter((b) => b.kind !== "setup" && b.kind !== "wrap")
-        .map((b) => `${b.start}-${b.end} ${b.title} | kind ${b.kind} | ${toMinutes(b.end) - toMinutes(b.start)} min | ${b.owner}`);
+      return d.blocks.map((b) => `${b.start}-${b.end} ${b.title} (${b.kind})`);
     case "checklist":
-      return d.tasks.map((t) => `${t.due} ${t.title} | category ${t.category} | ${t.leadDays} days before | ${t.owner}`);
+      return d.tasks.map((t) => `${t.due} ${t.title} [${t.category}] ${t.owner}`);
   }
+}
+
+/* Tool steps: the model proposes, these turn proposals into exact numbers. */
+
+function budgetFrom(items: BudgetItemT[], input: EventInput): Draft {
+  const weights: Partial<Record<BudgetCategory, number>> = {};
+  const meta = new Map<BudgetCategory, { note: string; reason: string }>();
+  for (const l of items) {
+    weights[l.category] = (weights[l.category] ?? 0) + l.weight;
+    meta.set(l.category, { note: l.note, reason: l.reason });
+  }
+  const caps: Partial<Record<BudgetCategory, number>> = {};
+  for (const c of Object.keys(weights) as BudgetCategory[]) caps[c] = CATEGORY_CAP[c] ?? DEFAULT_CAP;
+  const alloc = allocate({ total: input.budget, weights, caps });
+  return {
+    kind: "budget",
+    total: input.budget,
+    lines: (Object.keys(alloc.amounts) as BudgetCategory[])
+      .filter((c) => (alloc.amounts[c] ?? 0) > 0)
+      .map((c) => ({
+        category: c,
+        label: CATEGORY_LABEL[c],
+        amount: alloc.amounts[c] ?? 0,
+        note: meta.get(c)?.note ?? "",
+        why: { agent: "workhorse", reason: meta.get(c)?.reason || "Proposed by Workhorse; exact amount from the allocator." },
+      })),
+  };
+}
+
+function scheduleFrom(items: ScheduleItemT[], input: EventInput, roles: Record<RoleKey, string>): Draft {
+  const main = items.filter((b) => b.kind !== "kids" && b.kind !== "weather");
+  const setup = input.guests > 150 ? 150 : input.guests > 60 ? 120 : 60;
+  const built = buildSchedule(
+    main.map((b) => ({
+      title: b.title,
+      minutes: b.minutes,
+      owner: b.owner,
+      kind: b.kind as "guests" | "meal" | "program",
+      note: b.note,
+      why: { agent: "workhorse" as const, reason: b.reason || "Proposed by Workhorse; times from the schedule builder." },
+    })),
+    input.startTime,
+    { minutes: setup, owner: roles.logistics, why: { agent: "workhorse", reason: `${setup} minutes of setup for ${input.guests} guests.` } },
+    { minutes: 45, owner: roles.logistics, why: { agent: "workhorse", reason: "Leave time to settle with vendors." } },
+  );
+  const side = (kind: "kids" | "weather") => {
+    const b = items.find((x) => x.kind === kind);
+    return b ? { title: b.title, owner: b.owner, note: b.note, reason: b.reason || "Proposed by Workhorse." } : undefined;
+  };
+  return { kind: "schedule", blocks: addSideTracks(built.blocks, { kids: side("kids"), weather: side("weather") }) };
+}
+
+function checklistFrom(items: ChecklistItemT[], input: EventInput, brief: Brief, roles: Record<RoleKey, string>): Draft {
+  const tasks = scheduleTasks(
+    items.map((t) => ({
+      title: t.title,
+      category: t.category,
+      lead: t.leadDays,
+      owner: roles[t.owner],
+      why: { agent: "workhorse" as const, reason: t.reason || "Proposed by Workhorse; due date from the lead-time calculator." },
+    })),
+    input.date,
+    brief.context.today,
+  );
+  return { kind: "checklist", tasks };
 }
 
 export function createOpenRouterModel(cfg: LlmConfig, fetcher: Fetcher = fetch): AgentModel {
@@ -167,75 +243,40 @@ export function createOpenRouterModel(cfg: LlmConfig, fetcher: Fetcher = fetch):
 
     async work(itemId: ItemId, input, brief, snap: Snapshot, previous, feedback) {
       const roles = assignRoles(input);
-      const facts = JSON.stringify({ brief: briefFacts(input, brief), previousAnswer: previous && !brief.change ? asReply(previous, roles) : undefined });
+      const facts = { brief: briefFacts(input, brief), budgetLines: itemId === "checklist" ? draftSummary(snap.budget) : undefined };
+      const fixes = feedbackText(feedback);
+      const replan = Boolean(brief.change && previous && previous.kind === itemId);
 
       if (itemId === "budget") {
-        const reply = await ask(WORKHORSE_BUDGET_PROMPT, facts + changeText(brief, previous, roles) + feedbackText(feedback), BudgetReply);
-        const weights: Partial<Record<BudgetCategory, number>> = {};
-        const meta = new Map<BudgetCategory, { note: string; reason: string }>();
-        for (const l of reply.lines) {
-          weights[l.category] = (weights[l.category] ?? 0) + l.weight;
-          meta.set(l.category, { note: l.note, reason: l.reason });
+        if (replan && previous?.kind === "budget") {
+          const current = budgetItems(previous);
+          const patch = await ask(WORKHORSE_BUDGET_PROMPT, `${JSON.stringify(facts)}\n\n${replanText(brief, current, "category", "weight")}${fixes}`, BudgetPatch);
+          return budgetFrom(applyPatch(current, (l) => l.category, (l, v, n) => ({ ...l, weight: v, note: n ?? l.note }), patch), input);
         }
-        const caps: Partial<Record<BudgetCategory, number>> = {};
-        for (const c of Object.keys(weights) as BudgetCategory[]) caps[c] = CATEGORY_CAP[c] ?? DEFAULT_CAP;
-        const alloc = allocate({ total: input.budget, weights, caps });
-        return {
-          kind: "budget",
-          total: input.budget,
-          lines: (Object.keys(alloc.amounts) as BudgetCategory[])
-            .filter((c) => (alloc.amounts[c] ?? 0) > 0)
-            .map((c) => ({
-              category: c,
-              label: CATEGORY_LABEL[c],
-              amount: alloc.amounts[c] ?? 0,
-              note: meta.get(c)?.note ?? "",
-              why: { agent: "workhorse", reason: meta.get(c)?.reason || "Proposed by Workhorse; exact amount from the allocator." },
-            })),
-        };
+        const prior = previous?.kind === "budget" ? { previousAnswer: budgetItems(previous) } : {};
+        const reply = await ask(WORKHORSE_BUDGET_PROMPT, JSON.stringify({ ...facts, ...prior }) + fixes, BudgetReply);
+        return budgetFrom(reply.lines, input);
       }
 
       if (itemId === "schedule") {
-        const reply = await ask(WORKHORSE_SCHEDULE_PROMPT, facts + changeText(brief, previous, roles) + feedbackText(feedback), ScheduleReply);
-        const main = reply.blocks.filter((b) => b.kind !== "kids" && b.kind !== "weather");
-        const setup = input.guests > 150 ? 150 : input.guests > 60 ? 120 : 60;
-        const built = buildSchedule(
-          main.map((b) => ({
-            title: b.title,
-            minutes: b.minutes,
-            owner: b.owner,
-            kind: b.kind as "guests" | "meal" | "program",
-            note: b.note,
-            why: { agent: "workhorse" as const, reason: b.reason || "Proposed by Workhorse; times from the schedule builder." },
-          })),
-          input.startTime,
-          { minutes: setup, owner: roles.logistics, why: { agent: "workhorse", reason: `${setup} minutes of setup for ${input.guests} guests.` } },
-          { minutes: 45, owner: roles.logistics, why: { agent: "workhorse", reason: "Leave time to settle with vendors." } },
-        );
-        const side = (kind: "kids" | "weather") => {
-          const b = reply.blocks.find((x) => x.kind === kind);
-          return b ? { title: b.title, owner: b.owner, note: b.note, reason: b.reason || "Proposed by Workhorse." } : undefined;
-        };
-        return { kind: "schedule", blocks: addSideTracks(built.blocks, { kids: side("kids"), weather: side("weather") }) };
+        if (replan && previous?.kind === "schedule") {
+          const current = scheduleItems(previous);
+          const patch = await ask(WORKHORSE_SCHEDULE_PROMPT, `${JSON.stringify(facts)}\n\n${replanText(brief, current, "title", "minutes")}${fixes}`, SchedulePatch);
+          return scheduleFrom(applyPatch(current, (b) => b.title, (b, v, n) => ({ ...b, minutes: Math.max(5, Math.round(v)), note: n ?? b.note }), patch), input, roles);
+        }
+        const prior = previous?.kind === "schedule" ? { previousAnswer: scheduleItems(previous) } : {};
+        const reply = await ask(WORKHORSE_SCHEDULE_PROMPT, JSON.stringify({ ...facts, ...prior }) + fixes, ScheduleReply);
+        return scheduleFrom(reply.blocks, input, roles);
       }
 
-      const reply = await ask(
-        WORKHORSE_CHECKLIST_PROMPT,
-        JSON.stringify({ brief: briefFacts(input, brief), budgetLines: draftSummary(snap.budget), previousAnswer: previous && !brief.change ? asReply(previous, roles) : undefined }) + changeText(brief, previous, roles) + feedbackText(feedback),
-        ChecklistReply,
-      );
-      const tasks = scheduleTasks(
-        reply.tasks.map((t) => ({
-          title: t.title,
-          category: t.category,
-          lead: t.leadDays,
-          owner: roles[t.owner],
-          why: { agent: "workhorse" as const, reason: t.reason || "Proposed by Workhorse; due date from the lead-time calculator." },
-        })),
-        input.date,
-        brief.context.today,
-      );
-      return { kind: "checklist", tasks };
+      if (replan && previous?.kind === "checklist") {
+        const current = checklistItems(previous, roles);
+        const patch = await ask(WORKHORSE_CHECKLIST_PROMPT, `${JSON.stringify(facts)}\n\n${replanText(brief, current, "title", "leadDays")}${fixes}`, ChecklistPatch);
+        return checklistFrom(applyPatch(current, (t) => t.title, (t, v) => ({ ...t, leadDays: Math.max(1, Math.round(v)) }), patch), input, brief, roles);
+      }
+      const prior = previous?.kind === "checklist" ? { previousAnswer: checklistItems(previous, roles) } : {};
+      const reply = await ask(WORKHORSE_CHECKLIST_PROMPT, JSON.stringify({ ...facts, ...prior }) + fixes, ChecklistReply);
+      return checklistFrom(reply.tasks, input, brief, roles);
     },
 
     async critique(draft, input, brief, ruleIssues, round) {

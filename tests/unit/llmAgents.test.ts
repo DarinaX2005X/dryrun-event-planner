@@ -82,3 +82,51 @@ describe("model-backed agents", () => {
     expect(trace.some((e) => e.t === "log" && e.text.includes("rules engine took over"))).toBe(true);
   });
 });
+
+describe("re-plans as edit lists", () => {
+  it("applies remove, update and add while leaving everything else untouched", async () => {
+    const { applyPatch } = await import("@/lib/llm/agents");
+    const items = [
+      { title: "Welcome", minutes: 30 },
+      { title: "Dinner", minutes: 90 },
+      { title: "Party", minutes: 120 },
+    ];
+    const out = applyPatch(items, (b) => b.title, (b, v) => ({ ...b, minutes: v }), {
+      remove: ["party"],
+      update: [{ key: "Dinner", value: 60 }],
+      add: [{ title: "Tent check", minutes: 15 }, { title: "welcome", minutes: 5 }],
+    });
+    expect(out).toEqual([
+      { title: "Welcome", minutes: 30 },
+      { title: "Dinner", minutes: 60 },
+      { title: "Tent check", minutes: 15 },
+    ]);
+  });
+
+  it("asks the model for an edit list after a curveball and keeps untouched tasks identical", async () => {
+    const base = await runToResult(brief(), { today: TODAY });
+    const { fetcher, asked } = fakeOpenRouter({
+      mastermind: [{ summary: "Rain plan.", decisions: [] }],
+      budget: [{ remove: [], update: [], add: [{ category: "weather", weight: 6 }] }],
+      schedule: [{ remove: [], update: [], add: [{ title: "Weather call", minutes: 15, kind: "weather", owner: "Event lead" }] }],
+      checklist: [{ remove: [], update: [], add: [{ title: "Make the weather call", category: "weather", leadDays: 2, owner: "lead" }, { title: "Reserve a tent", category: "weather", leadDays: 10, owner: "logistics" }] }],
+      devil: [{ issues: [] }],
+    });
+    const input = { ...base.result.input, constraints: { ...base.result.input.constraints, outdoor: true } };
+    const { result } = await runToResult(input, {
+      today: TODAY,
+      model: createOpenRouterModel(cfg, fetcher),
+      previous: base.result,
+      dirty: ["budget", "schedule", "checklist"],
+      changeNote: "Rain is forecast.",
+    });
+    expect(asked.find((a) => a.agent === "checklist")?.user).toContain("RE-PLAN");
+    const before = new Map(base.result.checklist.tasks.map((t) => [t.title, t.due]));
+    const kept = result.checklist.tasks.filter((t) => before.has(t.title));
+    expect(kept.length).toBe(base.result.checklist.tasks.length);
+    expect(kept.every((t) => before.get(t.title) === t.due)).toBe(true);
+    expect(result.checklist.tasks.some((t) => t.title === "Reserve a tent")).toBe(true);
+    expect(result.budget.lines.some((l) => l.category === "weather")).toBe(true);
+    expect(result.schedule.blocks[0].kind).toBe("weather");
+  });
+});

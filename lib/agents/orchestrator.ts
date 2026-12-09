@@ -65,11 +65,10 @@ export async function* runPipeline(input: EventInput, opts: RunOptions): AsyncGe
   const dirty = new Set<ItemId>(opts.dirty ?? ["budget", "schedule", "checklist"]);
   const snap: Snapshot = {};
   if (opts.previous) {
+    // Re-opened items start from the approved version, so Workhorse edits it instead of starting over.
     for (const id of ["budget", "schedule", "checklist"] as const) {
-      if (!dirty.has(id)) {
-        (snap as Record<ItemId, Draft>)[id] = opts.previous[id];
-        brief.items.find((i) => i.id === id)!.state = "unchanged";
-      }
+      (snap as Record<ItemId, Draft>)[id] = opts.previous[id];
+      if (!dirty.has(id)) brief.items.find((i) => i.id === id)!.state = "unchanged";
     }
   }
   yield { t: "log", agent: "mastermind", round: 0, text: brief.summary };
