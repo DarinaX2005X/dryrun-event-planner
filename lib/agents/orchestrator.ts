@@ -56,10 +56,10 @@ export async function* runPipeline(input: EventInput, opts: RunOptions): AsyncGe
       const extra = await model.enrichBrief(input, brief);
       if (extra?.summary) brief.summary = extra.summary;
       if (extra?.decisions?.length) brief.decisions.push(...extra.decisions);
-      for (const item of brief.items) item.executor = "llm";
     } catch {
       /* keep the rules-based brief */
     }
+    for (const item of brief.items) item.executor = "llm";
   }
   const dirty = new Set<ItemId>(opts.dirty ?? ["budget", "schedule", "checklist"]);
   const snap: Snapshot = {};

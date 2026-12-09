@@ -9,7 +9,7 @@ import { scheduleTasks } from "../tools/checklistBuilder";
 import { fromMinutes, toMinutes } from "../tools/dates";
 import { money } from "../context";
 import { assignRoles } from "../agents/mastermind";
-import { sortBlocks } from "../agents/workhorse";
+import { addSideTracks } from "../agents/workhorse";
 import type { AgentModel } from "../agents/orchestrator";
 import type { Snapshot } from "../checks";
 import {
@@ -177,18 +177,11 @@ export function createOpenRouterModel(cfg: LlmConfig, fetcher: Fetcher = fetch):
           { minutes: setup, owner: roles.logistics, why: { agent: "workhorse", reason: `${setup} minutes of setup for ${input.guests} guests.` } },
           { minutes: 45, owner: roles.logistics, why: { agent: "workhorse", reason: "Leave time to settle with vendors." } },
         );
-        const blocks = [...built.blocks];
-        const kids = reply.blocks.find((b) => b.kind === "kids");
-        if (kids) {
-          const anchor = blocks.filter((b) => b.kind === "program" || b.kind === "meal").sort((a, b) => toMinutes(b.end) - toMinutes(b.start) - (toMinutes(a.end) - toMinutes(a.start)))[0];
-          if (anchor) blocks.push({ id: "kids", start: anchor.start, end: anchor.end, title: kids.title, owner: kids.owner, note: kids.note, kind: "kids", why: { agent: "workhorse", reason: kids.reason || "Parallel kids' track." } });
-        }
-        const weather = reply.blocks.find((b) => b.kind === "weather");
-        if (weather) {
-          const s = toMinutes(blocks[0].start);
-          blocks.unshift({ id: "weather", start: fromMinutes(Math.max(0, s - 30)), end: fromMinutes(s), title: weather.title, owner: weather.owner, note: weather.note, kind: "weather", why: { agent: "workhorse", reason: weather.reason || "Rain decision before setup." } });
-        }
-        return { kind: "schedule", blocks: sortBlocks(blocks) };
+        const side = (kind: "kids" | "weather") => {
+          const b = reply.blocks.find((x) => x.kind === kind);
+          return b ? { title: b.title, owner: b.owner, note: b.note, reason: b.reason || "Proposed by Workhorse." } : undefined;
+        };
+        return { kind: "schedule", blocks: addSideTracks(built.blocks, { kids: side("kids"), weather: side("weather") }) };
       }
 
       const reply = await ask(

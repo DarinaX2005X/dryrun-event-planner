@@ -176,36 +176,71 @@ export function draftSchedule(input: EventInput, brief: Brief, mode: DraftMode):
     last.note = `${last.note} Start earlier to fit ${built.dropped.join(", ").toLowerCase()} before midnight.`.trim();
   }
 
-  if (input.constraints.kids) {
-    // A parallel track during the longest adult block after the meal.
-    const program = blocks.filter((b) => (b.kind === "program" || b.kind === "meal") && toMinutes(b.start) < 20 * 60);
-    const anchor = program.reduce((a, b) => (toMinutes(b.end) - toMinutes(b.start) > toMinutes(a.end) - toMinutes(a.start) ? b : a), program[0] ?? blocks[1]);
-    blocks.push({
-      id: "kids",
-      start: anchor.start,
-      end: anchor.end,
-      title: "Kids' corner with a host",
-      owner: roles.program,
-      note: "Runs alongside the adult program: crafts, games and a quiet spot.",
-      kind: "kids",
-      why: { agent: "workhorse", reason: "Kids are coming; a parallel track keeps the main program on time." },
-    });
-  }
-  if (input.constraints.outdoor) {
-    const setupStart = toMinutes(blocks[0].start);
-    blocks.unshift({
-      id: "weather",
-      start: fromMinutes(Math.max(0, setupStart - 30)),
-      end: fromMinutes(setupStart),
-      title: "Weather call: tent or indoor backup",
-      owner: roles.lead,
-      note: "Check the forecast and the ground, then tell vendors where to set up.",
-      kind: "weather",
-      why: { agent: "workhorse", reason: "Outdoor event: the rain decision happens before vendors unload." },
-    });
-  }
-  return { kind: "schedule", blocks: sortBlocks(blocks) };
+  return {
+    kind: "schedule",
+    blocks: addSideTracks(blocks, {
+      kids: input.constraints.kids
+        ? {
+            title: "Kids' corner with a host",
+            owner: roles.program,
+            note: "Runs alongside the adult program: crafts, games and a quiet spot.",
+            reason: "Kids are coming; a parallel track keeps the main program on time.",
+          }
+        : undefined,
+      weather: input.constraints.outdoor
+        ? {
+            title: "Weather call: tent or indoor backup",
+            owner: roles.lead,
+            note: "Check the forecast and the ground, then tell vendors where to set up.",
+            reason: "Outdoor event: the rain decision happens before vendors unload.",
+          }
+        : undefined,
+    }),
+  };
 }
+
+export interface SideTrack {
+  title: string;
+  owner: string;
+  note: string;
+  reason: string;
+}
+
+/**
+ * Adds the blocks that sit outside the main sequence: a kids' track running
+ * alongside the longest adult block that starts before 20:00, and a weather
+ * call in the half hour before setup.
+ */
+export function addSideTracks(main: ScheduleBlock[], sides: { kids?: SideTrack; weather?: SideTrack }): ScheduleBlock[] {
+  const blocks = [...main];
+  if (sides.kids) {
+    const program = blocks.filter((b) => (b.kind === "program" || b.kind === "meal") && toMinutes(b.start) < 20 * 60);
+    const pool = program.length ? program : blocks.filter((b) => b.kind !== "setup" && b.kind !== "wrap");
+    const length = (b: ScheduleBlock) => toMinutes(b.end) - toMinutes(b.start);
+    const anchor = pool.reduce<ScheduleBlock | undefined>((a, b) => (!a || length(b) > length(a) ? b : a), undefined);
+    if (anchor) {
+      const k = sides.kids;
+      blocks.push({ id: "kids", start: anchor.start, end: anchor.end, title: k.title, owner: k.owner, note: k.note, kind: "kids", why: { agent: "workhorse", reason: k.reason } });
+    }
+  }
+  if (sides.weather && blocks.length) {
+    const w = sides.weather;
+    const setupStart = Math.min(...blocks.map((b) => toMinutes(b.start)));
+    const start = Math.max(0, setupStart - 30);
+    blocks.push({
+      id: "weather",
+      start: fromMinutes(start),
+      end: fromMinutes(Math.max(start + 15, setupStart)),
+      title: w.title,
+      owner: w.owner,
+      note: w.note,
+      kind: "weather",
+      why: { agent: "workhorse", reason: w.reason },
+    });
+  }
+  return sortBlocks(blocks);
+}
+
 
 /** Time order; at equal start the main sequence comes before the kids' track. Stable for equal keys. */
 export function sortBlocks<T extends { start: string; kind: string }>(blocks: T[]): T[] {

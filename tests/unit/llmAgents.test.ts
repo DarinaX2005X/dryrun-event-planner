@@ -1,0 +1,84 @@
+import { describe, expect, it } from "vitest";
+import { createOpenRouterModel } from "@/lib/llm/agents";
+import { runToResult } from "@/lib/agents/orchestrator";
+import { TODAY, brief } from "../support/fixtures";
+
+/** A fake OpenRouter that answers each agent by its system prompt, and records what it was asked. */
+function fakeOpenRouter(replies: Record<string, unknown[]>) {
+  const asked: { agent: string; user: string }[] = [];
+  const fetcher = (async (_url: string, init: RequestInit) => {
+    const body = JSON.parse(String(init.body)) as { messages: { role: string; content: string }[] };
+    const system = body.messages[0].content;
+    const agent = system.startsWith("You are Mastermind")
+      ? "mastermind"
+      : system.includes("budget split")
+        ? "budget"
+        : system.includes("run of show")
+          ? "schedule"
+          : system.includes("checklist")
+            ? "checklist"
+            : "devil";
+    asked.push({ agent, user: body.messages[1].content });
+    const queue = replies[agent] ?? [];
+    const reply = queue.length > 1 ? queue.shift() : queue[0];
+    return new Response(JSON.stringify({ choices: [{ message: { content: JSON.stringify(reply ?? {}) } }] }), { status: 200 });
+  }) as unknown as typeof fetch;
+  return { fetcher, asked };
+}
+
+const cfg = { apiKey: "k", model: "vendor/test-model", timeoutMs: 1000, maxTokens: 500 };
+
+describe("model-backed agents", () => {
+  it("turn model proposals into exact numbers with the tools and pass fix requests back", async () => {
+    const { fetcher, asked } = fakeOpenRouter({
+      mastermind: [{ summary: "Book early.", decisions: [{ topic: "Venue", text: "Look near transit." }] }],
+      budget: [
+        // First proposal starves the food line; the second one fixes it.
+        { lines: [{ category: "venue", weight: 45 }, { category: "decor", weight: 25 }, { category: "photo", weight: 25 }, { category: "catering", weight: 5 }] },
+        { lines: [{ category: "venue", weight: 30 }, { category: "catering", weight: 50 }, { category: "decor", weight: 10 }, { category: "contingency", weight: 10 }] },
+      ],
+      schedule: [
+        {
+          blocks: [
+            { title: "Welcome", minutes: 30, kind: "guests", owner: "Host" },
+            { title: "Dinner", minutes: 90, kind: "meal", owner: "Caterer" },
+            { title: "Party", minutes: 120, kind: "program", owner: "DJ" },
+          ],
+        },
+      ],
+      checklist: [
+        {
+          tasks: [
+            { title: "Book the venue", category: "venue", leadDays: 60, owner: "lead" },
+            { title: "Book catering", category: "catering", leadDays: 30, owner: "logistics" },
+            { title: "Order decor", category: "decor", leadDays: 14, owner: "program" },
+            { title: "Pay balances", category: "general", leadDays: 2, owner: "finance" },
+          ],
+        },
+      ],
+      devil: [{ issues: [] }],
+    });
+    const model = createOpenRouterModel(cfg, fetcher);
+    const input = brief({ eventType: "birthday", budget: 5000, guests: 60 });
+    const { result, trace } = await runToResult(input, { today: TODAY, model });
+
+    expect(model.name).toBe("test-model");
+    expect(result.brief.summary).toBe("Book early.");
+    expect(result.budget.lines.reduce((s, l) => s + l.amount, 0)).toBe(5000);
+    expect(result.schedule.blocks.map((b) => b.title)).toEqual(["Setup and vendor arrival", "Welcome", "Dinner", "Party", "Wrap-up and load out"]);
+    expect(result.schedule.blocks[1].start).toBe("16:00");
+    expect(result.checklist.tasks.find((t) => t.title === "Book the venue")?.owner).toBe("Host");
+    const budgetVerdicts = trace.flatMap((e) => (e.t === "verdict" && e.verdict.itemId === "budget" ? [e.verdict.outcome] : []));
+    expect(budgetVerdicts[0]).toBe("sent_back");
+    const revision = asked.filter((a) => a.agent === "budget")[1];
+    expect(revision.user).toContain("Devil's Advocate sent your previous draft back");
+    expect(revision.user).toContain("Food money per guest is too low");
+  });
+
+  it("falls back to the rules engine when the model returns nonsense", async () => {
+    const { fetcher } = fakeOpenRouter({ mastermind: [{ nope: true }], budget: [{ lines: "x" }], schedule: [{}], checklist: [{}], devil: [{ issues: "bad" }] });
+    const { result, trace } = await runToResult(brief(), { today: TODAY, model: createOpenRouterModel(cfg, fetcher) });
+    expect(result.budget.lines.reduce((s, l) => s + l.amount, 0)).toBe(20000);
+    expect(trace.some((e) => e.t === "log" && e.text.includes("rules engine took over"))).toBe(true);
+  });
+});
