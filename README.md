@@ -21,16 +21,12 @@ Give Dry Run your event's type, date, budget and guest count. Three agents build
   &nbsp;·&nbsp; <a href="#chosen-vertical">Vertical</a> &nbsp;·&nbsp; <a href="#approach-and-logic">Approach</a> &nbsp;·&nbsp; <a href="#how-the-solution-works">How it works</a> &nbsp;·&nbsp; <a href="#assumptions">Assumptions</a> &nbsp;·&nbsp; <a href="#prompts">Prompts</a> &nbsp;·&nbsp; <a href="#quality">Quality</a> &nbsp;·&nbsp; <a href="#run-it-locally">Run it</a>
 </p>
 
-<!--
-Screenshots go here once the screens are final. Uncomment and keep the three files in docs/:
-
 <p align="center">
-  <img src="docs/landing.png" width="32%" alt="Landing page: the day of a sample wedding laid along a tape measure that runs past the venue's closing line">
-  <img src="docs/workspace.png" width="32%" alt="Workspace while the agents run: the agent desk on the left, the budget sent back by Devil's Advocate with its numbers on the right">
-  <img src="docs/plan.png" width="32%" alt="Finished plan: the total that adds up to the budget, the day that ends before the venue closes, the checklist with dates">
+  <img src="docs/landing.png" width="32%" alt="Landing page: the day of a sample garden wedding laid along a tape measure that ends right at the hour the venue is booked until">
+  <img src="docs/workspace.png" width="32%" alt="Workspace while the agents run: the agent desk on the left, and the budget Devil's Advocate sent back because food money per guest is too low, with the numbers">
+  <img src="docs/plan.png" width="32%" alt="Finished plan: the total that adds up to the budget and the day on a tape that ends when the venue must be empty">
 </p>
 <p align="center"><sub>The landing page, the agents at work with a part sent back, and the finished plan</sub></p>
--->
 
 ## Chosen vertical
 
