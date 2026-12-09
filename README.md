@@ -182,7 +182,7 @@ tests/e2e/               Playwright: full flow and axe accessibility scan, deskt
 - Per-client rate limit plus a global cap; a separate hourly budget for live model runs, spent only on a real model call (never on rejected, invalid or cached requests). On Vercel the client is identified by the platform header; behind another proxy set `TRUSTED_PROXY=1` (see `.env.example`). Without either, per-client limiting is best effort, the server logs a warning on the first request, and the global cap still applies.
 - The API key stays on the server (`server-only` modules); the browser never sees it.
 - Model output is validated, trimmed and rendered as plain text by React; there is no `dangerouslySetInnerHTML` anywhere.
-- Security headers on every response: a Content-Security-Policy, `X-Frame-Options: DENY`, HSTS, `nosniff`, a strict referrer policy and a permissions policy.
+- A strict Content-Security-Policy with a fresh nonce per page request (`proxy.ts`): no inline script runs without it. The API answers with a deny-all policy. Every response also carries `X-Frame-Options: DENY`, HSTS, `nosniff`, a strict referrer policy and a permissions policy.
 - Share links keep the brief in the URL fragment, which browsers do not send to servers.
 
 **Efficiency.** Four runtime dependencies (next, react, react-dom, zod) and no UI kit; one CSS file. Independent items run in parallel and the model's reviews for a wave run in parallel. Identical requests on the same day are replayed from an in-memory cache. Model calls have a timeout, a token cap and one retry.

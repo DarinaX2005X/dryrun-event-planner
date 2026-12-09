@@ -114,3 +114,15 @@ describe("OpenRouter client", () => {
     await expect(chatJson(cfg, "s", "u", z.object({}), fetcher)).rejects.toThrow("HTTP 500");
   });
 });
+
+describe("content security policy", async () => {
+  const { buildCsp, API_CSP } = await import("@/lib/server/csp");
+  it("allows scripts only by nonce in production", () => {
+    const csp = buildCsp("abc", false);
+    expect(csp).toContain("script-src 'self' 'nonce-abc' 'strict-dynamic'");
+    expect(csp).not.toContain("unsafe-eval");
+    expect(csp).toContain("frame-ancestors 'none'");
+    expect(buildCsp("abc", true)).toContain("'unsafe-eval'");
+    expect(API_CSP).toBe("default-src 'none'; frame-ancestors 'none'");
+  });
+});
