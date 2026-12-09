@@ -47,12 +47,18 @@ describe("POST /api/plan", () => {
   it("rate limits per client", async () => {
     process.env.TRUSTED_PROXY = "1";
     const d = deps({ limiter: new RateLimiter(1, 60_000) });
-    expect((await handlePlan(post({ input }, { "x-real-ip": "1.1.1.1" }), d)).status).toBe(200);
-    const blocked = await handlePlan(post({ input }, { "x-real-ip": "1.1.1.1" }), d);
+    expect((await handlePlan(post({ input }, { "x-forwarded-for": "1.1.1.1" }), d)).status).toBe(200);
+    const blocked = await handlePlan(post({ input }, { "x-forwarded-for": "1.1.1.1" }), d);
     expect(blocked.status).toBe(429);
     expect(blocked.headers.get("retry-after")).toBeTruthy();
-    expect((await handlePlan(post({ input }, { "x-real-ip": "2.2.2.2" }), d)).status).toBe(200);
+    expect((await handlePlan(post({ input }, { "x-forwarded-for": "2.2.2.2" }), d)).status).toBe(200);
     delete process.env.TRUSTED_PROXY;
+  });
+
+  it("applies a global cap across all callers", async () => {
+    const d = deps({ globalLimiter: new RateLimiter(1, 60_000) });
+    expect((await handlePlan(post({ input }, { "x-forwarded-for": "3.3.3.3" }), d)).status).toBe(200);
+    expect((await handlePlan(post({ input }, { "x-forwarded-for": "4.4.4.4" }), d)).status).toBe(429);
   });
 
   it("replays identical requests from cache without calling the model or spending the live budget", async () => {

@@ -11,6 +11,7 @@
   --ink: #1a2420;
   --ink-soft: #4a5650;
   --pen: #c8381f;
+  --pen-ink: #a52b16;
   --pen-bright: #ff7a5c;
   --amber: #e6a43a;
   --teal: #5cc0b0;
@@ -321,7 +322,7 @@ a {
   resize: vertical;
 }
 .f [aria-invalid="true"] {
-  border-color: var(--pen);
+  border-color: var(--pen-ink);
   box-shadow: 0 0 0 1px var(--pen);
 }
 .money {
@@ -338,7 +339,7 @@ a {
   padding: 0.5rem;
 }
 .field-error {
-  color: var(--pen);
+  color: var(--pen-ink);
   font-weight: 600;
   font-size: 0.85rem;
 }
@@ -378,7 +379,7 @@ fieldset.f legend {
 .check input {
   width: 1.1rem;
   height: 1.1rem;
-  accent-color: var(--pen);
+  accent-color: var(--pen-ink);
 }
 .go {
   margin-top: 1.4rem;
@@ -405,7 +406,7 @@ fieldset.f legend {
 }
 .form-error {
   margin-top: 0.8rem;
-  color: var(--pen);
+  color: var(--pen-ink);
   font-weight: 600;
 }
 
@@ -560,7 +561,7 @@ details > summary {
 .reading dt {
   font-weight: 800;
   font-size: 0.85rem;
-  color: #9a5f0a;
+  color: #7a4a05;
 }
 .reading dd {
   margin: 0.1rem 0 0;
@@ -581,7 +582,7 @@ details > summary {
 }
 .redpen-head {
   font-weight: 800;
-  color: var(--pen);
+  color: var(--pen-ink);
   font-size: 1.1rem;
 }
 .redpen ul {
@@ -757,7 +758,7 @@ details > summary {
 .change-note {
   margin-top: 1rem;
   font-weight: 700;
-  color: var(--pen);
+  color: var(--pen-ink);
 }
 
 .decide {
@@ -814,7 +815,7 @@ details > summary {
 }
 .changes h3 {
   font-size: 1.05rem;
-  color: var(--pen);
+  color: var(--pen-ink);
 }
 .changes ul {
   margin: 0.5rem 0 0;
@@ -833,7 +834,7 @@ details > summary {
 }
 .change-removed {
   text-decoration: line-through;
-  text-decoration-color: var(--pen);
+  text-decoration-color: var(--pen-ink);
 }
 
 .sheet-tools {
@@ -841,7 +842,7 @@ details > summary {
   font-size: 0.92rem;
 }
 .check-marks {
-  color: var(--pen);
+  color: var(--pen-ink);
 }
 
 .part {
@@ -865,14 +866,14 @@ details > summary {
 }
 
 del {
-  color: var(--pen);
+  color: var(--pen-ink);
   text-decoration-thickness: 2px;
   margin-right: 0.45rem;
   font-weight: 500;
 }
 ins.pen-note {
   text-decoration: none;
-  color: var(--pen);
+  color: var(--pen-ink);
   font-size: 0.8rem;
   font-weight: 700;
   margin-left: 0.5rem;
@@ -1093,7 +1094,7 @@ ins.pen-note {
 }
 .rush {
   margin-left: 0.6rem;
-  color: var(--pen);
+  color: var(--pen-ink);
   font-weight: 800;
   font-size: 0.8rem;
   text-transform: uppercase;
@@ -1117,10 +1118,10 @@ ins.pen-note {
   font-weight: 700;
 }
 .risk-blocker .issue-sev {
-  color: var(--pen);
+  color: var(--pen-ink);
 }
 .risk-warning .issue-sev {
-  color: #8a5a07;
+  color: #6e4406;
 }
 .risk-fix {
   color: var(--ink-soft);

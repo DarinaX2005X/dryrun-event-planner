@@ -94,7 +94,8 @@ export function AgentDesk({ run }: { run: RunState }) {
         <h3 id="trace-title" className="trace-title">
           Conversation
         </h3>
-        <ol className="trace" role="log" aria-live="polite" aria-relevant="additions">
+        <div role="log" aria-live="polite" aria-relevant="additions" aria-labelledby="trace-title">
+        <ol className="trace">
           {run.lines.map((l) => (
             <li key={l.id} className={`line line-${l.agent} ${l.verdict ? `verdict-${l.verdict.outcome}` : ""}`}>
               <AgentMark agent={l.agent} size={26} />
@@ -133,6 +134,7 @@ export function AgentDesk({ run }: { run: RunState }) {
             </li>
           ) : null}
         </ol>
+        </div>
       </section>
     </aside>
   );

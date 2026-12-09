@@ -9,6 +9,8 @@ import { LruCache, RateLimiter, clientKey, readBodyLimited, sha256 } from "./gua
 export interface HandlerDeps {
   model?: AgentModel;
   limiter: RateLimiter;
+  /** Cap on all requests together, so one caller cannot lock everyone out and spoofing cannot exceed it. */
+  globalLimiter?: RateLimiter;
   cache: LruCache<TraceEvent[]>;
   /** Global spend guard, consumed only right before a real model run. */
   liveBudget?: RateLimiter;
@@ -28,7 +30,7 @@ const json = (status: number, body: unknown, extra: Record<string, string> = {})
  * the same day are replayed from cache instead of calling the model again.
  */
 export async function handlePlan(req: Request, deps: HandlerDeps): Promise<Response> {
-  const wait = deps.limiter.check(clientKey(req.headers));
+  const wait = Math.max(deps.globalLimiter?.check("all") ?? 0, deps.limiter.check(clientKey(req.headers)));
   if (wait > 0) {
     return json(429, { error: `Too many plans in a short time. Try again in ${wait} seconds.` }, { "Retry-After": String(wait) });
   }

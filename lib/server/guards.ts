@@ -61,26 +61,38 @@ export async function sha256(text: string): Promise<string> {
 }
 
 /**
- * Client identity for rate limiting. Forwarding headers are only believed when
- * a known proxy sets them: on Vercel (VERCEL is set) the edge writes
- * x-vercel-forwarded-for; behind another proxy such as Cloud Run, set
- * TRUSTED_PROXY=1 to use x-real-ip or the rightmost X-Forwarded-For entry.
+ * Client identity for the per-client rate limit.
+ * - On Vercel (VERCEL is set) the edge writes x-vercel-forwarded-for.
+ * - Behind another proxy such as Cloud Run, set TRUSTED_PROXY=1: the rightmost
+ *   X-Forwarded-For entry (the one the proxy appends) is used. x-real-ip is
+ *   accepted only when TRUSTED_PROXY_HEADER=x-real-ip.
+ * - Otherwise the key is best effort (rightmost X-Forwarded-For or
+ *   "anonymous"); a separate global cap in the handler still bounds the total,
+ *   so neither spoofing nor one noisy caller can take the service down.
  * The leftmost X-Forwarded-For entry is client-controlled and never used.
- * Without a trusted proxy every caller shares one bucket, so spoofed headers
- * cannot buy extra requests.
  */
+let warned = false;
 export function clientKey(headers: Headers, env: Record<string, string | undefined> = process.env): string {
+  const rightmost = () => {
+    const chain = headers.get("x-forwarded-for")?.split(",").map((s) => s.trim()).filter(Boolean) ?? [];
+    return chain[chain.length - 1];
+  };
   if (env.VERCEL) {
     const vercel = headers.get("x-vercel-forwarded-for")?.split(",")[0]?.trim();
     if (vercel) return vercel;
   }
   if (env.TRUSTED_PROXY === "1") {
-    const real = headers.get("x-real-ip")?.trim();
-    if (real) return real;
-    const chain = headers.get("x-forwarded-for")?.split(",").map((s) => s.trim()).filter(Boolean) ?? [];
-    if (chain.length) return chain[chain.length - 1];
+    if (env.TRUSTED_PROXY_HEADER === "x-real-ip") {
+      const real = headers.get("x-real-ip")?.trim();
+      if (real) return real;
+    }
+    return rightmost() ?? "anonymous";
   }
-  return "anonymous";
+  if (!env.VERCEL && env.NODE_ENV === "production" && !warned) {
+    warned = true;
+    console.warn("[dryrun] Neither VERCEL nor TRUSTED_PROXY is set: per-client rate limiting is best effort. The global cap still applies.");
+  }
+  return rightmost() ?? "anonymous";
 }
 
 /** Reads a request body as text, refusing to buffer more than `max` bytes. */
