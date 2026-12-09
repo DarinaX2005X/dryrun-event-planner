@@ -18,6 +18,9 @@ test-results/
 playwright-report/
 .vercel
 
+# Direct dependencies are pinned to exact versions in package.json; the generated lockfile stays local.
+package-lock.json
+
 # Written by `next dev` for coding assistants; not part of the project.
 AGENTS.md
 

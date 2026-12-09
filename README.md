@@ -265,7 +265,7 @@ You need Node.js 20 or newer (CI uses 22) and npm.
 ```bash
 git clone https://github.com/DarinaX2005X/dryrun-event-planner.git
 cd dryrun-event-planner
-npm ci
+npm install
 cp .env.example .env.local   # leave OPENROUTER_API_KEY empty to use the rules engine
 npm run dev                  # http://localhost:3000
 ```

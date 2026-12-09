@@ -1,0 +1,7 @@
+# Files an AI code reader does not need: generated or binary, no project logic.
+package-lock.json
+*.png
+*.tsbuildinfo
+node_modules/
+.next/
+coverage/
