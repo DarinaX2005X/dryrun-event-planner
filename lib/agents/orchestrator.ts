@@ -405,7 +405,7 @@ export async function* runPipeline(input: EventInput, opts: RunOptions): AsyncGe
   }
   const lastDayVerdict = dayVerdicts[dayVerdicts.length - 1];
   finalIssues.push(...(lastDayVerdict?.issues ?? []));
-  const escalations = escalationsFor(input, brief.context, finalIssues);
+  const escalations = escalationsFor(input, brief.context, finalIssues, finalDayRun.metrics.staffCost);
   for (const e of escalations) yield { t: "escalation", escalation: e };
   const health = healthScore(finalIssues);
   yield {
@@ -465,12 +465,18 @@ export function dropRepeats(remarks: Issue[], run: DayRun): Issue[] {
 function offlineDraft(id: ItemId, input: EventInput, brief: Brief, snap: Snapshot, mode: DraftMode, feedback: Issue[]): Draft {
   switch (id) {
     case "budget":
-      return draftBudget(input, brief, mode, feedback);
+      return draftBudget(input, brief, mode, feedback, bookedStaffCost(input, snap.schedule));
     case "schedule":
       return draftSchedule(input);
     case "checklist":
       return draftChecklist(input, brief, snap.budget);
   }
+}
+
+/** What the day-of staff an earlier day run booked costs for this brief; 0 before any day run. */
+export function bookedStaffCost(input: EventInput, schedule: ScheduleDraft | undefined): number {
+  if (!schedule?.staffing || !schedule.logistics) return 0;
+  return simulateDay(input, schedule, undefined).metrics.staffCost;
 }
 
 /** Budget categories with money on them: the checklist books exactly these. */

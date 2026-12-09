@@ -1,6 +1,6 @@
 "use client";
 
-import type { FormEvent } from "react";
+import { useEffect, useRef, type FormEvent } from "react";
 import { Button, Choice, SelectField, TextArea, TextField, Toggles } from "@/components/kit";
 import { CURRENCIES, EVENT_TYPES, type Currency, type EventType } from "@/lib/domain";
 import { SAMPLES } from "@/lib/samples";
@@ -48,6 +48,12 @@ export function BriefForm({
     error: errors[key],
     onChange: (e: { target: { value: string } }) => onField(key, e.target.value),
   });
+  const foot = useRef<HTMLDivElement>(null);
+  const fieldErrors = Object.values(errors).some(Boolean);
+  // When the planner could not start, its answer stands beside the button that was pressed, with everything typed still in place.
+  useEffect(() => {
+    if (alert && !fieldErrors) foot.current?.scrollIntoView({ block: "center" });
+  }, [alert, fieldErrors]);
   const picked = CONSTRAINTS.filter((c) => form[c.value]).map((c) => c.value);
   const onToggles = (next: string[]) => {
     // One box changes per click: find it and pass it on, so the stored draft follows every click.
@@ -125,7 +131,7 @@ export function BriefForm({
         onChange={(e) => onField("notes", e.target.value)}
       />
 
-      <div className="ws-form__foot">
+      <div className="ws-form__foot" ref={foot}>
         {alert && (
           <p className="ws-alert" role="alert">
             <span aria-hidden="true">!</span>

@@ -40,18 +40,18 @@ A chat assistant gives a list that sounds right on the same input, but the sums 
 
 The task asked for three agents with fixed roles. This is where each piece of the brief lives in the code:
 
-| What the brief asks for | Where it is |
-| --- | --- |
-| The user enters event type, date, budget and number of guests | `lib/domain.ts` (`EventInputSchema`), form in `components/workspace/BriefForm.tsx`; city, notes and constraints are optional |
-| The agents create a schedule, a budget split and a checklist | `PlanResult.schedule`, `budget`, `checklist` in `lib/domain.ts` |
-| Mastermind breaks down and assigns the task | `lib/agents/mastermind.ts`: shared numbers, a task graph with owners, dependencies, tools and acceptance criteria |
-| Workhorse completes each step | `lib/agents/workhorse.ts` (rules engine) and `lib/llm/agents.ts` (model), both through the tools in `lib/tools/` |
-| Devil's Advocate checks for mistakes and sends work back | `lib/checks/index.ts` (hard checks with numeric evidence), `lib/agents/devilsAdvocate.ts`, the loop in `lib/agents/orchestrator.ts` |
-| The back-and-forth is visible | `POST /api/plan` streams every step as it happens; the workspace shows each part as waiting, drafting, checking, sent back or approved |
+| What the brief asks for                                       | Where it is                                                                                                                            |
+| ------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------- |
+| The user enters event type, date, budget and number of guests | `lib/domain.ts` (`EventInputSchema`), form in `components/workspace/BriefForm.tsx`; city, notes and constraints are optional           |
+| The agents create a schedule, a budget split and a checklist  | `PlanResult.schedule`, `budget`, `checklist` in `lib/domain.ts`                                                                        |
+| Mastermind breaks down and assigns the task                   | `lib/agents/mastermind.ts`: shared numbers, a task graph with owners, dependencies, tools and acceptance criteria                      |
+| Workhorse completes each step                                 | `lib/agents/workhorse.ts` (rules engine) and `lib/llm/agents.ts` (model), both through the tools in `lib/tools/`                       |
+| Devil's Advocate checks for mistakes and sends work back      | `lib/checks/index.ts` (hard checks with numeric evidence), `lib/agents/devilsAdvocate.ts`, the loop in `lib/agents/orchestrator.ts`    |
+| The back-and-forth is visible                                 | `POST /api/plan` streams every step as it happens; the workspace shows each part as waiting, drafting, checking, sent back or approved |
 
 ## Try it
 
-Open the [live app](https://dryrun-event-planner.vercel.app) and pick the sample *Garden wedding, 150 guests*: six weeks out, USD 24,000, kids and dietary needs. Start the plan and watch. The numbers below come from the rules engine on a run dated 9 December 2026; a live model can choose slightly different splits, and the tools and checks stay the same.
+Open the [live app](https://dryrun-event-planner.vercel.app) and pick the sample _Garden wedding, 150 guests_: six weeks out, USD 24,000, kids and dietary needs. Start the plan and watch. The numbers below come from the rules engine on a run dated 9 December 2026; a live model can choose slightly different splits, and the tools and checks stay the same.
 
 1. Mastermind posts the numbers everyone works from: 42 days to go, USD 160 per guest, the minimum food spend per guest for a wedding, and a task board where the budget and the schedule start together and the checklist waits for the budget.
 2. Workhorse drafts each part and says which tool it used. Devil's Advocate checks each one and approves it or sends it back with evidence. For this brief all three pass in the first round, with one warning: the party ends at 23:00, close to midnight.
@@ -61,7 +61,7 @@ Open the [live app](https://dryrun-event-planner.vercel.app) and pick the sample
 
 Now press **15 more guests**. Mastermind reopens only the parts that change, and the day run finds what the extra guests break with the staff already booked: 25 kids for 3 adults when the norm is one per 8, 15 dietary plates for about 17 guests who need them, a coat line of 12 minutes, setup time that is 10 minutes short. Workhorse's fixer changes the numbers (kids' hosts 3 → 4, dietary plates 15 → 17, coat-check attendants 2 → 3, setup 120 → 130 minutes), the second run finds 28 crew working 9.9 hours with meals for 26, the fixer adds two meals, and the third run is clean. A "What changed" list shows the difference.
 
-The other samples show the other outcomes. *Rooftop birthday next week* gets its budget sent back because food money per guest is below the floor, and the revision protects food first. *Meetup on a shoestring* has USD 7.50 per guest, which cannot cover food and a room, so the agents stop and ask you: raise the budget, invite fewer people or keep it lean. Your answer re-plans in one click.
+The other samples show the other outcomes. _Rooftop birthday next week_ gets its budget sent back because food money per guest is below the floor, and the revision protects food first. _Meetup on a shoestring_ has USD 7.50 per guest, which cannot cover food and a room, so the agents stop and ask you: raise the budget, invite fewer people or keep it lean. Your answer re-plans in one click.
 
 To plan your own event, fill in the four fields instead of choosing a sample. The plan can go to your calendar as an `.ics` file with every deadline, to paper through print, or to someone else as a link that carries the brief.
 
@@ -109,16 +109,16 @@ After the plan is approved, `lib/dayrun/` plays the event day as a deterministic
 
 Each run lists every check that applied to this event, including the ones that passed, with the norm and its source, so "Why?" on the day shows what was checked and why it holds. The norms live in `lib/dayrun/norms.ts`:
 
-| Norm | Value | Source given in the app |
-| --- | --- | --- |
-| Drinks per guest | 2 in the first hour, then 1 an hour; daytime coffee 1, then 0.3 | Standard caterer and liquor-calculator rule for open bars |
-| Bartender speed and ratio | about 60 drinks an hour; 1 per 50 guests | Bar staffing guidance; common caterer ratio for a full bar |
-| Plated and buffet service | 1 server per 10 guests plated, 1 per 20 buffet | Caterer staffing ratios |
-| Speeches and ceremonies | run about 15% over, at least 5 minutes | Run-of-show buffer practice for live program |
-| Venue overtime | 1.5 times the hourly venue rate | Venue and vendor contracts (Here Comes the Guide, Qondor) |
-| Service charge and tax | about 20% on top of food and venue quotes | Here Comes the Guide: 15 to 25% service plus 5 to 8% tax |
-| Accessible toilets | at least 5% of clustered portable units, minimum 1 | 2010 ADA Standards for Accessible Design, 213.2 |
-| Crew breaks | a break and a meal after 6 hours of work | EU Working Time Directive 2003/88/EC, Article 4 |
+| Norm                      | Value                                                           | Source given in the app                                    |
+| ------------------------- | --------------------------------------------------------------- | ---------------------------------------------------------- |
+| Drinks per guest          | 2 in the first hour, then 1 an hour; daytime coffee 1, then 0.3 | Standard caterer and liquor-calculator rule for open bars  |
+| Bartender speed and ratio | about 60 drinks an hour; 1 per 50 guests                        | Bar staffing guidance; common caterer ratio for a full bar |
+| Plated and buffet service | 1 server per 10 guests plated, 1 per 20 buffet                  | Caterer staffing ratios                                    |
+| Speeches and ceremonies   | run about 15% over, at least 5 minutes                          | Run-of-show buffer practice for live program               |
+| Venue overtime            | 1.5 times the hourly venue rate                                 | Venue and vendor contracts (Here Comes the Guide, Qondor)  |
+| Service charge and tax    | about 20% on top of food and venue quotes                       | Here Comes the Guide: 15 to 25% service plus 5 to 8% tax   |
+| Accessible toilets        | at least 5% of clustered portable units, minimum 1              | 2010 ADA Standards for Accessible Design, 213.2            |
+| Crew breaks               | a break and a meal after 6 hours of work                        | EU Working Time Directive 2003/88/EC, Article 4            |
 
 Norms without a published source (staff hourly rates, toilet counts on an open site, coat check speed, parking, setup time, kids per adult, share of dietary plates) are labelled in the app as "Rule of thumb (no published source)".
 
@@ -147,6 +147,7 @@ Without a key, or past the hourly budget for live runs, the same pipeline runs o
 These are the system prompts the agents use in live mode, copied from [`lib/agents/prompts.ts`](lib/agents/prompts.ts). [`lib/llm/agents.ts`](lib/llm/agents.ts) builds each user message: a compact JSON brief (event, date, days left, pace, budget per guest, food floor, constraints, notes), the agent's previous answer when it is revising, and Devil's Advocate's numbered fix requests. After a change to a finished plan it adds a RE-PLAN message that asks for an edit list against the approved answer.
 
 **Mastermind**
+
 ```text
 You are Mastermind, the lead planner in a three-agent event planning team.
 You receive an event brief and the task graph the planning rules already produced (budget split, run of show, checklist).
@@ -156,6 +157,7 @@ Reply with JSON only: {"summary": string, "decisions": [{"topic": string (max 4 
 ```
 
 **Workhorse, budget**
+
 ```text
 You are Workhorse, the planner who does the work. Task: propose a budget split for the event.
 You do NOT calculate final amounts. You give each category a weight (percent of the total, numbers only); a budget allocator tool turns the weights into exact amounts that add up to the total.
@@ -166,6 +168,7 @@ Reply with JSON only: {"lines": [{"category": string, "weight": number, "note": 
 ```
 
 **Workhorse, run of show**
+
 ```text
 You are Workhorse, the planner who does the work. Task: propose the run of show for the event day, from the moment guests arrive.
 You do NOT calculate clock times. You list the blocks in order with a duration in minutes; a schedule builder tool places them end to end from the start time and adds setup before and wrap-up after.
@@ -176,6 +179,7 @@ Reply with JSON only: {"blocks": [{"title": string (max 6 words), "minutes": num
 ```
 
 **Workhorse, checklist**
+
 ```text
 You are Workhorse, the planner who does the work. Task: propose the preparation checklist.
 You do NOT calculate dates. Give each task a lead time in days before the event; a lead-time calculator tool turns lead times into due dates and compresses them when the event is close.
@@ -186,6 +190,7 @@ Reply with JSON only: {"tasks": [{"title": string (max 10 words, starts with a v
 ```
 
 **Workhorse, day staff and logistics**
+
 ```text
 You are Workhorse, the planner who does the work. Task: book the day-of staff and logistics for the approved run of show.
 You receive the brief, the run of show and a proposal the staffing planner sized from ordinary industry ratios (guests per bartender, per server, per check-in station, per toilet, and so on), with its reasons. A minute-by-minute simulation of the day will check whatever you book.
@@ -195,6 +200,7 @@ Reply with JSON only: {"staffing": {"bartenders"?: number, "checkin"?: number, "
 ```
 
 **Devil's Advocate, plan review**
+
 ```text
 You are Devil's Advocate, the reviewer in a three-agent event planning team. You look for real mistakes that would hurt this specific event.
 Rule-based checks have already verified arithmetic, overlaps, deadlines and coverage; their findings are given to you, so do not repeat them.
@@ -204,6 +210,7 @@ Reply with JSON only: {"issues": [{"severity": "blocker"|"warning", "title": str
 ```
 
 **Devil's Advocate, day review**
+
 ```text
 You are Devil's Advocate, the reviewer in a three-agent event planning team. The approved plan has just been run through a minute-by-minute simulation of the event day.
 You receive the brief, the run of show as it actually ran (planned and simulated times), the day-of staff, the simulation's key numbers and the incidents the simulator already reported. Do not repeat those incidents.
@@ -219,6 +226,7 @@ The prompts are short and strict on purpose: the model proposes, the tools compu
 ### Testing
 
 One command runs everything CI runs:
+
 ```bash
 npm run verify   # format check, lint, typecheck, unit tests with coverage, build, end-to-end
 ```
@@ -257,6 +265,7 @@ npm run verify   # format check, lint, typecheck, unit tests with coverage, buil
 ## Run it locally
 
 You need Node.js 20 or newer (CI uses 22) and npm.
+
 ```bash
 git clone https://github.com/DarinaX2005X/dryrun-event-planner.git
 cd dryrun-event-planner
@@ -271,22 +280,23 @@ For the end-to-end tests install the browser once with `npx playwright install c
 
 All environment variables are optional. Without any of them the app runs fully on the rules engine.
 
-| Variable | What it does | Default |
-| --- | --- | --- |
-| `OPENROUTER_API_KEY` | Turns on the live model through OpenRouter | empty, rules engine |
-| `OPENROUTER_MODEL` | Any OpenRouter chat model that returns JSON | `google/gemini-3.5-flash-lite` |
-| `LLM_TIMEOUT_MS`, `LLM_MAX_TOKENS` | Limits for one model call | `20000`, `1800` |
-| `RATE_LIMIT_PER_MINUTE` | Plans one client may start per minute | `8` |
-| `RATE_LIMIT_GLOBAL_PER_MINUTE` | Plans all clients together may start per minute | `120` |
-| `LIVE_RUNS_PER_HOUR` | Live model runs per hour before new runs use the rules engine | `150` |
-| `TRUSTED_PROXY` | Set to `1` behind a proxy you control, such as Cloud Run | empty |
-| `TRUSTED_PROXY_HEADER` | Set to `x-real-ip` if your proxy sets that header instead | empty |
+| Variable                           | What it does                                                  | Default                        |
+| ---------------------------------- | ------------------------------------------------------------- | ------------------------------ |
+| `OPENROUTER_API_KEY`               | Turns on the live model through OpenRouter                    | empty, rules engine            |
+| `OPENROUTER_MODEL`                 | Any OpenRouter chat model that returns JSON                   | `google/gemini-3.5-flash-lite` |
+| `LLM_TIMEOUT_MS`, `LLM_MAX_TOKENS` | Limits for one model call                                     | `20000`, `1800`                |
+| `RATE_LIMIT_PER_MINUTE`            | Plans one client may start per minute                         | `8`                            |
+| `RATE_LIMIT_GLOBAL_PER_MINUTE`     | Plans all clients together may start per minute               | `120`                          |
+| `LIVE_RUNS_PER_HOUR`               | Live model runs per hour before new runs use the rules engine | `150`                          |
+| `TRUSTED_PROXY`                    | Set to `1` behind a proxy you control, such as Cloud Run      | empty                          |
+| `TRUSTED_PROXY_HEADER`             | Set to `x-real-ip` if your proxy sets that header instead     | empty                          |
 
 ## Deploy
 
 **Vercel.** The live app runs here. Import the repository, optionally add `OPENROUTER_API_KEY` and `OPENROUTER_MODEL` as environment variables, and deploy. The platform header for client IPs is used automatically.
 
 **Google Cloud Run.** The `Dockerfile` builds the Next.js standalone server on Node 22 and serves it on port 8080 as a non-root user.
+
 ```bash
 gcloud services enable run.googleapis.com cloudbuild.googleapis.com artifactregistry.googleapis.com secretmanager.googleapis.com
 
@@ -319,6 +329,7 @@ After a deploy, `GET /api/plan` should return the mode, and a `POST /api/plan` w
 ## Project layout
 
 The main directories and what each holds:
+
 ```text
 app/
   page.tsx                 landing page

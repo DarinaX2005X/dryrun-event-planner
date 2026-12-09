@@ -142,7 +142,6 @@ export function PartPage({
               }
             />
           )}
-          {held && onLines.size > 0 && !compact && <Call kind="hold" word={`Sent back after check ${returnedRound}`} />}
           {draft.draft.kind === "budget" && (
             <BudgetBody draft={draft.draft} old={old as BudgetDraft | undefined} budget={budget} currency={currency} compact={compact} checks={lineChecks} />
           )}
@@ -261,7 +260,9 @@ function BudgetBody({
       check: checks[l.category],
     };
   });
-  if (!compact) return <Ledger lines={lines} budget={budget} currency={currency} caption="Budget lines" />;
+  // A line held by the check comes first, so the figure under dispute and its scale open at the top of the board.
+  if (!compact)
+    return <Ledger lines={[...lines.filter((l) => l.check), ...lines.filter((l) => !l.check)]} budget={budget} currency={currency} caption="Budget lines" />;
   const changed = lines.filter((l) => l.was !== undefined);
   const few = (changed.length ? changed : lines).slice(0, 3);
   const rest = draft.lines.length - few.length;

@@ -1,4 +1,5 @@
 import type { CSSProperties } from "react";
+import { clockOrigin, scaleTicks } from "./scale";
 
 /**
  * The Measure is Dry Run's object: one part of the plan laid along a measuring tape against its hard limit.
@@ -29,10 +30,16 @@ export interface MeasureProps {
   format: (n: number) => string;
   /** Formats a position on the tape for the printed numerals, e.g. minutes since start to "18:00". Defaults to format. */
   scaleFormat?: (n: number) => string;
-  /** One graduation every `step` units. Picked from the scale when omitted. */
+  /** One graduation every `step` units. Picked from the scale when omitted, with numerals on round sums. */
   step?: number;
-  /** A numeral on every n-th graduation. Default 4. */
+  /** A numeral on every n-th graduation. Default 4 with a `step`, otherwise picked with it. */
   majorEvery?: number;
+  /**
+   * The scale's value at the start of the tape, in the tape's unit: 1025 for a day tape that starts at 17:05.
+   * Graduations and numerals then sit on whole steps of the scale (18:00, 19:00) instead of whole steps from the start.
+   * When omitted and `scaleFormat(0)` prints a clock time ("17:05"), it is read from there.
+   */
+  origin?: number;
   /** An earlier measured length (before a fix), left on the tape as a pencil line. */
   was?: number;
   wasLabel?: string;
@@ -72,12 +79,6 @@ function Housing() {
   );
 }
 
-function niceStep(raw: number) {
-  const p = Math.pow(10, Math.floor(Math.log10(raw)));
-  const m = raw / p;
-  return (m <= 1 ? 1 : m <= 2 ? 2 : m <= 2.5 ? 2.5 : m <= 5 ? 5 : 10) * p;
-}
-
 export function Measure({
   parts,
   limit,
@@ -85,7 +86,8 @@ export function Measure({
   format,
   scaleFormat,
   step,
-  majorEvery = 4,
+  majorEvery,
+  origin,
   was,
   wasLabel,
   caption,
@@ -101,10 +103,15 @@ export function Measure({
   const fits = over <= 0;
   const max = Math.max(limit, total, was ?? 0) * 1.08 || 1;
   const pct = (n: number) => (Math.min(Math.max(n / max, 0), 1) * 100).toFixed(3) + "%";
-  const st = step ?? niceStep(max / 24);
-  const ticks: number[] = [];
-  for (let v = st; v < max; v += st) ticks.push(v);
   const sf = scaleFormat ?? format;
+  // The hook at the end, the limit line and the cuts are drawn across the blade; a numeral on top of one is hidden.
+  const ticks = scaleTicks({
+    max,
+    origin: origin ?? (scaleFormat ? clockOrigin(scaleFormat(0)) : undefined),
+    step,
+    majorEvery,
+    obstacles: [total, limit, ...marks.map((k) => k.at)],
+  });
 
   const segs = parts.map((p, i) => ({ ...p, start: parts.slice(0, i).reduce((s, q) => s + q.value, 0) }));
 
@@ -146,15 +153,22 @@ export function Measure({
           {segs.slice(1).map((s) => (
             <span key={s.key} className="measure__joint" style={{ left: pct(s.start) }} />
           ))}
-          {ticks.map((v, i) => {
-            const major = (i + 1) % majorEvery === 0;
+          {ticks.map((t) => {
+            const num = t.major ? sf(t.at) : "";
             return (
               <span
-                key={v}
-                className={`measure__tick${major ? " measure__tick--major" : ""}${v > total ? " measure__tick--off" : ""}`}
-                style={{ left: pct(v) }}
+                key={t.at}
+                className={`measure__tick${t.major ? " measure__tick--major" : ""}${t.at > total ? " measure__tick--off" : ""}`}
+                style={{ left: pct(t.at) }}
               >
-                {major && <span className="measure__num">{sf(v)}</span>}
+                {t.major && (
+                  <span
+                    className={`measure__num${t.alt ? " measure__num--alt" : ""}`}
+                    style={{ "--num-len": num.length, "--room-l": t.roomLeft.toFixed(4), "--room-r": t.roomRight.toFixed(4) } as CSSProperties}
+                  >
+                    {num}
+                  </span>
+                )}
               </span>
             );
           })}

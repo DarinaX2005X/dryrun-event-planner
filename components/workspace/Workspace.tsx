@@ -300,7 +300,7 @@ export function Workspace({ sample: sampleParam }: { sample?: string }) {
                   ))}
                 </div>
                 {brief && <Board run={run} main={bench.main} onPick={bringForward} />}
-                <div className="ws-desk__log">
+                <div className="ws-desk__log" role="region" aria-label="Agents' log" tabIndex={0}>
                   <ol aria-live="polite" aria-label="What the agents did" ref={deskEnd}>
                     {run.lines.map((l) => (
                       <DeskLine key={l.id} agent={l.agent} tool={l.tool} hold={l.verdict?.outcome === "sent_back" || l.dayVerdict?.outcome === "sent_back"}>

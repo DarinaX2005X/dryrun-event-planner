@@ -117,9 +117,10 @@ const DAY_FIRST: MeasurePart[] = [
   { key: "party", label: "Dancing", value: 150 },
   { key: "home", label: "Last song", value: 32 },
 ];
+/* After the fix, measured from the ceremony at 16:30: the numerals still fall on whole hours */
+const FROM_CEREMONY = 16 * 60 + 30;
+const clockFrom = (origin: number) => (min: number) => clock(origin - 14 * 60 + min);
 const DAY_FIXED: MeasurePart[] = [
-  { key: "setup", label: "Setup", value: 120 },
-  { key: "arrive", label: "Arrival", value: 30 },
   { key: "ceremony", label: "Ceremony", value: 35 },
   { key: "photos", label: "Photos and drinks", value: 55 },
   { key: "dinner", label: "Dinner", value: 95 },
@@ -166,7 +167,18 @@ const RUN_FIXED: RunRow[] = [
   { id: "buffer", start: "19:35", end: "19:45", title: "Buffer before toasts" },
   { id: "toasts", start: "19:45", end: "20:15", title: "Toasts" },
   { id: "dance", start: "20:15", end: "22:25", title: "Dancing", who: "DJ, ends 20 minutes earlier" },
-  { id: "home", start: "22:25", end: "22:55", title: "Last song and transport home", who: "2 minibuses" },
+  {
+    id: "home",
+    start: "22:25",
+    end: "22:55",
+    title: "Last song and transport home",
+    who: "2 minibuses, 1 coat-check attendant",
+    warn: (
+      <>
+        At 22:40 most guests want their coats at once. One attendant hands back about 2 a minute, so the line reaches <strong>9 minutes</strong>.
+      </>
+    ),
+  },
 ];
 
 const COLORS: { token: string; role: string; use: string; ratio?: string }[] = [
@@ -298,12 +310,13 @@ export default function KitPage() {
           <Measure
             caption="After the fix"
             parts={DAY_FIXED}
-            limit={540}
+            limit={23 * 60 - FROM_CEREMONY}
             limitLabel="Venue until 23:00"
             format={minutes}
-            scaleFormat={clock}
+            scaleFormat={clockFrom(FROM_CEREMONY)}
+            origin={FROM_CEREMONY}
             step={15}
-            was={564}
+            was={23 * 60 + 24 - FROM_CEREMONY}
             wasLabel="was 23:24"
           />
         </div>

@@ -38,7 +38,12 @@ function line(category: BudgetCategory, amount: number, note: string, reason: st
   return { category, label: CATEGORY_LABEL[category], amount, note, why: { agent: "workhorse", reason } };
 }
 
-export function draftBudget(input: EventInput, brief: Brief, mode: DraftMode, issues: Issue[] = []): BudgetDraft {
+/**
+ * Splits the budget into lines. `staffCost` is what the day-of staff booked by
+ * an earlier day run costs; a revision then pays it from its own staffing line
+ * instead of leaving it to contingency.
+ */
+export function draftBudget(input: EventInput, brief: Pick<Brief, "context">, mode: DraftMode, issues: Issue[] = [], staffCost = 0): BudgetDraft {
   const ctx = brief.context;
   const total = input.budget;
   const weights = budgetWeights(input, mode);
@@ -51,6 +56,9 @@ export function draftBudget(input: EventInput, brief: Brief, mode: DraftMode, is
   if (essentialsFit && mode !== "first") {
     floors.catering = Math.ceil(ctx.cateringBand.min * input.guests);
     if (weights.venue) floors.venue = Math.ceil(ctx.venueMinPerGuest * input.guests);
+    // Staff is paid only when food, the venue and contingency still fit; otherwise the day run hands the gap to the person.
+    const held = Object.values(floors).reduce((s, v) => s + (v ?? 0), 0);
+    if (staffCost > 0 && held + Math.ceil(staffCost) <= total) floors.staffing = Math.ceil(staffCost);
   }
   const caps: Partial<Record<BudgetCategory, number>> = {};
   for (const c of Object.keys(weights) as BudgetCategory[]) caps[c] = CATEGORY_CAP[c] ?? DEFAULT_CAP;
@@ -85,6 +93,10 @@ export function draftBudget(input: EventInput, brief: Brief, mode: DraftMode, is
       if (c === "venue") note = `${money(amount / input.guests, input.currency)} per guest`;
       if (c === "contingency")
         reason = `Kept at ${share}% for surprises${input.cancelledVendor ? " and rush fees after the cancellation" : ""}${feesReserved ? `, including about ${Math.round(FEE_SHARE * 100)}% service charge and tax on food and venue quotes` : ""}.`;
+      if (c === "staffing" && floors.staffing) {
+        note = `Day-of staff about ${money(floors.staffing, input.currency)}`;
+        reason = `Holds at least ${money(floors.staffing, input.currency)} for the day-of staff the day run booked, so they are not paid out of contingency.`;
+      }
       if (c === "kids") reason = "The brief says kids are coming.";
       if (c === "accessibility") reason = "The brief asks for accessibility support.";
       if (c === "weather") reason = "Outdoor events need a rain plan.";

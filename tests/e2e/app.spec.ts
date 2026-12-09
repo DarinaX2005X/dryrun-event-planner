@@ -18,18 +18,20 @@ function countPlanRuns(page: Page) {
 
 const desk = (page: Page) => page.getByRole("list", { name: "What the agents did" });
 
+// The birthday sample is the one where the check honestly sends work back: food money is below what a birthday party needs per guest.
 test("runs a sample brief: the return with its numbers, the day run and the finished plan", async ({ page }) => {
   const errors = watchErrors(page);
   const runs = countPlanRuns(page);
-  await page.goto("/plan?sample=wedding");
+  await page.goto("/plan?sample=birthday");
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("Plan your event");
-  await expect(page.getByLabel("Guests", { exact: true })).toHaveValue("150");
+  await expect(page.getByLabel("Guests", { exact: true })).toHaveValue("25");
   expect((await axe(page)).violations).toEqual([]);
 
   // A double click starts one run, not two.
   await page.getByRole("button", { name: "Start the dry run" }).dblclick();
   await expect(page.getByRole("heading", { name: "Mastermind's board" })).toBeVisible({ timeout: 30_000 });
   await expect(desk(page)).toContainText("Sent the budget split back", { timeout: 30_000 });
+  await expect(page.getByText("Food money per guest is too low").first()).toBeVisible({ timeout: 30_000 });
   await expect(page.getByText(/Fixed after check 1/).first()).toBeVisible({ timeout: 30_000 });
   await expect(page.getByRole("heading", { name: "Run the day" })).toBeVisible({ timeout: 30_000 });
   await expect(page.getByText(/The day ran with no stops|Hold at \d\d:\d\d/).first()).toBeVisible({ timeout: 30_000 });

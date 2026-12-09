@@ -791,6 +791,8 @@ textarea.field__control {
 /* where the tape would run: the full scale, dashed */
 .measure__track {
   position: relative;
+  /* numerals measure their room to the hook and the limit against the tape's width */
+  container-type: inline-size;
   height: var(--m-blade);
   border-radius: 2px;
   background: repeating-linear-gradient(90deg, var(--tape-track) 0 10px, transparent 10px 14px);
@@ -925,6 +927,10 @@ textarea.field__control {
   padding-bottom: 52px;
 }
 .measure__num {
+  /* a numeral never sits on the hook, the limit line or a cut: with less free room than it needs it is hidden.
+     --room-l / --room-r are the free shares of the tape to the nearest one, --num-len the numeral's characters */
+  --num-w: calc(var(--num-len, 5) * 0.62em);
+  --num-room: min(calc(var(--room-l, 9) * 100cqw - var(--num-w) / 2), calc(var(--room-r, 9) * 100cqw - var(--num-w) / 2));
   position: absolute;
   top: calc(100% + 8px);
   transform: translateX(-50%);
@@ -933,6 +939,7 @@ textarea.field__control {
   font-variant-numeric: tabular-nums;
   color: var(--on-field-3);
   white-space: nowrap;
+  clip-path: inset(clamp(-8px, (8px - var(--num-room)) * 999, 999px));
 }
 /* segment joints and names */
 .measure__seg {
@@ -1109,6 +1116,8 @@ textarea.field__control {
 .measure--hero .measure__num {
   z-index: 1;
   padding: 0 4px;
+  /* on the hero the numeral stands to the right of its graduation, so only the room on the right counts */
+  --num-room: calc(var(--room-r, 9) * 100cqw - var(--num-w) - 14px);
 }
 .measure--hero .measure__rule,
 .measure--hero.measure--marks .measure__rule {
@@ -1772,6 +1781,30 @@ textarea.field__control {
 .run__row--hold .run__what {
   color: var(--hold);
 }
+/* where the day holds but runs tight: the rail keeps going, pencil marks are drawn across it at this block */
+.run__tight {
+  position: absolute;
+  z-index: 1;
+  left: 72px;
+  top: calc(var(--s-4) + 2px);
+  width: 16px;
+  height: 30px;
+  background: repeating-linear-gradient(170deg, transparent 0 5px, var(--standby) 5px 7px);
+  border-radius: 1px;
+  pointer-events: none;
+}
+.run__row--warn::before {
+  background: var(--standby);
+}
+.run__warn {
+  font: var(--t-note);
+  color: var(--on-field);
+  margin-top: var(--s-2);
+  max-width: var(--reading);
+}
+.run__warn strong {
+  color: var(--standby);
+}
 .run__row--fixed .run__row::before {
   background: var(--go);
 }
@@ -2024,7 +2057,10 @@ textarea.field__control {
   .run__head {
     left: 50px;
   }
-  .measure__num:nth-of-type(even) {
+  .run__tight {
+    left: 56px;
+  }
+  .measure--row .measure__num--alt {
     display: none;
   }
 }
