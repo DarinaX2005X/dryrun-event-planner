@@ -445,6 +445,48 @@
   font: var(--t-note);
   color: var(--on-field-2);
 }
+
+/* ---- Under a finished plan: the rounds of checks per part, three columns on the mat, no boards ---- */
+.ws-rounds {
+  display: grid;
+  gap: var(--s-5);
+}
+.ws-rounds__parts {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--s-6);
+}
+.ws-rounds__part {
+  display: grid;
+  align-content: start;
+  gap: var(--s-3);
+  min-width: 0;
+}
+.ws-rounds__name {
+  font: var(--t-strong);
+  padding-bottom: var(--s-2);
+  border-bottom: 1px solid var(--field-line);
+}
+.ws-rounds__list {
+  display: grid;
+  gap: var(--s-4);
+}
+.ws-rounds__round {
+  display: grid;
+  gap: var(--s-2);
+}
+.ws-rounds__issue {
+  display: grid;
+  gap: var(--s-1);
+}
+.ws-rounds__title {
+  font: var(--t-label);
+  color: var(--on-field);
+}
+.ws-rounds__evidence {
+  font: var(--t-note);
+  color: var(--on-field-2);
+}
 .ws-norm strong {
   color: var(--on-field);
 }
@@ -512,6 +554,7 @@
   .ws-grid,
   .ws-figures,
   .ws-money,
+  .ws-rounds__parts,
   .ws-day__grid {
     grid-template-columns: minmax(0, 1fr);
   }

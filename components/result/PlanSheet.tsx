@@ -1,7 +1,8 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { Button, ModePlate, Page, money } from "@/components/kit";
+import { Button, ModePlate, Page } from "@/components/kit";
+import { money } from "@/lib/context";
 import type { Curveball } from "@/lib/agents/mastermind";
 import type { PlanResult } from "@/lib/domain";
 import { CURVEBALL_MENU } from "@/lib/curveballs";

@@ -247,7 +247,11 @@ export function DayRunView({
 
       <div className="ws-day__grid">
         <div className="ws-day__runs">
-          <RunSheet rows={arrived ? firstRows : firstRows.map((r) => ({ ...r, hold: undefined, warn: undefined }))} at={firstRows[at]?.id} label="First run of the day" />
+          <RunSheet
+            rows={arrived ? firstRows : firstRows.map((r) => ({ ...r, hold: undefined, warn: undefined }))}
+            at={firstRows[at]?.id}
+            label="First run of the day"
+          />
           {last && arrived && (
             <>
               <Call kind={stillBreaks ? "hold" : "go"} word={stillBreaks ? `Run ${last.round} still breaks` : `Run ${last.round}, no stops`} />

@@ -1,5 +1,6 @@
 import "server-only";
 import { runToResult } from "@/lib/agents/orchestrator";
+import { money } from "@/lib/context";
 import { EventInputSchema, type DayIncident, type EventInput, type Issue, type PlanResult, type TraceEvent } from "@/lib/domain";
 import { SAMPLES } from "@/lib/samples";
 import { daysBetween, formatDay, todayIso } from "@/lib/tools/dates";
@@ -104,9 +105,9 @@ export function fromToday(today: string, iso: string): string {
 
 export { daysBetween, formatDay };
 
-/** Whole currency amounts: "$24,000", "₹1,008". Rows inside a board use the kit's money() with cents. */
+/** Whole currency amounts in the product's one money format: "$24,000", "₹1,008". */
 export function wholeMoney(amount: number, currency: string): string {
-  return new Intl.NumberFormat("en-US", { style: "currency", currency, maximumFractionDigits: 0 }).format(amount);
+  return money(Math.round(amount), currency);
 }
 
 /** The last sentence of an evidence line: the one with the cause in numbers. */

@@ -150,7 +150,7 @@ export function PartPage({
               currency={currency}
               compact={compact}
               checks={lineChecks}
-              held={held}
+              held={pageState === "yours" ? "yours" : held}
             />
           )}
           {draft.draft.kind === "schedule" && <ScheduleBody draft={draft.draft} old={old as ScheduleDraft | undefined} compact={compact} />}
@@ -229,8 +229,7 @@ type PlacedCheck = LineCheck & { checkId: string };
 /** Checks that measure one line's figure per guest get placed on that line, with the scale they were judged on. */
 function checksOnLines(issues: Issue[], draft: BudgetDraft, ctx: PlanContext, guests: number, currency: string, round: number): Record<string, PlacedCheck> {
   const out: Record<string, PlacedCheck> = {};
-  const perGuest = (n: number) =>
-    `${new Intl.NumberFormat("en-US", { style: "currency", currency, maximumFractionDigits: 0, notation: n >= 100000 ? "compact" : "standard" }).format(n)} a guest`;
+  const perGuest = (n: number) => `${money(n, currency)} a guest`;
   for (const i of issues) {
     const category = i.checkId === "budget.cateringFloor" ? "catering" : i.checkId === "budget.venueFloor" ? "venue" : undefined;
     const need = category === "catering" ? ctx.cateringBand.min : category === "venue" ? ctx.venueMinPerGuest : 0;
@@ -256,8 +255,8 @@ function BudgetBody({
   currency: string;
   compact?: boolean;
   checks: Record<string, LineCheck>;
-  /** The board is sent back, even when no check sits on a single line: the total stops saying it adds up. */
-  held?: boolean;
+  /** The board is sent back (or waits on the person), even when no check sits on a single line: the total stops saying it adds up. */
+  held?: boolean | "yours";
 }) {
   const before = new Map(old?.lines.map((l) => [l.category, l.amount]));
   const lines: LedgerLine[] = draft.lines.map((l) => {
@@ -273,7 +272,15 @@ function BudgetBody({
   });
   // A line held by the check comes first, so the figure under dispute and its scale open at the top of the board.
   if (!compact)
-    return <Ledger lines={[...lines.filter((l) => l.check), ...lines.filter((l) => !l.check)]} budget={budget} currency={currency} caption="Budget lines" held={held || undefined} />;
+    return (
+      <Ledger
+        lines={[...lines.filter((l) => l.check), ...lines.filter((l) => !l.check)]}
+        budget={budget}
+        currency={currency}
+        caption="Budget lines"
+        held={held || undefined}
+      />
+    );
   const changed = lines.filter((l) => l.was !== undefined);
   const few = (changed.length ? changed : lines).slice(0, 3);
   const rest = draft.lines.length - few.length;

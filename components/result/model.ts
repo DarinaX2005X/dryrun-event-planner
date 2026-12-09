@@ -2,6 +2,7 @@ import type { DayIncident, DayRun, ItemId, PlanResult } from "@/lib/domain";
 import { diffPlans, type Change } from "@/lib/diff";
 import { encodeBrief } from "@/lib/client/runState";
 import { toIcs } from "@/lib/export";
+import { money } from "@/lib/context";
 import { PROFILES } from "@/lib/profiles";
 import { daysBetween, formatDay } from "@/lib/tools/dates";
 
@@ -179,8 +180,8 @@ export function sheetSay(r: PlanResult, tape: DayTape | undefined): { kind: "go"
   const sum = Math.round(r.budget.lines.reduce((s, l) => s + l.amount, 0) * 100) / 100;
   const diff = Math.round((r.input.budget - sum) * 100) / 100;
   const cur = r.input.currency;
-  const fmt = (n: number) => new Intl.NumberFormat("en-US", { style: "currency", currency: cur, maximumFractionDigits: 0 }).format(n);
-  const money =
+  const fmt = (n: number) => money(n, cur);
+  const said =
     diff === 0
       ? "Every line adds up to your budget"
       : diff > 0
@@ -208,7 +209,7 @@ export function sheetSay(r: PlanResult, tape: DayTape | undefined): { kind: "go"
   }
   const ok = diff === 0 && dayOk;
   const join = (diff === 0) === dayOk ? ", and " : ", but ";
-  return { kind: ok ? "go" : "hold", text: day ? `${money}${join}${day}.` : `${money}.` };
+  return { kind: ok ? "go" : "hold", text: day ? `${said}${join}${day}.` : `${said}.` };
 }
 
 /** The block running at a clock time, by its planned times. */

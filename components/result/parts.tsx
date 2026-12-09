@@ -1,7 +1,8 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { AgentSign, Ledger, Measure, NoteSlip, Page, Reason, RunSheet, TaskItem, money, type PageState, type RunRow } from "@/components/kit";
+import { AgentSign, Ledger, Measure, NoteSlip, Page, Reason, RunSheet, TaskItem, type PageState, type RunRow } from "@/components/kit";
+import { money } from "@/lib/context";
 import type { ItemId, PlanResult } from "@/lib/domain";
 import { CATEGORY_LABEL } from "@/lib/profiles";
 import { daysBetween } from "@/lib/tools/dates";

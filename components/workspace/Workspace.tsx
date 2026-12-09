@@ -361,7 +361,14 @@ export function Workspace({ sample: sampleParam }: { sample?: string }) {
               )}
 
               {run.result && (
-                <PlanSheet result={run.result} before={before} onCurveball={onCurveball} changing={running} onRestore={before ? onRestore : undefined} />
+                <PlanSheet
+                  showTitle={false}
+                  result={run.result}
+                  before={before}
+                  onCurveball={onCurveball}
+                  changing={running}
+                  onRestore={before ? onRestore : undefined}
+                />
               )}
 
               {run.result ? (
@@ -374,19 +381,19 @@ export function Workspace({ sample: sampleParam }: { sample?: string }) {
                   {hasDay && <DayRunView runs={run.dayRuns} fixer={fixer} finished={!running} part />}
                 </section>
               ) : (
-              <div className="ws-work">
-                {asking ? (
-                  <>
-                    {pages}
-                    {day}
-                  </>
-                ) : (
-                  <>
-                    {day}
-                    {pages}
-                  </>
-                )}
-              </div>
+                <div className="ws-work">
+                  {asking ? (
+                    <>
+                      {pages}
+                      {day}
+                    </>
+                  ) : (
+                    <>
+                      {day}
+                      {pages}
+                    </>
+                  )}
+                </div>
               )}
             </>
           )}
