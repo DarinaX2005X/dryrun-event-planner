@@ -1,0 +1,706 @@
+/* ==========================================================================
+   Landing (/), components/landing. Composition only: every colour, size, gap,
+   corner, shadow and duration comes from the tokens in app/globals.css.
+   The page is one stage seen at different distances: the day stopping on Hold,
+   a quiet pause, the desk and the budget being sent back, the day run again,
+   and the plan filed as a stack. The ghost light stays on at the end.
+   ========================================================================== */
+
+.lp {
+  position: relative;
+  overflow-x: clip;
+}
+
+/* ---- Top bar: lies over the first screen ---- */
+.lp-top {
+  position: absolute;
+  inset: 0 0 auto 0;
+  z-index: 3;
+  max-width: var(--content);
+  margin: 0 auto;
+  padding: var(--s-5);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--s-4);
+}
+.lp-top__links {
+  display: flex;
+  align-items: center;
+  gap: var(--s-5);
+}
+.lp-link {
+  font: var(--t-label);
+  color: var(--on-field-2);
+  border-bottom: 1px solid var(--field-line-strong);
+  padding: var(--s-1) 0;
+}
+.lp-link:hover {
+  color: var(--on-field);
+  border-color: var(--on-field-2);
+}
+.lp a.btn--primary:hover {
+  color: #fff;
+}
+
+/* Shared text roles of the landing */
+.lp-h2 {
+  font: var(--t-figure);
+  font-variation-settings: "wdth" var(--wdth-display);
+  letter-spacing: -0.01em;
+  text-wrap: balance;
+}
+.lp-h3 {
+  font: var(--t-heading);
+}
+.lp-text {
+  color: var(--on-field-2);
+  max-width: var(--reading);
+}
+
+/* ==========================================================================
+   1. First screen: the stage with the day stopping on Hold
+   ========================================================================== */
+.lp-hero {
+  position: relative;
+  overflow: hidden;
+  isolation: isolate;
+  min-height: min(100svh, 960px);
+  display: grid;
+  align-items: center;
+  padding: calc(var(--s-9) + var(--s-5)) var(--s-5) var(--s-8);
+  background:
+    radial-gradient(
+      48% 70% at 74% 0%,
+      color-mix(in srgb, var(--tungsten) 20%, transparent),
+      color-mix(in srgb, var(--tungsten) 4%, transparent) 55%,
+      transparent 80%
+    ),
+    linear-gradient(180deg, var(--field-raised) 0%, var(--field) 72%, var(--field-inset) 100%);
+}
+/* The follow spot: the stage's own light, drifting after the pointer */
+.lp-spot {
+  position: absolute;
+  left: 0;
+  top: 0;
+  z-index: 0;
+  width: calc(var(--s-9) * 6);
+  height: calc(var(--s-9) * 6);
+  margin: calc(var(--s-9) * -3) 0 0 calc(var(--s-9) * -3);
+  border-radius: var(--lamp);
+  background: radial-gradient(closest-side, color-mix(in srgb, var(--tungsten) 9%, transparent), transparent);
+  opacity: 0;
+  pointer-events: none;
+  will-change: transform;
+  transition: opacity var(--d-page) ease;
+}
+.lp-spot[data-on] {
+  opacity: 1;
+}
+.lp-hero__body {
+  position: relative;
+  z-index: 1;
+  width: 100%;
+  max-width: var(--content);
+  margin: 0 auto;
+  display: grid;
+  grid-template-columns: minmax(0, 1.08fr) minmax(0, 1fr);
+  gap: var(--s-8);
+  align-items: center;
+}
+.lp-h1 {
+  font: var(--t-hero);
+  font-variation-settings: "wdth" var(--wdth-display);
+  letter-spacing: -0.01em;
+  text-wrap: balance;
+}
+.lp-lead {
+  margin-top: var(--s-5);
+  max-width: var(--reading);
+  color: var(--on-field-2);
+}
+.lp-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--s-3);
+  margin-top: var(--s-6);
+}
+
+/* The run sheet lies on the stage manager's dark track in the pool of light;
+   the line where the day breaks is pulled out past the track's edge */
+.lp-hero__run {
+  position: relative;
+  display: grid;
+  gap: var(--s-4);
+  padding: var(--s-6);
+  background: var(--field-inset);
+  border-radius: var(--corner);
+  box-shadow:
+    0 0 0 1px var(--field-line),
+    var(--lie);
+}
+.lp-cap {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--s-2) var(--s-4);
+  font: var(--t-label);
+  color: var(--on-field-2);
+}
+.lp-run--hero .run__row--hold {
+  margin: 0 calc(var(--s-7) * -1) 0 calc(var(--s-6) * -1);
+  padding: var(--s-4) var(--s-7) var(--s-4) var(--s-6);
+  background-color: var(--field-raised);
+  border-top-color: transparent;
+  border-radius: var(--corner);
+  box-shadow: var(--lie);
+  z-index: 1;
+}
+.lp-run--hero .run__row--hold .run__break {
+  font: var(--t-body);
+}
+.lp-hero__cost {
+  display: flex;
+  align-items: baseline;
+  gap: var(--s-4);
+  padding-top: var(--s-4);
+  border-top: 1px solid var(--field-line);
+}
+.lp-hero__money {
+  font: var(--t-figure);
+  font-variation-settings: "wdth" var(--wdth-display);
+  color: var(--hold);
+}
+.lp-hero__why {
+  font: var(--t-note);
+  color: var(--on-field-2);
+}
+
+/* The run playing: a cue light passes over each row in turn and stops on Hold */
+.lp-run .run__row::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: var(--tungsten);
+  opacity: 0;
+  pointer-events: none;
+}
+.lp-run .run__row:nth-child(1) {
+  --i: 1;
+}
+.lp-run .run__row:nth-child(2) {
+  --i: 2;
+}
+.lp-run .run__row:nth-child(3) {
+  --i: 3;
+}
+.lp-run .run__row:nth-child(4) {
+  --i: 4;
+}
+.lp-run .run__row:nth-child(5) {
+  --i: 5;
+}
+.lp-run .run__row:nth-child(6) {
+  --i: 6;
+}
+.lp-run .run__row:nth-child(7) {
+  --i: 7;
+}
+.lp-run .run__row:nth-child(8) {
+  --i: 8;
+}
+.lp-run--hero .run__row::after {
+  animation: lp-cue calc(var(--d-page) * 2) ease-out both;
+  animation-delay: calc(var(--i) * var(--d-page));
+}
+.lp-run--hero .run__row--hold ~ .run__row::after {
+  animation: none;
+}
+.lp-run--hero .run__row--hold .run__break,
+.lp-run--hero .run__row--hold .run__head {
+  animation: lp-break var(--d-page) var(--ease-snap) both;
+  animation-delay: calc((var(--i) + 1) * var(--d-page));
+}
+.lp-run--hero .run__row--hold .run__head {
+  transform-origin: left center;
+  animation-name: lp-head;
+}
+@keyframes lp-cue {
+  0% {
+    opacity: 0;
+  }
+  30% {
+    opacity: 0.14;
+  }
+  100% {
+    opacity: 0;
+  }
+}
+@keyframes lp-break {
+  from {
+    opacity: 0;
+    transform: translateY(-4px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+@keyframes lp-head {
+  from {
+    opacity: 0;
+    transform: scaleX(0);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+/* ==========================================================================
+   2. Pause: who it is for, two sourced cases
+   ========================================================================== */
+.lp-pause {
+  max-width: var(--content);
+  margin: 0 auto;
+  padding: var(--s-9) var(--s-5);
+  display: grid;
+  gap: var(--s-7);
+  justify-items: center;
+}
+.lp-pause__h {
+  max-width: 22ch;
+  text-align: center;
+  font: var(--t-figure);
+  font-variation-settings: "wdth" var(--wdth-display);
+  letter-spacing: -0.01em;
+  text-wrap: balance;
+}
+.lp-pause__cases {
+  width: 100%;
+  max-width: calc(var(--reading) * 2);
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--s-7);
+  margin: 0;
+}
+.lp-case {
+  margin: 0;
+  display: grid;
+  gap: var(--s-3);
+  align-content: start;
+  padding-top: var(--s-4);
+  border-top: 1px solid var(--field-line-strong);
+}
+.lp-case strong {
+  font: var(--t-amount);
+  font-variation-settings: "wdth" var(--wdth-amount);
+  color: var(--tungsten);
+}
+.lp-case__src {
+  font: var(--t-note);
+  color: var(--on-field-3);
+}
+.lp-case__src a {
+  color: var(--on-field-2);
+  border-color: var(--field-line-strong);
+}
+.lp-case__src a:hover {
+  color: var(--on-field);
+}
+.lp-pause__turn {
+  font: var(--t-heading);
+  text-align: center;
+}
+
+/* ==========================================================================
+   3. How it works: the desk and the budget sent back
+   ========================================================================== */
+.lp-how {
+  max-width: var(--content);
+  margin: 0 auto;
+  padding: var(--s-8) var(--s-5) var(--s-9);
+  display: grid;
+  gap: var(--s-7);
+}
+.lp-how__head {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: var(--s-8);
+  align-items: end;
+}
+.lp-how__scene {
+  display: grid;
+  grid-template-columns: var(--desk-width) minmax(0, 1fr);
+  border-radius: var(--corner);
+  box-shadow: 0 0 0 1px var(--field-line);
+  overflow: clip;
+}
+/* The desk's calls stay in view while the pages beside them are read */
+.lp-desk__inner {
+  position: sticky;
+  top: var(--s-6);
+  display: grid;
+  gap: var(--s-5);
+}
+.lp-desk__agents {
+  display: grid;
+  gap: var(--s-4);
+  padding-bottom: var(--s-5);
+  border-bottom: 1px solid var(--field-line);
+}
+.lp-how__stage {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  align-items: start;
+}
+.lp-sheet--new {
+  position: relative;
+  z-index: 2;
+  margin: var(--s-8) 0 0 calc(var(--s-6) * -1);
+}
+.lp-how__stage[data-scene="armed"] .lp-sheet--new {
+  opacity: 0;
+  transform: translateX(var(--s-7));
+}
+.lp-how__stage[data-scene="in"] .lp-sheet--new {
+  animation: page-arrive var(--d-page) var(--ease-file) both;
+  animation-delay: calc(var(--d-page) * 2);
+}
+
+/* ==========================================================================
+   4. The day run again: the sheet large on the left, the reasons on the right
+   ========================================================================== */
+.lp-day {
+  max-width: var(--content);
+  margin: 0 auto;
+  padding: var(--s-8) var(--s-5) var(--s-9);
+  display: grid;
+  grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr);
+  gap: var(--s-8);
+  align-items: start;
+}
+.lp-day__stage {
+  border-radius: var(--corner);
+  padding: var(--s-6);
+}
+.lp-day__stage[data-scene="in"] .lp-run--fixed .run__row::after {
+  animation: lp-cue calc(var(--d-page) * 2) ease-out both;
+  animation-delay: calc(var(--i) * var(--d-page) / 2);
+}
+.lp-run--fixed .run__break {
+  display: flex;
+  gap: var(--s-2);
+  align-items: baseline;
+  color: var(--on-field-2);
+}
+.lp-run--fixed .run__break::before {
+  content: "";
+  flex: none;
+  width: var(--s-2);
+  height: var(--s-2);
+  border-radius: var(--lamp);
+  background: var(--go);
+  transform: translateY(-1px);
+}
+.lp-day__end {
+  display: flex;
+  align-items: center;
+  gap: var(--s-4);
+  margin-top: var(--s-5);
+  padding-top: var(--s-5);
+  border-top: 1px solid var(--field-line-strong);
+  color: var(--on-field-2);
+}
+.lp-day__time {
+  font: var(--t-figure);
+  font-variation-settings: "wdth" var(--wdth-display);
+  color: var(--go);
+}
+.lp-day__side {
+  display: grid;
+  gap: var(--s-6);
+  padding-top: var(--s-5);
+}
+.lp-day__side > .lp-text {
+  margin-top: calc(var(--s-5) * -1);
+}
+.lp-day__block {
+  display: grid;
+  gap: var(--s-3);
+}
+.lp-changes {
+  display: grid;
+  gap: var(--s-2);
+}
+.lp-changes li {
+  display: flex;
+  gap: var(--s-3);
+  align-items: baseline;
+}
+.lp-changes li::before {
+  content: "";
+  flex: none;
+  width: var(--s-2);
+  height: var(--s-2);
+  border-radius: var(--lamp);
+  background: var(--go);
+  transform: translateY(-2px);
+}
+.lp-norms {
+  display: grid;
+  gap: var(--s-4);
+  margin: 0;
+}
+.lp-norm {
+  display: grid;
+  grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
+  gap: var(--s-4);
+}
+.lp-norm dt {
+  font: var(--t-label);
+}
+.lp-norm dd {
+  margin: 0;
+  font: var(--t-note);
+  color: var(--on-field);
+}
+.lp-norm__src {
+  display: block;
+  color: var(--on-field-3);
+}
+
+/* ==========================================================================
+   5. The ending: the approved plan filed as a stack
+   ========================================================================== */
+.lp-take {
+  position: relative;
+  max-width: var(--content);
+  margin: 0 auto;
+  padding: var(--s-9) var(--s-5) var(--s-8);
+  display: grid;
+  gap: var(--s-7);
+  justify-items: center;
+}
+.lp-take::before {
+  content: "";
+  position: absolute;
+  inset: var(--s-8) 0 auto;
+  height: 70%;
+  z-index: -1;
+  background: radial-gradient(50% 60% at 50% 30%, color-mix(in srgb, var(--tungsten) 12%, transparent), transparent 75%);
+  pointer-events: none;
+}
+.lp-take__head {
+  display: grid;
+  gap: var(--s-4);
+  justify-items: center;
+  text-align: center;
+}
+.lp-take__head .lp-h2 {
+  max-width: 20ch;
+}
+.lp-take__stack {
+  width: 100%;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  align-items: start;
+}
+.lp-filed {
+  position: relative;
+}
+.lp-filed--1,
+.lp-filed--3 {
+  z-index: 1;
+  margin-top: var(--s-7);
+}
+/* The middle page lies on top, over the budget's right margin; its older sheets peek out to the right */
+.lp-filed--2 {
+  z-index: 2;
+  margin: 0 var(--s-5) 0 calc(var(--s-5) * -1);
+}
+.lp-today {
+  font: var(--t-note);
+  color: var(--ink-2);
+  margin-bottom: var(--s-2);
+}
+.lp-take__go {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: var(--s-3);
+}
+
+/* ==========================================================================
+   Footer: the empty stage after the show, the ghost light left on
+   ========================================================================== */
+.lp-foot {
+  position: relative;
+  max-width: var(--content);
+  margin: 0 auto;
+  padding: var(--s-8) var(--s-5) var(--s-7);
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: var(--s-6);
+  align-items: end;
+  border-top: 1px solid var(--field-line);
+}
+.lp-foot__lamp {
+  position: relative;
+  width: var(--s-9);
+  color: var(--tungsten);
+}
+.lp-foot__lamp::before {
+  content: "";
+  position: absolute;
+  left: 50%;
+  top: 30%;
+  width: calc(var(--s-9) * 3);
+  height: calc(var(--s-9) * 3);
+  transform: translate(-50%, -50%);
+  border-radius: var(--lamp);
+  background: radial-gradient(closest-side, color-mix(in srgb, var(--tungsten) 22%, transparent), transparent);
+  pointer-events: none;
+}
+.lp-foot__lamp::after {
+  content: "";
+  position: absolute;
+  left: 50%;
+  bottom: calc(var(--s-2) * -1);
+  width: calc(var(--s-9) * 2);
+  height: var(--s-5);
+  transform: translateX(-50%);
+  border-radius: var(--lamp);
+  background: radial-gradient(closest-side, color-mix(in srgb, var(--tungsten) 16%, transparent), transparent);
+  pointer-events: none;
+}
+.lp-foot__lamp svg {
+  position: relative;
+  width: 100%;
+  height: auto;
+}
+.lp-foot__line {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: var(--s-4);
+  color: var(--on-field-2);
+}
+.lp-foot__line .brand__word {
+  color: var(--on-field);
+}
+.lp-foot__nav {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--s-3) var(--s-5);
+  margin-top: var(--s-4);
+}
+
+/* ==========================================================================
+   Narrow screens: one subject per screenful, the same stage
+   ========================================================================== */
+@media (max-width: 1100px) {
+  .lp-how__scene {
+    grid-template-columns: 1fr;
+  }
+  .lp-take__stack {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .lp-filed--3 {
+    grid-column: 1 / -1;
+    margin: var(--s-5) auto 0;
+    width: min(100%, var(--reading));
+  }
+}
+@media (max-width: 760px) {
+  .lp-top {
+    padding: var(--s-4);
+  }
+  .lp-top__links .lp-link {
+    display: none;
+  }
+  .lp-hero {
+    min-height: 0;
+    padding: calc(var(--s-8) + var(--s-5)) var(--s-4) var(--s-8);
+  }
+  .lp-hero__body,
+  .lp-how__head,
+  .lp-how__stage,
+  .lp-day,
+  .lp-pause__cases,
+  .lp-take__stack {
+    grid-template-columns: 1fr;
+  }
+  .lp-hero__body {
+    gap: var(--s-8);
+  }
+  .lp-hero__run {
+    padding: var(--s-5) var(--s-4);
+  }
+  .lp-run--hero .run__row--hold {
+    margin: 0 calc(var(--s-4) * -1);
+    padding: var(--s-4);
+  }
+  .lp-hero__cost {
+    flex-wrap: wrap;
+    gap: var(--s-1) var(--s-4);
+  }
+  .lp-actions .btn {
+    flex: 1 1 100%;
+  }
+  .lp-pause,
+  .lp-how,
+  .lp-day,
+  .lp-take {
+    padding-left: var(--s-4);
+    padding-right: var(--s-4);
+  }
+  .lp-pause {
+    padding-top: var(--s-8);
+    padding-bottom: var(--s-8);
+  }
+  .lp-how__head {
+    gap: var(--s-4);
+  }
+  .lp-how__stage {
+    gap: var(--s-6);
+  }
+  .lp-sheet--new {
+    margin: 0 0 0 var(--s-4);
+  }
+  .lp-sheet--old {
+    margin-right: var(--s-4);
+  }
+  .lp-day {
+    gap: var(--s-6);
+  }
+  .lp-day__side {
+    order: -1;
+    padding-top: 0;
+  }
+  .lp-day__stage {
+    padding: var(--s-5) var(--s-4);
+  }
+  .lp-take__stack {
+    gap: var(--s-6);
+  }
+  .lp-filed--1,
+  .lp-filed--2,
+  .lp-filed--3 {
+    margin: 0;
+    width: auto;
+  }
+  .lp-filed--2 {
+    margin-left: var(--s-4);
+  }
+  .lp-take__go .btn {
+    flex: 1 1 100%;
+  }
+  .lp-foot {
+    grid-template-columns: 1fr;
+    padding: var(--s-7) var(--s-4) var(--s-6);
+  }
+  .lp-foot__lamp {
+    width: var(--s-8);
+  }
+}

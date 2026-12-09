@@ -136,6 +136,31 @@ export interface ScheduleDraft {
   blocks: ScheduleBlock[];
   /** Who works the day. Missing on drafts that never went through the day run; the simulator then assumes the venue's basic package. */
   staffing?: Staffing;
+  /** Day-of logistics beyond staff (toilets, coats, parking, plan B, crew meals). Missing on drafts that never went through the day run. */
+  logistics?: DayLogistics;
+}
+
+/** What the day relies on besides staff. Counts are whole units; 0 means "not arranged" or "not needed here". */
+export interface DayLogistics {
+  /** Rented toilet units (outdoor sites); 0 when the venue's own restrooms are used. */
+  toilets: number;
+  /** Of those, wheelchair-accessible units. */
+  accessibleToilets: number;
+  /** Coat-check attendants. */
+  coatCheck: number;
+  /** Parking spaces or shuttle seats arranged for guests who drive. */
+  parking: number;
+  /** Rain plan for outdoor events. */
+  planB: "none" | "tent" | "indoor";
+  /** Hot meals for crew and vendors on a long shift. */
+  crewMeals: number;
+  /** Crew shifts: 2 when the day is longer than one vendor shift and the crew is split. */
+  crewShifts: number;
+  /** Plates for guests with dietary needs (vegetarian, allergen-free). */
+  specialMeals: number;
+  /** Adults running the kids' corner. */
+  kidsHosts: number;
+  why: Why;
 }
 
 /** Day-of staff the run of show relies on. Counts are whole people. */
@@ -290,7 +315,36 @@ export interface DayBlockRun {
   rootCause?: string;
 }
 
-export type DayIncidentKind = "bar" | "checkin" | "meal" | "slip" | "overtime" | "staffCost";
+export type DayIncidentKind =
+  | "bar"
+  | "checkin"
+  | "meal"
+  | "slip"
+  | "overtime"
+  | "staffCost"
+  | "toilets"
+  | "coatCheck"
+  | "parking"
+  | "setup"
+  | "curfew"
+  | "crew"
+  | "weather"
+  | "accessibility"
+  | "kids"
+  | "dietary";
+
+/** One check the day run applied: what was checked, against which norm, and whether it holds. Only checks that apply to this event are listed. */
+export interface DayCheck {
+  id: DayIncidentKind;
+  /** Short name, e.g. "Bar line". */
+  label: string;
+  status: "ok" | "warning" | "blocker";
+  /** Why it holds or breaks, with the numbers. */
+  detail: string;
+  /** The norm used and where it comes from ("Rule of thumb" when no published source). */
+  norm: string;
+  source: string;
+}
 
 /** A moment where the day breaks, with the numbers behind it. */
 export interface DayIncident {
@@ -327,6 +381,9 @@ export interface DayRun {
   /** 1 = first run on the approved plan; each fix adds one. */
   round: number;
   staffing: Staffing;
+  logistics: DayLogistics;
+  /** Every check that applied to this event, passing or not, so the screen can show why the day holds. */
+  checks: DayCheck[];
   slices: DaySlice[];
   blocks: DayBlockRun[];
   metrics: DayMetrics;

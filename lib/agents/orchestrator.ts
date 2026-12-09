@@ -2,6 +2,7 @@ import type {
   Brief,
   BudgetDraft,
   ChecklistDraft,
+  DayLogistics,
   DayRun,
   DayVerdict,
   Draft,
@@ -10,11 +11,13 @@ import type {
   ItemId,
   PlanResult,
   ScheduleDraft,
+  Staffing,
   TraceEvent,
   Verdict,
 } from "../domain";
 import { healthScore, type Snapshot } from "../checks";
-import { fixDay, judgeDay, MAX_DAY_ROUNDS, simulateDay } from "../dayrun";
+import { fixDay, judgeDay, MAX_DAY_ROUNDS, planDay, simulateDay, withBuffers } from "../dayrun";
+import { DRINKS } from "../dayrun/norms";
 import { PROFILES, TASK_TEMPLATES, scaledLead } from "../profiles";
 import { scheduleTasks } from "../tools/checklistBuilder";
 import { formatDay } from "../tools/dates";
@@ -33,6 +36,46 @@ export interface AgentModel {
   critique(draft: Draft, input: EventInput, brief: Brief, ruleIssues: Issue[], round: number): Promise<Issue[] | null>;
   /** Optional second opinion on the simulated day; its findings are always warnings so the fix loop stays deterministic. */
   critiqueDay?(run: DayRun, input: EventInput, brief: Brief): Promise<Issue[] | null>;
+  /**
+   * Optional: the model proposes day-of staff and logistics for the approved run of show. It gets the rules proposal
+   * (`schedule.staffing`, `schedule.logistics`) as a starting point; counts it returns are validated and clamped by code.
+   */
+  planDay?(input: EventInput, brief: Brief, schedule: ScheduleDraft): Promise<DayProposal | null>;
+}
+
+/** What the model may change in the day plan: whole counts only, with a reason. */
+export interface DayProposal {
+  staffing?: Partial<Pick<Staffing, "bartenders" | "checkin" | "servers" | "buffetLines">>;
+  logistics?: Partial<Pick<DayLogistics, "toilets" | "accessibleToilets" | "coatCheck" | "parking" | "crewMeals" | "specialMeals" | "kidsHosts">>;
+  reason?: string;
+}
+
+/** Applies a model's day proposal: only known fields, whole numbers between 0 and 4x the guest count, at least one bartender. */
+export function acceptDayProposal(planned: ScheduleDraft, p: DayProposal, guests = 5000): ScheduleDraft {
+  const clamp = (v: unknown, fallback: number, min = 0) =>
+    typeof v === "number" && Number.isFinite(v) ? Math.min(Math.max(min, Math.round(v)), Math.max(min, guests * 4)) : fallback;
+  const s = planned.staffing!;
+  const l = planned.logistics!;
+  const reason = typeof p.reason === "string" && p.reason.trim() ? p.reason.trim().slice(0, 400) : undefined;
+  const staffing: Staffing = {
+    ...s,
+    bartenders: clamp(p.staffing?.bartenders, s.bartenders, 1),
+    checkin: clamp(p.staffing?.checkin, s.checkin),
+    servers: clamp(p.staffing?.servers, s.servers, 1),
+    buffetLines: clamp(p.staffing?.buffetLines, s.buffetLines, 1),
+    why: reason ? { agent: "workhorse", reason } : s.why,
+  };
+  const logistics: DayLogistics = {
+    ...l,
+    toilets: clamp(p.logistics?.toilets, l.toilets),
+    accessibleToilets: clamp(p.logistics?.accessibleToilets, l.accessibleToilets),
+    coatCheck: clamp(p.logistics?.coatCheck, l.coatCheck),
+    parking: clamp(p.logistics?.parking, l.parking),
+    crewMeals: clamp(p.logistics?.crewMeals, l.crewMeals),
+    specialMeals: clamp(p.logistics?.specialMeals, l.specialMeals),
+    kidsHosts: clamp(p.logistics?.kidsHosts, l.kidsHosts),
+  };
+  return { ...planned, staffing, logistics };
 }
 
 export interface RunOptions {
@@ -222,7 +265,35 @@ export async function* runPipeline(input: EventInput, opts: RunOptions): AsyncGe
     itemId: "schedule",
     text: `Running the day: ${input.guests} guests through the approved run of show, minute by minute, to see where it breaks.`,
   };
+  // Workhorse books the day-of staff and logistics from the plan and usual ratios (or keeps what an earlier run booked).
   let daySchedule = snap.schedule as ScheduleDraft;
+  if (!daySchedule.staffing || !daySchedule.logistics) {
+    // Run-of-show practice first: a buffer after every block that tends to overrun, taken from the open last block.
+    const buffered = daySchedule.staffing ? { blocks: daySchedule.blocks, changes: [] } : withBuffers(daySchedule.blocks);
+    let planned = planDay(input, { ...daySchedule, blocks: buffered.blocks });
+    let tool = "Staffing planner";
+    if (model?.planDay) {
+      try {
+        const proposal = await model.planDay(input, brief, planned);
+        if (proposal) {
+          planned = acceptDayProposal(planned, proposal, input.guests);
+          tool = `${model.name} + Staffing planner`;
+        }
+      } catch {
+        /* keep the rules proposal */
+      }
+    }
+    daySchedule = planned;
+    yield {
+      t: "log",
+      agent: "workhorse",
+      round,
+      itemId: "schedule",
+      tool,
+      text: `Booked the day: ${planned.staffing!.why.reason} ${planned.logistics!.why.reason}${buffered.changes.length ? ` Run of show: ${buffered.changes.join("; ")}.` : ""}`,
+    };
+    yield { t: "draft", itemId: "schedule", round, draft: daySchedule };
+  }
   const dayVerdicts: DayVerdict[] = [];
   let firstRun: DayRun | undefined;
   let dayRun: DayRun | undefined;
@@ -262,15 +333,23 @@ export async function* runPipeline(input: EventInput, opts: RunOptions): AsyncGe
   snap.schedule = daySchedule;
   const finalDayRun = dayRun as DayRun;
 
-  // Extra day-of staff is a booking like any other: it goes on the checklist with a real due date.
+  // Day-of staff is a booking like any other: it goes on the checklist with a real due date.
   const staff = daySchedule.staffing;
+  const extras = daySchedule.logistics;
   const list = snap.checklist;
-  if (staff && list && (staff.bartenders > 1 || staff.checkin > 1) && !list.tasks.some((t) => t.category === "staffing")) {
+  // A small party's host can pour the drinks; from a real crowd up, staff is booked.
+  if (staff && list && (input.guests >= 30 || staff.bartenders > 1) && !list.tasks.some((t) => t.category === "staffing")) {
     const template = TASK_TEMPLATES.find((t) => t.category === "staffing");
     const lead = template ? scaledLead(template, PROFILES[input.eventType]).lead : 14;
-    const who = [`${staff.bartenders} ${staff.bartenders === 1 ? "bartender" : "bartenders"}`, staff.checkin > 1 ? `${staff.checkin} check-in staff` : ""]
+    const station = DRINKS[input.eventType].station === "bar" ? "bartender" : "barista";
+    const who = [
+      `${staff.bartenders} ${staff.bartenders === 1 ? station : `${station}s`}`,
+      staff.checkin > 0 ? `${staff.checkin} check-in staff` : "",
+      extras?.coatCheck ? `${extras.coatCheck} coat-check staff` : "",
+      extras && extras.crewShifts > 1 ? "a second crew shift" : "",
+    ]
       .filter(Boolean)
-      .join(" and ");
+      .join(", ");
     const [task] = scheduleTasks(
       [
         {
@@ -280,7 +359,7 @@ export async function* runPipeline(input: EventInput, opts: RunOptions): AsyncGe
           owner: assignRoles(input).logistics,
           why: {
             agent: "workhorse",
-            reason: `The day run showed the venue's basic package cannot serve ${input.guests} guests; these numbers come from its queue model.`,
+            reason: `Day-of staff for ${input.guests} guests, sized from the usual ratios and checked against the day run's queues.`,
           },
         },
       ],
@@ -351,6 +430,16 @@ const INCIDENT_WORDS: Record<string, RegExp> = {
   meal: /dinner|lunch|meal|course|server|buffet/i,
   overtime: /overtime|overrun|runs? (late|over)|past the venue/i,
   staffCost: /staff cost|staffing line/i,
+  toilets: /toilet|restroom|bathroom/i,
+  coatCheck: /coat/i,
+  parking: /parking|shuttle/i,
+  setup: /setup|set-up|load-in/i,
+  curfew: /noise|quiet hours|curfew/i,
+  crew: /crew|vendor meal|staff break/i,
+  weather: /rain|weather|tent/i,
+  accessibility: /accessib|wheelchair|step-free/i,
+  kids: /\bkids?\b|children/i,
+  dietary: /dietary|allerg|vegetarian|vegan/i,
 };
 
 export function dropRepeats(remarks: Issue[], run: DayRun): Issue[] {

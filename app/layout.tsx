@@ -5,12 +5,19 @@ import "./globals.css";
 export const metadata: Metadata = {
   title: "Dry Run: rehearse your event before it happens",
   description:
-    "Enter the event type, date, budget and guest count. Three AI agents write the budget, the schedule of the day and a dated checklist, Devil's Advocate sends weak parts back with numbers, and the day is run hour by hour to find where it breaks.",
+    "Planning a wedding, an offsite or a meetup yourself? Enter the date, budget and guest count. Three AI agents write the budget, the schedule of the day and a checklist dated from today, send weak parts back with numbers, and run the day minute by minute to find where it breaks before it costs you money.",
   applicationName: "Dry Run",
   openGraph: {
-    title: "Dry Run",
-    description: "Rehearse your event before it happens: a plan that is checked, broken and fixed in front of you.",
+    title: "Dry Run: rehearse your event before it happens",
+    description:
+      "A plan for your event that is checked, run minute by minute and fixed before the day: a budget that adds up, the day's schedule and a dated checklist.",
     type: "website",
+    siteName: "Dry Run",
+  },
+  twitter: {
+    card: "summary",
+    title: "Dry Run: rehearse your event before it happens",
+    description: "A plan for your event that is checked, run minute by minute and fixed before the day.",
   },
   robots: { index: true, follow: true },
 };

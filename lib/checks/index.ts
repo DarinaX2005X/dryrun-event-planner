@@ -17,7 +17,7 @@ export interface Snapshot {
 }
 
 /** Checks the Workhorse cannot fix; they go to the user as a decision. */
-export const USER_LEVEL_CHECKS = new Set(["budget.essentials"]);
+export const USER_LEVEL_CHECKS = new Set(["budget.essentials", "day.staffCost", "day.curfew"]);
 
 /** Service charge plus sales tax usually missing from food and venue quotes: 15–25% service and 5–8% tax, taken at the low end together. */
 export const FEE_SHARE = 0.2;

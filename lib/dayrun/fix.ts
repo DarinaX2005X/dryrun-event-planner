@@ -1,14 +1,17 @@
-import type { DayRun, EventInput, ScheduleBlock, ScheduleDraft, Staffing } from "../domain";
+import type { DayLogistics, DayRun, EventInput, ScheduleBlock, ScheduleDraft, Staffing } from "../domain";
 import { fromMinutes, toMinutes } from "../tools/dates";
-import { GUESTS_PER_SERVER } from "./norms";
-import { basicStaffing, mainMeal, mainSequence, mealMinutes, overrunOf, staffingNeeds } from "./simulate";
+import { CREW_SHIFT_HOURS, DIETARY_SHARE, GUESTS_PER_CAR, GUESTS_PER_SERVER, KIDS_PER_HOST } from "./norms";
+import { crewHours, crewSize, expectedKids, mainMeal, mainSequence, mealMinutes, planDay, setupNeeded, toiletsNeeded } from "./plan";
+import { staffingNeeds, overrunOf } from "./simulate";
 
 /**
  * Workhorse's day-run fixer. Takes the incidents the simulation found and
- * changes the plan with exact numbers: staff counts from the queue model,
- * the meal block from the service time, buffers after blocks that overrun.
- * Minutes added are taken from the end of the open-ended last block, so the
- * venue booking does not move unless there is no room left.
+ * changes the plan with exact numbers: staff counts from the queue model, the
+ * meal block from the service time, buffers after blocks that overrun, setup
+ * from the setup norm, logistics from the norm each check used. Minutes added
+ * to the program are taken from the end of the open-ended last block, so the
+ * venue booking does not move unless there is no room left. Incidents it
+ * cannot fix (money, quiet hours) are left for the user.
  */
 
 export interface DayFix {
@@ -24,12 +27,15 @@ const MIN_LAST_BLOCK = 45;
 export function fixDay(input: EventInput, schedule: ScheduleDraft, run: DayRun): DayFix {
   const changes: string[] = [];
   const kinds = new Set(run.incidents.map((i) => i.kind));
-  const before = schedule.staffing ?? basicStaffing(input);
+  const planned = planDay(input, schedule);
+  const before = planned.staffing as Staffing;
   const staffing: Staffing = { ...before };
+  const logistics: DayLogistics = { ...(planned.logistics as DayLogistics) };
   const reasons: string[] = [];
+  const logisticReasons: string[] = [];
 
-  if (kinds.has("bar") || kinds.has("checkin")) {
-    const need = staffingNeeds(input, schedule, before);
+  if (kinds.has("bar") || kinds.has("checkin") || kinds.has("coatCheck")) {
+    const need = staffingNeeds(input, schedule, before, logistics);
     if (kinds.has("bar") && need.bartenders > staffing.bartenders) {
       changes.push(`Bartenders ${staffing.bartenders} → ${need.bartenders}`);
       reasons.push(`${need.bartenders} bartenders keep the bar line under 10 minutes at the arrival peak (queue model).`);
@@ -40,34 +46,38 @@ export function fixDay(input: EventInput, schedule: ScheduleDraft, run: DayRun):
       reasons.push(`${need.checkin} check-in stations keep the door line under 5 minutes.`);
       staffing.checkin = need.checkin;
     }
+    if (kinds.has("coatCheck") && need.coatCheck > logistics.coatCheck) {
+      changes.push(`Coat-check attendants ${logistics.coatCheck} → ${need.coatCheck}`);
+      logisticReasons.push(`${need.coatCheck} coat-check attendants keep the coat line under 5 minutes at arrival and at the end.`);
+      logistics.coatCheck = need.coatCheck;
+    }
   }
 
   const main = mainSequence(schedule.blocks);
   const meal = mainMeal(main);
   const extra = new Map<string, number>();
   if (meal && kinds.has("meal")) {
-    const planned = toMinutes(meal.end) - toMinutes(meal.start);
+    const slot = toMinutes(meal.end) - toMinutes(meal.start);
     if (staffing.service === "plated") {
-      const servers = Math.max(staffing.servers, Math.ceil(input.guests / GUESTS_PER_SERVER.plated));
-      if (servers > staffing.servers) {
-        changes.push(`Servers ${staffing.servers} → ${servers}`);
-        reasons.push(
-          `${servers} servers (1 per ${GUESTS_PER_SERVER.plated} guests) get each course out in ${mealMinutes(input.guests, { ...staffing, servers }).serve} minutes.`,
-        );
-        staffing.servers = servers;
+      const start = staffing.servers;
+      staffing.servers = Math.max(staffing.servers, Math.ceil(input.guests / GUESTS_PER_SERVER.plated));
+      while (mealMinutes(input.guests, staffing).total > slot && staffing.servers < Math.ceil(input.guests / 4)) staffing.servers++;
+      if (staffing.servers > start) {
+        changes.push(`Servers ${start} → ${staffing.servers}`);
+        reasons.push(`${staffing.servers} servers get each course out in ${mealMinutes(input.guests, staffing).serve} minutes.`);
       }
     } else {
-      const startLines = staffing.buffetLines;
-      while (mealMinutes(input.guests, staffing).total > planned && staffing.buffetLines < 8) staffing.buffetLines++;
-      if (staffing.buffetLines > startLines) {
-        changes.push(`Serving lines ${startLines} → ${staffing.buffetLines}`);
+      const start = staffing.buffetLines;
+      while (mealMinutes(input.guests, staffing).total > slot && staffing.buffetLines < 8) staffing.buffetLines++;
+      if (staffing.buffetLines > start) {
+        changes.push(`Serving lines ${start} → ${staffing.buffetLines}`);
         reasons.push(`${staffing.buffetLines} serving lines get everyone fed within the meal block.`);
       }
     }
     const needed = mealMinutes(input.guests, staffing).total;
-    if (needed > planned) {
-      extra.set(meal.id, up5(needed - planned));
-      changes.push(`${meal.title} ${planned} → ${planned + up5(needed - planned)} min`);
+    if (needed > slot) {
+      extra.set(meal.id, up5(needed - slot));
+      changes.push(`${meal.title} ${slot} → ${slot + up5(needed - slot)} min`);
     }
   }
 
@@ -90,11 +100,99 @@ export function fixDay(input: EventInput, schedule: ScheduleDraft, run: DayRun):
   const added = [...extra.values(), ...buffers.values()].reduce((s, v) => s + v, 0);
   if (added > 0) blocks = relayout(schedule.blocks, extra, buffers, added, changes);
 
+  // Setup starts earlier; doors and the venue end stay where they are.
+  if (kinds.has("setup")) {
+    const setup = blocks.find((b) => b.kind === "setup");
+    if (setup) {
+      const have = toMinutes(setup.end) - toMinutes(setup.start);
+      const need = setupNeeded(input);
+      const start = Math.max(0, toMinutes(setup.end) - need);
+      if (start < toMinutes(setup.start)) {
+        changes.push(`Setup ${have} → ${toMinutes(setup.end) - start} min (from ${fromMinutes(start)})`);
+        blocks = blocks.map((b) =>
+          b === setup ? { ...b, start: fromMinutes(start), why: { agent: "workhorse" as const, reason: `Lengthened after the day run: ${need} minutes of setup for ${input.guests} guests.` } } : b,
+        );
+      }
+    }
+  }
+
+  const fixed: ScheduleDraft = { kind: "schedule", blocks, staffing };
+  if (kinds.has("toilets") || kinds.has("accessibility")) {
+    const need = toiletsNeeded(input, fixed);
+    if (need.units > logistics.toilets) {
+      changes.push(`Toilet units ${logistics.toilets} → ${need.units}`);
+      logisticReasons.push(`${need.units} toilet units for ${input.guests} guests on an open site.`);
+      logistics.toilets = need.units;
+    }
+    const acc = Math.max(1, need.accessible);
+    if (acc > logistics.accessibleToilets) {
+      changes.push(`Accessible units ${logistics.accessibleToilets} → ${acc}`);
+      logistics.accessibleToilets = acc;
+    }
+  }
+  if (kinds.has("parking")) {
+    const cars = Math.ceil(input.guests / GUESTS_PER_CAR);
+    changes.push(`Parking or shuttle seats ${logistics.parking} → ${cars}`);
+    logistics.parking = cars;
+  }
+  if (kinds.has("weather") && logistics.planB === "none") {
+    changes.push("Rain plan: a tent for every guest");
+    logistics.planB = "tent";
+  }
+  if (kinds.has("kids")) {
+    const need = Math.max(1, Math.ceil(expectedKids(input) / KIDS_PER_HOST));
+    if (need > logistics.kidsHosts) {
+      changes.push(`Kids' hosts ${logistics.kidsHosts} → ${need}`);
+      logistics.kidsHosts = need;
+    }
+  }
+  if (kinds.has("dietary")) {
+    const need = Math.ceil(input.guests * DIETARY_SHARE);
+    changes.push(`Dietary plates ${logistics.specialMeals} → ${need}`);
+    logistics.specialMeals = need;
+  }
+  if (kinds.has("crew") || (kinds.has("overtime") && logistics.crewMeals > 0)) {
+    const hours = crewHours(fixed);
+    const crew = crewSize(fixed, staffing, logistics);
+    if (crew > logistics.crewMeals) {
+      changes.push(`Crew meals ${logistics.crewMeals} → ${crew}`);
+      logisticReasons.push(`${crew} crew meals and staggered breaks for a ${Math.round(hours * 10) / 10}-hour day.`);
+      logistics.crewMeals = crew;
+    }
+    if (hours + run.metrics.overtimeMinutes / 60 > CREW_SHIFT_HOURS && logistics.crewShifts < 2) {
+      changes.push("Crew split into a setup shift and a service shift");
+      logistics.crewShifts = 2;
+    }
+  }
+
   staffing.why = {
     agent: "workhorse",
     reason: reasons.length ? `Changed after the day run: ${reasons.join(" ")}` : before.why.reason,
   };
-  return { schedule: { kind: "schedule", blocks, staffing }, changes };
+  if (logisticReasons.length) logistics.why = { agent: "workhorse", reason: `Changed after the day run: ${logisticReasons.join(" ")}` };
+  return { schedule: { kind: "schedule", blocks, staffing, logistics }, changes };
+}
+
+/**
+ * Run-of-show practice: a buffer after every block that tends to overrun (speeches, ceremonies, awards),
+ * taken from the open-ended last block so the venue end stays put. Used by Workhorse when it lays out a schedule.
+ */
+export function withBuffers(blocks: ScheduleBlock[]): { blocks: ScheduleBlock[]; changes: string[] } {
+  const main = mainSequence(blocks);
+  const buffers = new Map<string, number>();
+  const changes: string[] = [];
+  main.forEach((b, i) => {
+    const over = overrunOf(b);
+    const next = main[i + 1];
+    if (over <= 0 || !next) return;
+    const gap = toMinutes(next.start) - toMinutes(b.end);
+    if (gap < over) {
+      buffers.set(b.id, up5(over - Math.max(0, gap)));
+      changes.push(`${up5(over - Math.max(0, gap))}-min buffer after ${b.title}`);
+    }
+  });
+  const added = [...buffers.values()].reduce((s, v) => s + v, 0);
+  return { blocks: added > 0 ? relayout(blocks, new Map(), buffers, added, changes) : blocks, changes };
 }
 
 function relayout(blocks: ScheduleBlock[], extra: Map<string, number>, buffers: Map<string, number>, added: number, changes: string[]): ScheduleBlock[] {

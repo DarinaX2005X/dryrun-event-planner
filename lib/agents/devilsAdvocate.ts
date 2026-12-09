@@ -16,6 +16,11 @@ export function judge(draft: Draft, input: EventInput, ctx: PlanContext, snap: S
   return { itemId: draft.kind, round, outcome, issues };
 }
 
+/** Amounts written in a rules message ("USD 1,250"), in order. */
+function amountsIn(text: string): number[] {
+  return [...text.matchAll(/[A-Z]{3}\s([\d,]+(?:\.\d+)?)/g)].map((m) => Number(m[1].replace(/,/g, "")));
+}
+
 /** Builds the "needs your decision" cards from what the agents could not settle. */
 export function escalationsFor(input: EventInput, ctx: PlanContext, openIssues: Issue[]): Escalation[] {
   const out: Escalation[] = [];
@@ -38,7 +43,21 @@ export function escalationsFor(input: EventInput, ctx: PlanContext, openIssues: 
     });
   }
 
-  const leadWarnings = openIssues.filter((i) => i.checkId.startsWith("checklist.lead."));
+  const staff = openIssues.find((i) => i.checkId === "day.staffCost" && i.severity === "blocker");
+  if (staff) {
+    const gap = amountsIn(staff.evidence).at(-1) ?? 0;
+    out.push({
+      itemId: "schedule",
+      question: "The day-of staff is not paid for",
+      detail: `${staff.evidence} The agents cannot cut the staff the day needs without bringing the lines back, so this one is your call.`,
+      options: [
+        ...(gap > 0 ? [{ label: `Raise the budget to ${money(input.budget + gap, cur)}`, patch: { budget: input.budget + gap } }] : []),
+        { label: "Keep the budget and plan it lean", patch: { acceptLeanBudget: true } },
+      ],
+    });
+  }
+
+  const leadWarnings =openIssues.filter((i) => i.checkId.startsWith("checklist.lead."));
   if ((ctx.pace === "rushed" || ctx.pace === "last-minute") && leadWarnings.length > 0) {
     const comfortable = addDays(ctx.today, Math.max(venueLeadDays(input), 14));
     out.push({

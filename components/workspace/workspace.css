@@ -1,0 +1,420 @@
+/* Working screen (/plan): the desk at the left, the stage with the plan's pages.
+   Layout only. Every value is a token from app/globals.css. */
+
+.ws {
+  min-height: 100vh;
+  display: grid;
+  grid-template-rows: auto 1fr;
+}
+
+/* ---- Top: brand, the event as the screen title, its facts, the mode ---- */
+.ws-top {
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  align-items: center;
+  gap: var(--s-6);
+  padding: var(--s-4) var(--s-5);
+  border-bottom: 1px solid var(--field-line);
+}
+.ws-top__event {
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: var(--s-3) var(--s-6);
+  min-width: 0;
+}
+.ws-title {
+  font: var(--t-title);
+}
+.ws-facts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--s-2) var(--s-5);
+}
+.ws-facts div {
+  display: grid;
+}
+.ws-facts dt {
+  font: var(--t-note);
+  color: var(--on-field-3);
+}
+.ws-facts dd {
+  margin: 0;
+  font: var(--t-amount);
+  font-variation-settings: "wdth" var(--wdth-amount);
+  font-variant-numeric: tabular-nums lining-nums;
+}
+
+/* ---- The scene fills the screen ---- */
+.ws .scene {
+  border-radius: 0;
+  box-shadow: none;
+  align-items: stretch;
+}
+.ws-desk {
+  position: sticky;
+  top: 0;
+  align-self: start;
+  max-height: 100vh;
+  overflow-y: auto;
+  min-height: 100%;
+}
+.ws-desk__lead {
+  font: var(--t-note);
+  color: var(--on-field-2);
+}
+.ws-desk__title {
+  font: var(--t-label);
+  color: var(--on-field-2);
+}
+.ws-stage {
+  display: grid;
+  align-content: start;
+  gap: var(--s-7);
+  min-width: 0;
+}
+.ws-h2 {
+  font: var(--t-heading);
+}
+.ws-lead {
+  max-width: var(--reading);
+  color: var(--on-field-2);
+}
+
+/* ---- The brief: the form is the subject, the empty pages wait beside it ---- */
+.ws-brief {
+  display: grid;
+  grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr);
+  gap: var(--s-7);
+  align-items: start;
+}
+.ws-form {
+  display: grid;
+  gap: var(--s-6);
+}
+.ws-form__head {
+  display: grid;
+  gap: var(--s-2);
+}
+.ws-form__title {
+  font: var(--t-title);
+}
+.ws-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--s-5);
+  align-items: start;
+}
+.ws-grid--3 {
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) minmax(0, 1fr);
+}
+.ws-span {
+  grid-column: 1 / -1;
+}
+.ws-money {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 0.8fr);
+  gap: var(--s-3);
+  align-items: start;
+}
+.ws-textarea {
+  min-height: 96px;
+  resize: vertical;
+}
+.ws-checks {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--s-2);
+  border: 0;
+  padding: 0;
+  margin: 0;
+}
+.ws-check {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--s-2);
+  min-height: var(--target);
+  padding: 0 var(--s-4);
+  border: 1px solid var(--field-line-strong);
+  border-radius: var(--corner);
+  font: var(--t-label);
+  color: var(--on-field-2);
+  cursor: pointer;
+  transition:
+    border-color var(--d-hover) ease,
+    color var(--d-hover) ease;
+}
+.ws-check:hover {
+  color: var(--on-field);
+  border-color: var(--on-field-3);
+}
+.ws-check input {
+  width: 16px;
+  height: 16px;
+  margin: 0;
+  accent-color: var(--gel);
+}
+.ws-check:has(input:checked) {
+  color: var(--on-field);
+  border-color: var(--gel-bright);
+}
+.ws-form__foot {
+  display: grid;
+  gap: var(--s-3);
+}
+.ws-alert {
+  display: flex;
+  gap: var(--s-2);
+  font: var(--t-note);
+  color: var(--hold);
+}
+.ws-waiting {
+  display: grid;
+  gap: var(--s-5);
+  padding-top: var(--s-6);
+}
+
+/* ---- Mastermind's board: one row per part of the plan ---- */
+.ws-board {
+  display: grid;
+  gap: var(--s-3);
+}
+.ws-board__head {
+  display: flex;
+  align-items: center;
+  gap: var(--s-3);
+}
+.ws-board__head svg {
+  width: 28px;
+  height: 28px;
+}
+.ws-board__rows {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--s-4);
+}
+.ws-job {
+  display: grid;
+  gap: var(--s-1);
+  padding: var(--s-3) 0 0;
+  border-top: 2px solid var(--field-line-strong);
+  transition: border-color var(--d-local) ease;
+}
+.ws-job--live {
+  border-top-color: var(--gel-bright);
+}
+.ws-job__title {
+  font: var(--t-label);
+  font-size: 16px;
+}
+.ws-job__meta {
+  font: var(--t-note);
+  color: var(--on-field-2);
+}
+.ws-job__meta--quiet {
+  color: var(--on-field-3);
+}
+
+/* ---- Pages on the stage ---- */
+.ws-pages {
+  display: grid;
+  grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr);
+  gap: var(--s-7);
+  align-items: start;
+}
+.ws-pagetext {
+  font: var(--t-body);
+}
+.ws-more {
+  font: var(--t-note);
+  color: var(--ink-2);
+  padding-top: var(--s-2);
+}
+.ws-held {
+  display: grid;
+  gap: var(--s-3);
+  margin-bottom: var(--s-4);
+  padding-bottom: var(--s-4);
+  border-bottom: 1px solid var(--paper-edge);
+  animation: line-open var(--d-page) var(--ease-file) both;
+}
+.ws-held:last-child {
+  margin-bottom: 0;
+  padding-bottom: 0;
+  border-bottom: 0;
+}
+.ws-held__item {
+  display: grid;
+  gap: var(--s-1);
+}
+.ws-held__title {
+  font: var(--t-label);
+  font-size: 16px;
+  color: var(--hold-ink);
+}
+.ws-held__title--warn {
+  color: var(--standby-ink);
+}
+.ws-held__title--fixed {
+  color: var(--go-ink);
+}
+
+/* ---- Needs your decision ---- */
+.ws-decide {
+  display: grid;
+  gap: var(--s-4);
+  padding: var(--s-5);
+  border: 1px solid var(--gel-bright);
+  border-radius: var(--corner);
+  background: var(--desk-light), var(--field-raised);
+}
+.ws-decide__q {
+  font: var(--t-title);
+  max-width: 24ch;
+}
+.ws-decide__opts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--s-3);
+}
+
+/* ---- Run the day ---- */
+.ws-day {
+  display: grid;
+  gap: var(--s-5);
+}
+.ws-day__head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--s-3) var(--s-5);
+}
+.ws-day__title {
+  font: var(--t-title);
+}
+.ws-day__grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr);
+  gap: var(--s-7);
+  align-items: start;
+}
+.ws-day__runs {
+  display: grid;
+  gap: var(--s-4);
+  align-content: start;
+}
+.ws-day__side {
+  display: grid;
+  gap: var(--s-5);
+  align-content: start;
+}
+.ws-day__clock {
+  font: var(--t-figure);
+}
+.ws-incident {
+  display: grid;
+  gap: var(--s-1);
+  padding: var(--s-3) 0;
+}
+.ws-incident + .ws-incident {
+  border-top: 1px solid var(--field-line);
+}
+.ws-incident__fix {
+  font: var(--t-note);
+  color: var(--on-field-2);
+}
+.ws-facts-list {
+  display: grid;
+}
+.ws-fact {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: var(--s-3);
+  align-items: baseline;
+  padding: var(--s-2) 0;
+}
+.ws-fact + .ws-fact {
+  border-top: 1px solid var(--field-line);
+}
+.ws-fact__label {
+  font: var(--t-note);
+  color: var(--on-field-2);
+}
+.ws-fact__value {
+  font: var(--t-amount);
+  font-variation-settings: "wdth" var(--wdth-amount);
+  font-variant-numeric: tabular-nums lining-nums;
+  text-align: right;
+  white-space: nowrap;
+}
+.ws-fact__value--hold {
+  color: var(--hold);
+}
+.ws-fact__value--go {
+  color: var(--go);
+}
+.ws-norm {
+  font: var(--t-note);
+  color: var(--on-field-2);
+}
+.ws-norm strong {
+  color: var(--on-field);
+}
+
+/* ---- Result ---- */
+.ws-result {
+  display: grid;
+  gap: var(--s-5);
+}
+.ws-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--s-3);
+}
+.ws-record {
+  display: grid;
+  gap: var(--s-7);
+  padding-top: var(--s-7);
+  border-top: 1px solid var(--field-line);
+}
+
+@media (max-width: 1100px) {
+  .ws-desk {
+    position: static;
+    max-height: none;
+  }
+  .ws-top {
+    grid-template-columns: auto 1fr;
+  }
+  .ws-top__event {
+    grid-column: 1 / -1;
+    order: 3;
+  }
+}
+@media (max-width: 760px) {
+  .ws-top {
+    padding: var(--s-3) var(--s-4);
+    gap: var(--s-3);
+  }
+  .ws-brief,
+  .ws-pages,
+  .ws-day__grid,
+  .ws-grid,
+  .ws-grid--3,
+  .ws-board__rows {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .ws-board__rows {
+    gap: var(--s-2);
+  }
+  .ws-waiting {
+    display: none;
+  }
+  .ws-stage {
+    gap: var(--s-6);
+  }
+  .ws-decide__opts > * {
+    width: 100%;
+  }
+}

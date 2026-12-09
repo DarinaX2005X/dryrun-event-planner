@@ -1,0 +1,780 @@
+/* ==========================================================================
+   The plan on hand (components/result). Values come only from the tokens in
+   app/globals.css; this file composes the kit's objects into the result.
+   ========================================================================== */
+
+.rs {
+  container-type: inline-size;
+  display: grid;
+  gap: var(--s-7);
+  color: var(--on-field);
+}
+
+/* ---- Head: the event, the total that adds up, the take-away actions ---- */
+.rs-head {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  grid-template-areas:
+    "name name"
+    "total actions";
+  gap: var(--s-5) var(--s-7);
+  align-items: end;
+}
+.rs-head__name {
+  grid-area: name;
+  display: grid;
+  gap: var(--s-3);
+}
+.rs-title {
+  font: var(--t-title);
+  font-variation-settings: "wdth" var(--wdth-display);
+}
+.rs-head__facts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--s-2) var(--s-6);
+  margin: 0;
+}
+.rs-head__facts div {
+  display: grid;
+}
+.rs-head__facts dt {
+  font: var(--t-note);
+  color: var(--on-field-3);
+}
+.rs-head__facts dd {
+  margin: 0;
+  font: var(--t-label);
+  font-size: 16px;
+}
+.rs-head__total {
+  grid-area: total;
+  display: grid;
+  gap: var(--s-3);
+}
+.rs-total {
+  font: var(--t-hero);
+  font-variation-settings: "wdth" var(--wdth-display);
+  letter-spacing: -0.02em;
+}
+.rs-actions {
+  grid-area: actions;
+  display: grid;
+  gap: var(--s-2);
+  justify-items: stretch;
+  min-width: 260px;
+}
+.rs-actions .mode {
+  justify-self: start;
+  margin-top: var(--s-2);
+}
+
+/* ---- If something changes ---- */
+.rs-whatif {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: center;
+  gap: var(--s-3) var(--s-5);
+  padding: var(--s-4) 0;
+  border-top: 1px solid var(--field-line);
+  border-bottom: 1px solid var(--field-line);
+}
+.rs-whatif__h {
+  font: var(--t-label);
+  color: var(--on-field-2);
+}
+.rs-whatif__opts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--s-2);
+}
+.rs-whatif__status {
+  grid-column: 1 / -1;
+  font: var(--t-note);
+  color: var(--on-field-2);
+}
+.rs-whatif__status:empty {
+  display: none;
+}
+
+/* ---- Decisions and the change: on the dark, one rule above ---- */
+.rs-h {
+  font: var(--t-heading);
+}
+.rs-sub {
+  font: var(--t-label);
+  color: var(--on-field-2);
+}
+.rs-sub--paper {
+  color: var(--ink-2);
+  margin-top: var(--s-4);
+}
+.rs-decide,
+.rs-diff {
+  display: grid;
+  gap: var(--s-3);
+}
+.rs-decide__item {
+  display: grid;
+  gap: var(--s-2);
+}
+.rs-decide__q {
+  font: var(--t-body);
+  font-weight: 700;
+}
+.rs-decide__d,
+.rs-diff__note {
+  color: var(--on-field-2);
+  max-width: var(--reading);
+}
+.rs-diff__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--s-4);
+}
+.rs-diff__cols {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--s-5);
+}
+.rs-diff__col {
+  display: grid;
+  gap: var(--s-2);
+  align-content: start;
+}
+.rs-diff__col ul {
+  columns: 2 16em;
+  column-gap: var(--s-6);
+}
+.rs-diff__col:only-child {
+  grid-column: 1 / -1;
+}
+.rs-diff__note {
+  font: var(--t-heading);
+  color: var(--on-field);
+}
+.rs-diff__line {
+  break-inside: avoid;
+  display: grid;
+  grid-template-columns: var(--s-4) 1fr;
+  font: var(--t-note);
+  color: var(--on-field);
+  padding: var(--s-1) 0;
+}
+.rs-diff__mark {
+  color: var(--gel-bright);
+  font-weight: 700;
+}
+.rs-diff__line--removed {
+  color: var(--on-field-2);
+  text-decoration: line-through;
+}
+.rs-change-line {
+  font: var(--t-note);
+  color: var(--ink-2);
+  padding-top: var(--s-2);
+}
+
+/* ---- The pages: budget and checklist on paper ---- */
+.rs-pages {
+  display: grid;
+  grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr);
+  gap: var(--s-7);
+  align-items: start;
+  padding-top: var(--s-3);
+}
+
+.rs-ledger__head {
+  display: grid;
+  grid-template-columns: 1fr auto 16px;
+  gap: var(--s-3);
+  font: var(--t-note);
+  color: var(--ink-2);
+  padding: var(--s-2) 0 0;
+}
+
+/* Each budget line carries its own bar: the graph and the table are one */
+.rs-share-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: var(--s-3);
+}
+.rs-share-row__pct {
+  font: var(--t-amount);
+  font-size: 15px;
+  font-variation-settings: "wdth" var(--wdth-amount);
+  color: var(--ink-2);
+}
+.rs-bar {
+  display: block;
+  height: var(--s-2);
+  margin: var(--s-1) 0 var(--s-1);
+  background: var(--paper-edge);
+  border-radius: 1px;
+}
+.rs-bar span {
+  display: block;
+  height: 100%;
+  background: var(--ink);
+  border-radius: 1px;
+}
+.rs-budget .pline {
+  padding: var(--s-3) 0;
+}
+.rs-budget .pline + .pline:not(.pline--total) {
+  border-top: 1px solid var(--paper-edge);
+}
+
+/* Why?: a text control at the end of the line's note, the reason opens under it */
+.rs-why {
+  display: inline;
+}
+.rs-why--open {
+  display: block;
+}
+.rs-why__btn {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--target);
+  margin: calc(var(--s-3) * -1) 0 calc(var(--s-3) * -1) calc(var(--s-2) * -1);
+  vertical-align: middle;
+  padding: 0 var(--s-2);
+  border: 0;
+  border-radius: var(--corner);
+  background: transparent;
+  font: var(--t-label);
+  font-size: 13px;
+  color: var(--gel-ink);
+  cursor: pointer;
+  transition:
+    background-color var(--d-hover) ease,
+    color var(--d-hover) ease;
+}
+.rs-why__btn:hover {
+  background: rgba(36, 69, 184, 0.08);
+}
+.run .rs-why__btn,
+.rs-staff .rs-why__btn {
+  color: var(--gel-bright);
+}
+.run .rs-why__btn:hover,
+.rs-staff .rs-why__btn:hover {
+  background: rgba(142, 170, 255, 0.1);
+}
+.rs-why__body {
+  display: grid;
+  gap: var(--s-1);
+  margin: var(--s-3) 0 var(--s-2);
+  padding-left: var(--s-3);
+  border-left: 2px solid var(--gel-ink);
+  font: var(--t-note);
+  font-weight: 400;
+  animation: line-open var(--d-local) var(--ease-file) both;
+}
+.rs-why__body[hidden] {
+  display: none;
+}
+.run .rs-why__body,
+.rs-staff .rs-why__body {
+  border-left-color: var(--gel-bright);
+  color: var(--on-field-2);
+}
+.rs-why__who {
+  display: flex;
+  align-items: center;
+  gap: var(--s-2);
+  font: var(--t-label);
+}
+.rs-why__who svg {
+  width: 18px;
+  height: 18px;
+}
+.rs-norms {
+  display: grid;
+  gap: var(--s-1);
+  margin-top: var(--s-2);
+}
+.rs-norms__h {
+  font: var(--t-label);
+  color: var(--on-field);
+}
+.rs-norm em {
+  font-style: normal;
+  color: var(--on-field-3);
+}
+
+/* Checklist */
+.rs-check__left {
+  display: flex;
+  align-items: baseline;
+  gap: var(--s-3);
+  font: var(--t-note);
+  color: var(--ink-2);
+}
+.rs-check__days {
+  font: var(--t-figure);
+  font-variation-settings: "wdth" var(--wdth-display);
+  color: var(--ink);
+}
+.rs-tasks .task + .rs-taskwhy,
+.rs-tasks .rs-taskwhy {
+  padding: 0 0 var(--s-2) calc(var(--target) + var(--s-3));
+}
+.rs-tasks .rs-taskwhy + .task {
+  border-top: 1px solid var(--paper-edge);
+}
+.rs-tasks .task {
+  padding-bottom: 0;
+}
+
+/* ---- The day: the run sheet on the dark stage, the rehearsal's numbers beside it ---- */
+.rs-day {
+  display: grid;
+  gap: var(--s-5);
+}
+.rs-day__head,
+.rs-risks .rs-ready {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--s-2) var(--s-5);
+}
+.rs-day__body {
+  display: grid;
+  grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr);
+  gap: var(--s-7);
+  align-items: start;
+}
+.rs-run__note {
+  display: block;
+  color: var(--on-field-2);
+}
+.run .run__break {
+  margin-top: var(--s-1);
+}
+.rs-day__side {
+  display: grid;
+  gap: var(--s-6);
+  padding: var(--s-5);
+  background: var(--desk-light), var(--field-raised);
+  border-radius: var(--corner);
+}
+.rs-staff,
+.rs-measures,
+.rs-fixed {
+  display: grid;
+  gap: var(--s-3);
+}
+.rs-facts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--s-3) var(--s-6);
+  margin: 0;
+}
+.rs-facts dt {
+  font: var(--t-note);
+  color: var(--on-field-2);
+}
+.rs-facts dd {
+  margin: 0;
+  font: var(--t-time);
+  font-variation-settings: "wdth" var(--wdth-display);
+}
+.rs-facts--rows {
+  display: grid;
+  gap: var(--s-2);
+}
+.rs-facts--rows div {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: var(--s-4);
+}
+.rs-facts--rows dd {
+  font: var(--t-amount);
+  font-variation-settings: "wdth" var(--wdth-amount);
+  text-align: right;
+}
+.rs-fixed ol {
+  display: grid;
+  gap: var(--s-4);
+}
+.rs-fixed__item {
+  display: grid;
+  grid-template-columns: 56px 1fr;
+  gap: var(--s-3);
+}
+.rs-fixed__at {
+  font: var(--t-amount);
+  font-variation-settings: "wdth" var(--wdth-amount);
+  color: var(--hold);
+  text-decoration: line-through;
+  text-decoration-thickness: 1px;
+}
+.rs-fixed__title {
+  font: var(--t-note);
+  font-weight: 700;
+  color: var(--on-field-2);
+}
+.rs-fixed__fix {
+  font: var(--t-note);
+  color: var(--on-field);
+}
+
+/* ---- Risks and readiness ---- */
+.rs-risks {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 2fr);
+  gap: var(--s-7);
+  align-items: start;
+  padding-top: var(--s-6);
+  border-top: 1px solid var(--field-line);
+}
+.rs-risks .rs-ready {
+  display: grid;
+  gap: var(--s-3);
+}
+.rs-ready__score {
+  display: flex;
+  align-items: baseline;
+  gap: var(--s-3);
+}
+.rs-ready__n {
+  font: var(--t-figure);
+  font-variation-settings: "wdth" var(--wdth-display);
+}
+.rs-ready__of {
+  font: var(--t-label);
+  color: var(--on-field-2);
+}
+.rs-ready__how {
+  font: var(--t-note);
+  color: var(--on-field-3);
+}
+.rs-issues {
+  display: grid;
+}
+.rs-issue {
+  display: grid;
+  gap: var(--s-1);
+  padding: var(--s-4) 0;
+}
+.rs-issue + .rs-issue {
+  border-top: 1px solid var(--field-line);
+}
+.rs-issue:first-child {
+  padding-top: 0;
+}
+.rs-issue__top {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--s-4);
+}
+.rs-issue__part {
+  font: var(--t-note);
+  color: var(--on-field-3);
+}
+.rs-issue__title {
+  font: var(--t-body);
+  font-weight: 700;
+  margin-top: var(--s-1);
+}
+.rs-issue__ev {
+  color: var(--on-field);
+  max-width: var(--reading);
+}
+.rs-issue__fix {
+  font: var(--t-note);
+  color: var(--on-field-2);
+  max-width: var(--reading);
+}
+.rs-issue__by {
+  display: flex;
+  align-items: center;
+  gap: var(--s-2);
+  font: var(--t-note);
+  color: var(--on-field-3);
+  margin-top: var(--s-1);
+}
+.rs-issue__by svg {
+  width: 18px;
+  height: 18px;
+}
+.rs-clear {
+  display: grid;
+  gap: var(--s-3);
+}
+.rs-clear__list {
+  display: grid;
+  gap: var(--s-3);
+}
+.rs-clear__list li {
+  position: relative;
+  padding-left: var(--s-5);
+  max-width: var(--reading);
+}
+.rs-clear__list li::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  top: 0.55em;
+  width: 10px;
+  height: 10px;
+  border-radius: var(--lamp);
+  background: var(--go);
+}
+
+/* ---- Narrow containers: one column, the checklist first ---- */
+@container (max-width: 900px) {
+  .rs-pages,
+  .rs-day__body,
+  .rs-risks,
+  .rs-diff__cols {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .rs-pages__check {
+    order: -1;
+  }
+}
+@container (max-width: 640px) {
+  .rs {
+    gap: var(--s-6);
+  }
+  .rs-head {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-areas:
+      "name"
+      "total"
+      "actions";
+  }
+  .rs-total {
+    font-size: 48px;
+  }
+  .rs-actions {
+    min-width: 0;
+    grid-template-columns: 1fr 1fr;
+  }
+  .rs-actions .btn--primary {
+    grid-column: 1 / -1;
+  }
+  .rs-actions .mode {
+    grid-column: 1 / -1;
+    margin-top: 0;
+  }
+  .rs-whatif {
+    grid-template-columns: minmax(0, 1fr);
+    order: 10;
+  }
+  .rs-diff__head {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: var(--s-1);
+  }
+  .rs-diff__head .btn {
+    margin-left: calc(var(--s-3) * -1);
+  }
+  .rs-whatif__opts .btn {
+    flex: 1 1 auto;
+    padding: 0 var(--s-4);
+  }
+  .rs-day__side {
+    padding: var(--s-4);
+  }
+}
+
+/* ---- The share page around the sheet ---- */
+.rs-share {
+  min-height: 100vh;
+  background:
+    radial-gradient(60% 50% at 55% -10%, rgba(255, 207, 138, 0.14), rgba(255, 207, 138, 0.04) 50%, transparent 78%),
+    var(--field);
+}
+.rs-share__bar {
+  max-width: var(--content);
+  margin: 0 auto;
+  padding: var(--s-5);
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: var(--s-4);
+}
+.rs-share__own {
+  font: var(--t-label);
+  font-size: 16px;
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--target);
+}
+.rs-share__main {
+  max-width: var(--content);
+  margin: 0 auto;
+  padding: var(--s-6) var(--s-5) var(--s-9);
+}
+.rs-wait {
+  display: grid;
+  gap: var(--s-4);
+  max-width: var(--reading);
+  padding: var(--s-9) 0;
+}
+.rs-wait__h {
+  font: var(--t-title);
+  font-variation-settings: "wdth" var(--wdth-display);
+}
+.rs-wait__text {
+  color: var(--on-field-2);
+}
+.rs-wait__line {
+  display: grid;
+  grid-template-columns: 28px 1fr;
+  gap: var(--s-3);
+  font: var(--t-note);
+  color: var(--on-field-2);
+}
+.rs-wait__line svg {
+  width: 28px;
+  height: 28px;
+  color: var(--gel-bright);
+}
+.rs-wait__line strong {
+  color: var(--on-field);
+}
+@media (max-width: 760px) {
+  .rs-share__bar {
+    padding: var(--s-4);
+  }
+  .rs-share__main {
+    padding: var(--s-4) var(--s-4) var(--s-8);
+  }
+}
+
+/* ---- Print: only the sheet, ink on white paper, no controls ---- */
+@media print {
+  @page {
+    margin: 14mm;
+  }
+  html {
+    color-scheme: light;
+  }
+  html,
+  body,
+  .rs-share,
+  body * {
+    background: none !important;
+    box-shadow: none !important;
+  }
+  body * {
+    visibility: hidden;
+  }
+  .rs,
+  .rs * {
+    visibility: visible;
+    color: var(--ink) !important;
+  }
+  .rs {
+    position: absolute;
+    left: 0;
+    top: 0;
+    width: 100%;
+    gap: var(--s-6);
+  }
+  .rs-actions,
+  .rs-whatif,
+  .rs-decide .rs-whatif__opts,
+  .rs-diff__head .btn,
+  .rs-why__btn,
+  .run__head {
+    display: none !important;
+  }
+  .rs .task--rush .task__left,
+  .rs .call--hold,
+  .rs .rs-fixed__at {
+    color: var(--hold-ink) !important;
+  }
+  .rs .call--go {
+    color: var(--go-ink) !important;
+  }
+  .rs .rs-diff__mark,
+  .rs .pline__mark {
+    color: var(--gel-ink) !important;
+  }
+  .rs .rs-bar {
+    background: var(--paper-edge) !important;
+  }
+  .rs .rs-bar span {
+    background: var(--ink) !important;
+  }
+  .rs-why__body[hidden] {
+    display: none !important;
+  }
+  .rs-head {
+    grid-template-areas:
+      "name"
+      "total";
+    grid-template-columns: 1fr;
+  }
+  .rs-total {
+    font-size: 48px;
+  }
+  .rs-head__facts dt,
+  .rs-sub,
+  .rs-facts dt,
+  .rs-issue__part,
+  .rs-issue__by,
+  .rs-ready__of,
+  .rs-ready__how,
+  .rs-run__note,
+  .run__who,
+  .run__end,
+  .rs-decide__d,
+  .rs-diff__note,
+  .rs-issue__fix,
+  .rs-fixed__title,
+  .rs-norm em {
+    color: var(--ink-2) !important;
+  }
+  .rs-issue__ev,
+  .rs-fixed__fix,
+  .rs-diff__line,
+  .run__time,
+  .run__what,
+  .run__break,
+  .call {
+    color: var(--ink) !important;
+  }
+  .rs-pages,
+  .rs-day__body,
+  .rs-risks {
+    grid-template-columns: 1fr;
+  }
+  .page,
+  .page__under,
+  .rs-day__side {
+    box-shadow: none;
+    background: none;
+    border: 1px solid var(--paper-edge);
+  }
+  .page__under {
+    display: none;
+  }
+  .run__row {
+    border-top-color: var(--paper-edge);
+    background: none;
+    break-inside: avoid;
+  }
+  .task,
+  .rs-issue,
+  .pline {
+    break-inside: avoid;
+  }
+  .rs-bar,
+  .rs-bar span {
+    print-color-adjust: exact;
+    -webkit-print-color-adjust: exact;
+  }
+  .rs-day,
+  .rs-risks {
+    break-before: auto;
+  }
+}

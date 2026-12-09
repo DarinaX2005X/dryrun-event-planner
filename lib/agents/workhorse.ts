@@ -5,6 +5,7 @@ import { allocate } from "../tools/allocator";
 import { buildSchedule, type BlockSpec } from "../tools/scheduleBuilder";
 import { scheduleTasks, type TaskSpec } from "../tools/checklistBuilder";
 import { addDays, daysBetween, fromMinutes, toMinutes } from "../tools/dates";
+import { setupNeeded, withBuffers } from "../dayrun";
 import { assignRoles } from "./mastermind";
 
 /**
@@ -103,8 +104,9 @@ function programSpecs(input: EventInput): BlockSpec[] {
   }));
 }
 
+/** Setup before doors from the setup norm (crowd size, open site). */
 function setupMinutes(input: EventInput): number {
-  return input.guests > 150 ? 150 : input.guests > 60 ? 120 : 60;
+  return setupNeeded(input);
 }
 
 export function draftSchedule(input: EventInput, brief: Brief, mode: DraftMode): ScheduleDraft {
@@ -168,10 +170,10 @@ export function draftSchedule(input: EventInput, brief: Brief, mode: DraftMode):
     },
     { minutes: 45, owner: roles.logistics, why: { agent: "workhorse", reason: "Leave time to settle with vendors." } },
   );
-  const blocks = [...built.blocks];
+  const blocks = withBuffers(built.blocks).blocks;
   if (built.dropped.length) {
     const last = blocks[blocks.length - 2];
-    last.note = `${last.note} Start earlier to fit ${built.dropped.join(", ").toLowerCase()} before midnight.`.trim();
+    blocks[blocks.length - 2] = { ...last, note: `${last.note} Start earlier to fit ${built.dropped.join(", ").toLowerCase()} before midnight.`.trim() };
   }
 
   return {
