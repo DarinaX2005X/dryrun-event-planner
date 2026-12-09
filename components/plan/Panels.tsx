@@ -111,7 +111,12 @@ function download(name: string, type: string, text: string) {
 }
 
 function slug(s: string): string {
-  return s.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "") || "event-plan";
+  return (
+    s
+      .toLowerCase()
+      .replace(/[^a-z0-9]+/g, "-")
+      .replace(/^-|-$/g, "") || "event-plan"
+  );
 }
 
 export function ExportBar({ plan, name, onShare, shareNote }: { plan: PlanResult; name: string; onShare: () => void; shareNote: string }) {

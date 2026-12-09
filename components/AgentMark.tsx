@@ -21,10 +21,7 @@ export function AgentMark({ agent, size = 32 }: { agent: AgentName; size?: numbe
           </g>
         )}
         {agent === "workhorse" && (
-          <path
-            d="M21.5 4.5a6.5 6.5 0 0 0-6.2 8.4L5 23.2a2.6 2.6 0 0 0 3.7 3.7L19 16.7a6.5 6.5 0 0 0 8.4-6.2l-3.9 3.1-3.6-1-1-3.6z"
-            fill="currentColor"
-          />
+          <path d="M21.5 4.5a6.5 6.5 0 0 0-6.2 8.4L5 23.2a2.6 2.6 0 0 0 3.7 3.7L19 16.7a6.5 6.5 0 0 0 8.4-6.2l-3.9 3.1-3.6-1-1-3.6z" fill="currentColor" />
         )}
         {agent === "devil" && (
           <g fill="currentColor">

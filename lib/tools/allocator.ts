@@ -27,9 +27,9 @@ export function allocate(req: AllocationRequest): Allocation {
   const total = Math.max(0, Math.round(req.total));
   const floors = req.floors ?? {};
   const caps = req.caps ?? {};
-  const cats = Array.from(
-    new Set([...Object.keys(req.weights), ...Object.keys(floors)] as BudgetCategory[]),
-  ).filter((c) => (req.weights[c] ?? 0) > 0 || (floors[c] ?? 0) > 0);
+  const cats = Array.from(new Set([...Object.keys(req.weights), ...Object.keys(floors)] as BudgetCategory[])).filter(
+    (c) => (req.weights[c] ?? 0) > 0 || (floors[c] ?? 0) > 0,
+  );
 
   if (cats.length === 0) return { amounts: {}, feasible: total === 0, shortfall: 0 };
 

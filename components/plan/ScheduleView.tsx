@@ -44,8 +44,7 @@ export function ScheduleView({ schedule, before }: Props) {
                 {b.note ? <p className="slot-note">{b.note}</p> : null}
                 {parallel.map((k) => (
                   <p key={k.id} className="slot-parallel">
-                    Alongside, {k.start}–{k.end}: {k.title} ({k.owner})
-                    {before && !old(k.title) ? <ins className="pen-note">added in review</ins> : null}
+                    Alongside, {k.start}–{k.end}: {k.title} ({k.owner}){before && !old(k.title) ? <ins className="pen-note">added in review</ins> : null}
                   </p>
                 ))}
                 <WhyNote why={b.why} about={b.title} />

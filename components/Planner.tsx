@@ -35,43 +35,40 @@ export function Planner({ initialMode }: { initialMode: "live" | "offline" }) {
   const workspace = useRef<HTMLElement>(null);
   const abort = useRef<AbortController | null>(null);
 
-  const start = useCallback(
-    async (body: Record<string, unknown>, prev?: PlanResult, formValues?: FormValues) => {
-      if (formValues) setValues(formValues);
-      abort.current?.abort();
-      const ctrl = new AbortController();
-      abort.current = ctrl;
-      setErrors({});
-      setPrevious(prev);
-      dispatch({ type: "reset" });
-      try {
-        const res = await fetch("/api/plan", {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ ...body, today: localToday() }),
-          signal: ctrl.signal,
-        });
-        if (!res.ok || !res.body) {
-          const data = (await res.json().catch(() => ({}))) as { error?: string; fields?: { path: string; message: string }[] };
-          const fieldErrors: Record<string, string> = {};
-          for (const f of data.fields ?? []) fieldErrors[f.path] = f.message;
-          fieldErrors.form = data.error ?? "The planner could not start. Check the brief and try again.";
-          setErrors(fieldErrors);
-          dispatch({ type: "fail", message: fieldErrors.form });
-          return;
-        }
-        for await (const ev of readNdjson(res.body)) {
-          dispatch({ type: "event", ev });
-          // A curveball or a decision changes the brief, so the form follows the new plan.
-          if (ev.t === "result") setValues(toValues(ev.result.input));
-        }
-      } catch (err) {
-        if ((err as Error).name === "AbortError") return;
-        dispatch({ type: "fail", message: "The connection dropped while the agents were working. Your brief is still in the form; run it again." });
+  const start = useCallback(async (body: Record<string, unknown>, prev?: PlanResult, formValues?: FormValues) => {
+    if (formValues) setValues(formValues);
+    abort.current?.abort();
+    const ctrl = new AbortController();
+    abort.current = ctrl;
+    setErrors({});
+    setPrevious(prev);
+    dispatch({ type: "reset" });
+    try {
+      const res = await fetch("/api/plan", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ ...body, today: localToday() }),
+        signal: ctrl.signal,
+      });
+      if (!res.ok || !res.body) {
+        const data = (await res.json().catch(() => ({}))) as { error?: string; fields?: { path: string; message: string }[] };
+        const fieldErrors: Record<string, string> = {};
+        for (const f of data.fields ?? []) fieldErrors[f.path] = f.message;
+        fieldErrors.form = data.error ?? "The planner could not start. Check the brief and try again.";
+        setErrors(fieldErrors);
+        dispatch({ type: "fail", message: fieldErrors.form });
+        return;
       }
-    },
-    [],
-  );
+      for await (const ev of readNdjson(res.body)) {
+        dispatch({ type: "event", ev });
+        // A curveball or a decision changes the brief, so the form follows the new plan.
+        if (ev.t === "result") setValues(toValues(ev.result.input));
+      }
+    } catch (err) {
+      if ((err as Error).name === "AbortError") return;
+      dispatch({ type: "fail", message: "The connection dropped while the agents were working. Your brief is still in the form; run it again." });
+    }
+  }, []);
 
   const submit = useCallback(() => {
     const draft = toDraft(values);
@@ -148,7 +145,10 @@ export function Planner({ initialMode }: { initialMode: "live" | "offline" }) {
             </svg>
             Dry Run
           </Link>
-          <p className="mode" title={mode === "live" ? "Agents run on a language model, with the rules engine as backup" : "Agents run on the built-in rules engine"}>
+          <p
+            className="mode"
+            title={mode === "live" ? "Agents run on a language model, with the rules engine as backup" : "Agents run on the built-in rules engine"}
+          >
             <span className={`mode-dot ${mode}`} aria-hidden="true" />
             {mode === "live" ? `Live AI${run.model ? `, ${run.model}` : ""}` : "Offline engine"}
           </p>
@@ -160,22 +160,20 @@ export function Planner({ initialMode }: { initialMode: "live" | "offline" }) {
           <div className="hero-copy">
             <h1 id="hero-title">Plan your event, then let a skeptic tear it apart before your guests do</h1>
             <p className="lede">
-              Tell Dry Run what you are planning, when, for how many people and with what money. Three agents take it from there, and you can watch
-              them work.
+              Tell Dry Run what you are planning, when, for how many people and with what money. Three agents take it from there, and you can watch them work.
             </p>
             <ol className="cast">
               <li>
                 <AgentMark agent="mastermind" />
                 <div>
-                  <strong>Mastermind</strong> breaks the event into a budget, a run of show and a checklist, decides what depends on what, and assigns
-                  the work.
+                  <strong>Mastermind</strong> breaks the event into a budget, a run of show and a checklist, decides what depends on what, and assigns the work.
                 </div>
               </li>
               <li>
                 <AgentMark agent="workhorse" />
                 <div>
-                  <strong>Workhorse</strong> drafts each piece and uses real tools for the hard parts: an allocator for money, a schedule builder for
-                  times, a calculator for deadlines.
+                  <strong>Workhorse</strong> drafts each piece and uses real tools for the hard parts: an allocator for money, a schedule builder for times, a
+                  calculator for deadlines.
                 </div>
               </li>
               <li>
@@ -212,9 +210,7 @@ export function Planner({ initialMode }: { initialMode: "live" | "offline" }) {
 
       <footer className="foot">
         <div className="wrap foot-inner">
-          <p>
-            Dry Run plans with typical market costs and lead times. Treat amounts as a starting split, then confirm quotes with real vendors.
-          </p>
+          <p>Dry Run plans with typical market costs and lead times. Treat amounts as a starting split, then confirm quotes with real vendors.</p>
           <p>
             {mode === "live"
               ? "Agents run on a language model through OpenRouter. If the model fails or is slow, the rules engine finishes the job."

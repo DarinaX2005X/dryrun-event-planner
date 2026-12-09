@@ -12,22 +12,24 @@ import { assignRoles, type RoleKey } from "../agents/mastermind";
 import { addSideTracks } from "../agents/workhorse";
 import type { AgentModel } from "../agents/orchestrator";
 import type { Snapshot } from "../checks";
-import {
-  DEVIL_PROMPT,
-  MASTERMIND_PROMPT,
-  WORKHORSE_BUDGET_PROMPT,
-  WORKHORSE_CHECKLIST_PROMPT,
-  WORKHORSE_SCHEDULE_PROMPT,
-} from "../agents/prompts";
+import { DEVIL_PROMPT, MASTERMIND_PROMPT, WORKHORSE_BUDGET_PROMPT, WORKHORSE_CHECKLIST_PROMPT, WORKHORSE_SCHEDULE_PROMPT } from "../agents/prompts";
 import { chatJson, type Fetcher, type LlmConfig } from "./openrouter";
 
 const text = (max: number) => z.string().transform((s) => s.replace(/\s+/g, " ").trim().slice(0, max));
 
 const BriefReply = z.object({
   summary: text(400),
-  decisions: z.array(z.object({ topic: text(40), text: text(300) })).max(3).default([]),
+  decisions: z
+    .array(z.object({ topic: text(40), text: text(300) }))
+    .max(3)
+    .default([]),
 });
-const BudgetItem = z.object({ category: z.enum(BUDGET_CATEGORIES), weight: z.number().min(0).max(100), note: text(80).default(""), reason: text(200).default("") });
+const BudgetItem = z.object({
+  category: z.enum(BUDGET_CATEGORIES),
+  weight: z.number().min(0).max(100),
+  note: text(80).default(""),
+  reason: text(200).default(""),
+});
 const ScheduleItem = z.object({
   title: text(60),
   minutes: z.number().int().min(5).max(480),
@@ -55,7 +57,10 @@ const ChecklistReply = z.object({ tasks: z.array(ChecklistItem).min(4).max(20) }
 const patchOf = <T extends z.ZodTypeAny>(item: T) =>
   z.object({
     remove: z.array(text(120)).max(12).default([]),
-    update: z.array(z.object({ key: text(120), value: z.number().min(0).max(1000), note: text(120).optional() })).max(12).default([]),
+    update: z
+      .array(z.object({ key: text(120), value: z.number().min(0).max(1000), note: text(120).optional() }))
+      .max(12)
+      .default([]),
     add: z.array(item).max(6).default([]),
   });
 const BudgetPatch = patchOf(BudgetItem);
@@ -100,7 +105,14 @@ function budgetItems(d: Draft & { kind: "budget" }): BudgetItemT[] {
 function scheduleItems(d: Draft & { kind: "schedule" }): ScheduleItemT[] {
   return d.blocks
     .filter((b) => b.kind !== "setup" && b.kind !== "wrap")
-    .map((b) => ({ title: b.title, minutes: Math.max(5, toMinutes(b.end) - toMinutes(b.start)), kind: b.kind as ScheduleItemT["kind"], owner: b.owner, note: b.note, reason: b.why.reason }));
+    .map((b) => ({
+      title: b.title,
+      minutes: Math.max(5, toMinutes(b.end) - toMinutes(b.start)),
+      kind: b.kind as ScheduleItemT["kind"],
+      owner: b.owner,
+      note: b.note,
+      reason: b.why.reason,
+    }));
 }
 function checklistItems(d: Draft & { kind: "checklist" }, roles: Record<RoleKey, string>): ChecklistItemT[] {
   const keyOf = (owner: string) => (Object.keys(roles) as RoleKey[]).find((k) => roles[k] === owner) ?? "lead";
@@ -223,7 +235,7 @@ function checklistFrom(items: ChecklistItemT[], input: EventInput, brief: Brief,
 }
 
 export function createOpenRouterModel(cfg: LlmConfig, fetcher: Fetcher = fetch): AgentModel {
-  const ask = <T,>(system: string, user: string, schema: z.ZodType<T>) => chatJson(cfg, system, user, schema, fetcher);
+  const ask = <T>(system: string, user: string, schema: z.ZodType<T>) => chatJson(cfg, system, user, schema, fetcher);
   const shortName = cfg.model.split("/").pop() ?? cfg.model;
 
   return {
@@ -250,8 +262,20 @@ export function createOpenRouterModel(cfg: LlmConfig, fetcher: Fetcher = fetch):
       if (itemId === "budget") {
         if (replan && previous?.kind === "budget") {
           const current = budgetItems(previous);
-          const patch = await ask(WORKHORSE_BUDGET_PROMPT, `${JSON.stringify(facts)}\n\n${replanText(brief, current, "category", "weight")}${fixes}`, BudgetPatch);
-          return budgetFrom(applyPatch(current, (l) => l.category, (l, v, n) => ({ ...l, weight: v, note: n ?? l.note }), patch), input);
+          const patch = await ask(
+            WORKHORSE_BUDGET_PROMPT,
+            `${JSON.stringify(facts)}\n\n${replanText(brief, current, "category", "weight")}${fixes}`,
+            BudgetPatch,
+          );
+          return budgetFrom(
+            applyPatch(
+              current,
+              (l) => l.category,
+              (l, v, n) => ({ ...l, weight: v, note: n ?? l.note }),
+              patch,
+            ),
+            input,
+          );
         }
         const prior = previous?.kind === "budget" ? { previousAnswer: budgetItems(previous) } : {};
         const reply = await ask(WORKHORSE_BUDGET_PROMPT, JSON.stringify({ ...facts, ...prior }) + fixes, BudgetReply);
@@ -261,8 +285,21 @@ export function createOpenRouterModel(cfg: LlmConfig, fetcher: Fetcher = fetch):
       if (itemId === "schedule") {
         if (replan && previous?.kind === "schedule") {
           const current = scheduleItems(previous);
-          const patch = await ask(WORKHORSE_SCHEDULE_PROMPT, `${JSON.stringify(facts)}\n\n${replanText(brief, current, "title", "minutes")}${fixes}`, SchedulePatch);
-          return scheduleFrom(applyPatch(current, (b) => b.title, (b, v, n) => ({ ...b, minutes: Math.max(5, Math.round(v)), note: n ?? b.note }), patch), input, roles);
+          const patch = await ask(
+            WORKHORSE_SCHEDULE_PROMPT,
+            `${JSON.stringify(facts)}\n\n${replanText(brief, current, "title", "minutes")}${fixes}`,
+            SchedulePatch,
+          );
+          return scheduleFrom(
+            applyPatch(
+              current,
+              (b) => b.title,
+              (b, v, n) => ({ ...b, minutes: Math.max(5, Math.round(v)), note: n ?? b.note }),
+              patch,
+            ),
+            input,
+            roles,
+          );
         }
         const prior = previous?.kind === "schedule" ? { previousAnswer: scheduleItems(previous) } : {};
         const reply = await ask(WORKHORSE_SCHEDULE_PROMPT, JSON.stringify({ ...facts, ...prior }) + fixes, ScheduleReply);
@@ -271,8 +308,22 @@ export function createOpenRouterModel(cfg: LlmConfig, fetcher: Fetcher = fetch):
 
       if (replan && previous?.kind === "checklist") {
         const current = checklistItems(previous, roles);
-        const patch = await ask(WORKHORSE_CHECKLIST_PROMPT, `${JSON.stringify(facts)}\n\n${replanText(brief, current, "title", "leadDays")}${fixes}`, ChecklistPatch);
-        return checklistFrom(applyPatch(current, (t) => t.title, (t, v) => ({ ...t, leadDays: Math.max(1, Math.round(v)) }), patch), input, brief, roles);
+        const patch = await ask(
+          WORKHORSE_CHECKLIST_PROMPT,
+          `${JSON.stringify(facts)}\n\n${replanText(brief, current, "title", "leadDays")}${fixes}`,
+          ChecklistPatch,
+        );
+        return checklistFrom(
+          applyPatch(
+            current,
+            (t) => t.title,
+            (t, v) => ({ ...t, leadDays: Math.max(1, Math.round(v)) }),
+            patch,
+          ),
+          input,
+          brief,
+          roles,
+        );
       }
       const prior = previous?.kind === "checklist" ? { previousAnswer: checklistItems(previous, roles) } : {};
       const reply = await ask(WORKHORSE_CHECKLIST_PROMPT, JSON.stringify({ ...facts, ...prior }) + fixes, ChecklistReply);

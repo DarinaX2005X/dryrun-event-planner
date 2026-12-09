@@ -69,7 +69,12 @@ export function toMarkdown(plan: PlanResult): string {
   for (const b of plan.schedule.blocks) out.push(`| ${b.start}–${b.end} | ${b.title} | ${b.owner} |`);
   out.push("", "## Budget", "", "| Category | Amount | Share |", "| --- | ---: | ---: |");
   for (const l of plan.budget.lines) out.push(`| ${l.label} | ${money(l.amount, input.currency)} | ${((l.amount / input.budget) * 100).toFixed(1)}% |`);
-  out.push(`| **Total** | **${money(plan.budget.lines.reduce((s, l) => s + l.amount, 0), input.currency)}** | 100% |`);
+  out.push(
+    `| **Total** | **${money(
+      plan.budget.lines.reduce((s, l) => s + l.amount, 0),
+      input.currency,
+    )}** | 100% |`,
+  );
   out.push("", "## Checklist", "");
   for (const t of plan.checklist.tasks) out.push(`- [ ] ${formatDay(t.due)}: ${t.title} (${t.owner})${t.rush ? " (rush)" : ""}`);
   if (plan.openIssues.length) {

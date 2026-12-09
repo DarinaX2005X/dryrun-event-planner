@@ -36,13 +36,7 @@ export type Fetcher = typeof fetch;
  * with a zod schema. One retry on network, HTTP or validation errors; the
  * caller falls back to the rules engine if both attempts fail.
  */
-export async function chatJson<T>(
-  cfg: LlmConfig,
-  system: string,
-  user: string,
-  schema: z.ZodType<T>,
-  fetcher: Fetcher = fetch,
-): Promise<T> {
+export async function chatJson<T>(cfg: LlmConfig, system: string, user: string, schema: z.ZodType<T>, fetcher: Fetcher = fetch): Promise<T> {
   let lastError: unknown;
   for (let attempt = 0; attempt < 2; attempt++) {
     try {

@@ -170,7 +170,16 @@ export function checkSchedule(d: ScheduleDraft, input: EventInput, _ctx: PlanCon
   }
   for (const b of blocks) {
     if (toMinutes(b.end) <= toMinutes(b.start)) {
-      out.push(issue("schedule", "schedule.duration", "blocker", `${b.title} has no time`, `${b.title} runs ${b.start}–${b.end}.`, "Give every block a start before its end."));
+      out.push(
+        issue(
+          "schedule",
+          "schedule.duration",
+          "blocker",
+          `${b.title} has no time`,
+          `${b.title} runs ${b.start}–${b.end}.`,
+          "Give every block a start before its end.",
+        ),
+      );
     }
   }
   // Kids' blocks run as a parallel track, so they are left out of the sequence checks.
@@ -179,7 +188,16 @@ export function checkSchedule(d: ScheduleDraft, input: EventInput, _ctx: PlanCon
     const a = sequence[i - 1];
     const b = sequence[i];
     if (toMinutes(b.start) < toMinutes(a.start)) {
-      out.push(issue("schedule", "schedule.order", "blocker", "Blocks are out of order", `${b.title} (${b.start}) is listed after ${a.title} (${a.start}).`, "Sort the blocks by start time."));
+      out.push(
+        issue(
+          "schedule",
+          "schedule.order",
+          "blocker",
+          "Blocks are out of order",
+          `${b.title} (${b.start}) is listed after ${a.title} (${a.start}).`,
+          "Sort the blocks by start time.",
+        ),
+      );
     } else if (toMinutes(b.start) < toMinutes(a.end)) {
       out.push(
         issue(
@@ -208,13 +226,40 @@ export function checkSchedule(d: ScheduleDraft, input: EventInput, _ctx: PlanCon
   const has = (kind: string) => blocks.some((b) => b.kind === kind);
   const catering = snap.budget?.lines.find((l) => l.category === "catering")?.amount ?? 0;
   if (catering > 0 && !has("meal")) {
-    out.push(issue("schedule", "schedule.meal", "blocker", "Food is paid for but never served", "The budget has a food line, but no meal block is scheduled.", "Add a meal block."));
+    out.push(
+      issue(
+        "schedule",
+        "schedule.meal",
+        "blocker",
+        "Food is paid for but never served",
+        "The budget has a food line, but no meal block is scheduled.",
+        "Add a meal block.",
+      ),
+    );
   }
   if (input.constraints.kids && !has("kids")) {
-    out.push(issue("schedule", "schedule.kids", "blocker", "Nothing planned for the kids", "The brief says kids are coming, but no block keeps them busy.", "Add a kids' activity block during the longest adult part of the program."));
+    out.push(
+      issue(
+        "schedule",
+        "schedule.kids",
+        "blocker",
+        "Nothing planned for the kids",
+        "The brief says kids are coming, but no block keeps them busy.",
+        "Add a kids' activity block during the longest adult part of the program.",
+      ),
+    );
   }
   if (input.constraints.outdoor && !has("weather")) {
-    out.push(issue("schedule", "schedule.weather", "blocker", "No weather call on the day", "The event is outdoors, but nobody decides on rain plans before guests arrive.", "Add a weather check before setup starts."));
+    out.push(
+      issue(
+        "schedule",
+        "schedule.weather",
+        "blocker",
+        "No weather call on the day",
+        "The event is outdoors, but nobody decides on rain plans before guests arrive.",
+        "Add a weather check before setup starts.",
+      ),
+    );
   }
   const last = sequence[sequence.length - 1];
   const program = sequence.filter((b) => b.kind !== "setup" && b.kind !== "wrap" && b.kind !== "weather");
@@ -232,7 +277,16 @@ export function checkSchedule(d: ScheduleDraft, input: EventInput, _ctx: PlanCon
     );
   }
   if (input.constraints.kids && toMinutes(last.end) > 22 * 60) {
-    out.push(issue("schedule", "schedule.lateKids", "warning", "The day runs late for kids", `The schedule ends at ${last.end}.`, "Plan an earlier family part, or let families leave after dinner."));
+    out.push(
+      issue(
+        "schedule",
+        "schedule.lateKids",
+        "warning",
+        "The day runs late for kids",
+        `The schedule ends at ${last.end}.`,
+        "Plan an earlier family part, or let families leave after dinner.",
+      ),
+    );
   }
   return out;
 }
@@ -265,12 +319,28 @@ export function checkChecklist(d: ChecklistDraft, input: EventInput, ctx: PlanCo
   const late = tasks.filter((t) => t.due >= input.date);
   if (late.length > 0) {
     out.push(
-      issue("checklist", "checklist.afterEvent", "blocker", "Deadlines fall on or after the event", late.map((t) => `"${t.title}" due ${formatDay(t.due)}`).join("; ") + ".", "Every task must be done before the event day."),
+      issue(
+        "checklist",
+        "checklist.afterEvent",
+        "blocker",
+        "Deadlines fall on or after the event",
+        late.map((t) => `"${t.title}" due ${formatDay(t.due)}`).join("; ") + ".",
+        "Every task must be done before the event day.",
+      ),
     );
   }
   const ownerless = tasks.filter((t) => !t.owner.trim());
   if (ownerless.length > 0) {
-    out.push(issue("checklist", "checklist.owner", "blocker", "Tasks without an owner", ownerless.map((t) => `"${t.title}"`).join(", "), "Give every task one named owner."));
+    out.push(
+      issue(
+        "checklist",
+        "checklist.owner",
+        "blocker",
+        "Tasks without an owner",
+        ownerless.map((t) => `"${t.title}"`).join(", "),
+        "Give every task one named owner.",
+      ),
+    );
   }
 
   const taskCats = new Set(tasks.map((t) => t.category));
@@ -290,11 +360,27 @@ export function checkChecklist(d: ChecklistDraft, input: EventInput, ctx: PlanCo
   }
   if (input.constraints.dietary && !taskCats.has("dietary")) {
     out.push(
-      issue("checklist", "checklist.dietary", "blocker", "Dietary needs are never collected", "The brief mentions dietary needs, but no task collects them or tells the caterer.", "Add a task to collect dietary needs with RSVPs and send them to the caterer."),
+      issue(
+        "checklist",
+        "checklist.dietary",
+        "blocker",
+        "Dietary needs are never collected",
+        "The brief mentions dietary needs, but no task collects them or tells the caterer.",
+        "Add a task to collect dietary needs with RSVPs and send them to the caterer.",
+      ),
     );
   }
   if (input.constraints.outdoor && !tasks.some((t) => /weather/i.test(t.title))) {
-    out.push(issue("checklist", "checklist.weather", "blocker", "No one checks the forecast", "Outdoor event, but no task to check the forecast and make the rain call.", "Add a weather call task two days before."));
+    out.push(
+      issue(
+        "checklist",
+        "checklist.weather",
+        "blocker",
+        "No one checks the forecast",
+        "Outdoor event, but no task to check the forecast and make the rain call.",
+        "Add a weather call task two days before.",
+      ),
+    );
   }
   if (input.cancelledVendor && !tasks.some((t) => t.category === input.cancelledVendor && /replace/i.test(t.title))) {
     out.push(

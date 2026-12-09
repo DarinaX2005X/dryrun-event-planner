@@ -11,13 +11,13 @@ import { affectedItems } from "@/lib/agents/mastermind";
 /** Small deterministic PRNG so the property run is reproducible. */
 function rng(seed: number) {
   let s = seed >>> 0;
-  return () => ((s = (s * 1664525 + 1013904223) >>> 0) / 2 ** 32);
+  return () => (s = (s * 1664525 + 1013904223) >>> 0) / 2 ** 32;
 }
 
 describe("properties over 150 random briefs", () => {
   it("every plan adds up, stays in time and only leaves user-level blockers", async () => {
     const r = rng(42);
-    const pick = <T,>(xs: readonly T[]) => xs[Math.floor(r() * xs.length)];
+    const pick = <T>(xs: readonly T[]) => xs[Math.floor(r() * xs.length)];
     for (let i = 0; i < 150; i++) {
       const input = brief({
         eventType: pick(EVENT_TYPES),
@@ -31,8 +31,14 @@ describe("properties over 150 random briefs", () => {
       const { result } = await runToResult(input, { today: TODAY });
       const ctx = `brief #${i}: ${JSON.stringify(input)}`;
 
-      expect(result.budget.lines.reduce((s, l) => s + l.amount, 0), ctx).toBe(input.budget);
-      expect(result.budget.lines.every((l) => Number.isInteger(l.amount) && l.amount >= 0), ctx).toBe(true);
+      expect(
+        result.budget.lines.reduce((s, l) => s + l.amount, 0),
+        ctx,
+      ).toBe(input.budget);
+      expect(
+        result.budget.lines.every((l) => Number.isInteger(l.amount) && l.amount >= 0),
+        ctx,
+      ).toBe(true);
       for (const t of result.checklist.tasks) {
         expect(t.due >= TODAY && t.due < input.date, ctx).toBe(true);
       }

@@ -48,14 +48,26 @@ export function planBrief(input: EventInput, today: string): Brief {
             : `That is a typical budget for a ${profile.noun}.`),
   });
   if (input.guests > 120) {
-    decisions.push({ id: "size", topic: "Crowd size", text: `${input.guests} guests is a big crowd: the plan adds staff, guest transport and a registration desk.` });
+    decisions.push({
+      id: "size",
+      topic: "Crowd size",
+      text: `${input.guests} guests is a big crowd: the plan adds staff, guest transport and a registration desk.`,
+    });
   } else if (input.guests <= 20) {
     decisions.push({ id: "size", topic: "Crowd size", text: `${input.guests} guests is an intimate group: one host and one helper can run it.` });
   }
-  if (input.constraints.dietary) decisions.push({ id: "dietary", topic: "Dietary needs", text: "Dietary needs are collected with RSVPs and dishes are labelled on the day." });
-  if (input.constraints.accessibility) decisions.push({ id: "access", topic: "Accessibility", text: "The venue must be step-free; the plan adds seating, a staffed entrance and an interpreter budget." });
-  if (input.constraints.kids) decisions.push({ id: "kids", topic: "Kids", text: "Kids get their own corner with a host, running alongside the adult program." });
-  if (input.constraints.outdoor) decisions.push({ id: "outdoor", topic: "Outdoors", text: "Outdoor plans need a tent or indoor backup and a weather call before setup." });
+  if (input.constraints.dietary)
+    decisions.push({ id: "dietary", topic: "Dietary needs", text: "Dietary needs are collected with RSVPs and dishes are labelled on the day." });
+  if (input.constraints.accessibility)
+    decisions.push({
+      id: "access",
+      topic: "Accessibility",
+      text: "The venue must be step-free; the plan adds seating, a staffed entrance and an interpreter budget.",
+    });
+  if (input.constraints.kids)
+    decisions.push({ id: "kids", topic: "Kids", text: "Kids get their own corner with a host, running alongside the adult program." });
+  if (input.constraints.outdoor)
+    decisions.push({ id: "outdoor", topic: "Outdoors", text: "Outdoor plans need a tent or indoor backup and a weather call before setup." });
   if (input.cancelledVendor) {
     decisions.push({
       id: "cancel",
@@ -63,7 +75,8 @@ export function planBrief(input: EventInput, today: string): Brief {
       text: `${CATEGORY_LABEL[input.cancelledVendor]} cancelled. Finding a replacement is the most urgent task and contingency goes up to 10% for rush fees.`,
     });
   }
-  if (input.acceptLeanBudget) decisions.push({ id: "lean", topic: "Your decision", text: "You chose to keep the budget as it is. The plan goes lean and keeps the risks visible." });
+  if (input.acceptLeanBudget)
+    decisions.push({ id: "lean", topic: "Your decision", text: "You chose to keep the budget as it is. The plan goes lean and keeps the risks visible." });
   if (input.notes) decisions.push({ id: "notes", topic: "Your notes", text: input.notes });
 
   const minFood = Math.ceil(ctx.cateringBand.min * input.guests);

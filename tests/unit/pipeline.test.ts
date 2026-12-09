@@ -88,7 +88,12 @@ describe("curveballs", () => {
     const base = await runToResult(brief(), { today: TODAY });
     const { input, note } = applyCurveball(base.result.input, { kind: "dateEarlier", days: 14 }, TODAY);
     expect(note).toContain("moved");
-    const { result, trace } = await runToResult(input, { today: TODAY, previous: base.result, dirty: affectedItems({ kind: "dateEarlier", days: 14 }), changeNote: note });
+    const { result, trace } = await runToResult(input, {
+      today: TODAY,
+      previous: base.result,
+      dirty: affectedItems({ kind: "dateEarlier", days: 14 }),
+      changeNote: note,
+    });
     expect(result.budget).toEqual(base.result.budget);
     expect(result.schedule).toEqual(base.result.schedule);
     expect(result.checklist).not.toEqual(base.result.checklist);
@@ -127,7 +132,14 @@ describe("live mode with a model", () => {
   });
 
   it("uses the model's brief and falls back to the tools when work fails", async () => {
-    const { result, trace } = await runToResult(brief(), { today: TODAY, model: scripted({ work: async () => { throw new Error("timeout"); } }) });
+    const { result, trace } = await runToResult(brief(), {
+      today: TODAY,
+      model: scripted({
+        work: async () => {
+          throw new Error("timeout");
+        },
+      }),
+    });
     expect(result.mode).toBe("live");
     expect(result.brief.summary).toBe("Model summary.");
     expect(result.brief.decisions.some((d) => d.id === "ai1")).toBe(true);
@@ -137,7 +149,11 @@ describe("live mode with a model", () => {
 
   it("re-assigns an item that the model fails twice, and model critiques can only warn late", async () => {
     let calls = 0;
-    const badBudget: Draft = { kind: "budget", total: 20000, lines: [{ category: "venue", label: "Venue", amount: 20000, note: "", why: { agent: "workhorse", reason: "" } }] };
+    const badBudget: Draft = {
+      kind: "budget",
+      total: 20000,
+      lines: [{ category: "venue", label: "Venue", amount: 20000, note: "", why: { agent: "workhorse", reason: "" } }],
+    };
     const model = scripted({
       work: async (id) => (id === "budget" ? (calls++, badBudget) : null),
       critique: async (d) => [{ checkId: "llm.x", itemId: d.kind, severity: "blocker", title: "Model objection", evidence: "e", fix: "f", source: "llm" }],

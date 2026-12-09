@@ -13,9 +13,7 @@ export const PreviousPlanSchema = z.object({
   budget: z.object({
     kind: z.literal("budget"),
     total: z.number().int(),
-    lines: z
-      .array(z.object({ category: z.enum(BUDGET_CATEGORIES), label: s(60), amount: z.number().int().min(0), note: s(200), why }))
-      .max(20),
+    lines: z.array(z.object({ category: z.enum(BUDGET_CATEGORIES), label: s(60), amount: z.number().int().min(0), note: s(200), why })).max(20),
   }),
   schedule: z.object({
     kind: z.literal("schedule"),

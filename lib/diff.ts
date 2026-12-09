@@ -35,7 +35,8 @@ export function diffPlans(before: Plans, after: Plans, currency: string): Change
     for (const [title, b] of now) {
       const o = old.get(title);
       if (!o) out.push({ item: "schedule", kind: "added", text: `${title} added at ${b.start}` });
-      else if (o.start !== b.start || o.end !== b.end) out.push({ item: "schedule", kind: "changed", text: `${title}: ${o.start}–${o.end} to ${b.start}–${b.end}` });
+      else if (o.start !== b.start || o.end !== b.end)
+        out.push({ item: "schedule", kind: "changed", text: `${title}: ${o.start}–${o.end} to ${b.start}–${b.end}` });
     }
     for (const [title] of old) if (!now.has(title)) out.push({ item: "schedule", kind: "removed", text: `${title} removed` });
   }
@@ -46,7 +47,8 @@ export function diffPlans(before: Plans, after: Plans, currency: string): Change
     for (const [title, t] of now) {
       const o = old.get(title);
       if (!o) out.push({ item: "checklist", kind: "added", text: `${title}, due ${formatDay(t.due, false)}` });
-      else if (o.due !== t.due) out.push({ item: "checklist", kind: "changed", text: `${title}: due ${formatDay(o.due, false)} to ${formatDay(t.due, false)}` });
+      else if (o.due !== t.due)
+        out.push({ item: "checklist", kind: "changed", text: `${title}: due ${formatDay(o.due, false)} to ${formatDay(t.due, false)}` });
     }
     for (const [title] of old) if (!now.has(title)) out.push({ item: "checklist", kind: "removed", text: `${title} removed` });
   }

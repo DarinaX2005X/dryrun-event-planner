@@ -1,16 +1,4 @@
-import type {
-  Brief,
-  BudgetDraft,
-  ChecklistDraft,
-  Draft,
-  EventInput,
-  Issue,
-  ItemId,
-  PlanResult,
-  ScheduleDraft,
-  TraceEvent,
-  Verdict,
-} from "../domain";
+import type { Brief, BudgetDraft, ChecklistDraft, Draft, EventInput, Issue, ItemId, PlanResult, ScheduleDraft, TraceEvent, Verdict } from "../domain";
 import { healthScore, type Snapshot } from "../checks";
 import { planBrief, waves } from "./mastermind";
 import { draftBudget, draftChecklist, draftSchedule, type DraftMode } from "./workhorse";
@@ -78,7 +66,10 @@ export async function* runPipeline(input: EventInput, opts: RunOptions): AsyncGe
       agent: "mastermind",
       round: 0,
       text: `${opts.changeNote} Re-opening ${[...dirty].join(", ")}; ${
-        brief.items.filter((i) => !dirty.has(i.id)).map((i) => i.id).join(", ") || "nothing"
+        brief.items
+          .filter((i) => !dirty.has(i.id))
+          .map((i) => i.id)
+          .join(", ") || "nothing"
       } stays as it was.`,
     };
   }

@@ -2,7 +2,23 @@ import type { BudgetDraft } from "@/lib/domain";
 import { money } from "@/lib/context";
 import { WhyNote } from "./WhyNote";
 
-const SEGMENT_COLORS = ["#c8381f", "#1f6f63", "#d98e1e", "#3c5a8a", "#8a4b2a", "#5e7d3a", "#9b3f63", "#2f7f9a", "#7a6a2a", "#4d4d7a", "#a3542e", "#3f7a5c", "#6b4a8a", "#8a7a5c", "#56635c"];
+const SEGMENT_COLORS = [
+  "#c8381f",
+  "#1f6f63",
+  "#d98e1e",
+  "#3c5a8a",
+  "#8a4b2a",
+  "#5e7d3a",
+  "#9b3f63",
+  "#2f7f9a",
+  "#7a6a2a",
+  "#4d4d7a",
+  "#a3542e",
+  "#3f7a5c",
+  "#6b4a8a",
+  "#8a7a5c",
+  "#56635c",
+];
 
 interface Props {
   budget: BudgetDraft;

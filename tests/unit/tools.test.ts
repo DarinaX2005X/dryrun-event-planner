@@ -89,7 +89,12 @@ describe("schedule builder", () => {
     expect(blocks.map((b) => `${b.start}-${b.end}`)).toEqual(["17:00-18:00", "18:00-18:30", "18:30-20:00", "20:00-20:45"]);
   });
   it("shortens the program to finish before midnight", () => {
-    const { blocks, compressed } = buildSchedule([{ title: "Party", minutes: 400, owner: "DJ", kind: "program", why }], "20:00", { minutes: 60, owner: "H", why }, { minutes: 45, owner: "H", why });
+    const { blocks, compressed } = buildSchedule(
+      [{ title: "Party", minutes: 400, owner: "DJ", kind: "program", why }],
+      "20:00",
+      { minutes: 60, owner: "H", why },
+      { minutes: 45, owner: "H", why },
+    );
     expect(compressed).toBe(true);
     expect(toMinutes(blocks[blocks.length - 1].end)).toBeLessThanOrEqual(23 * 60 + 55);
   });

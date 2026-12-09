@@ -106,7 +106,12 @@ export function PlanSheet({ run, previous, onCurveball, onShare, shareNote, busy
 
       <ScheduleView schedule={r.schedule} before={before.schedule} />
       <BudgetView budget={r.budget} currency={cur} guests={r.input.guests} before={before.budget} />
-      <ChecklistView checklist={r.checklist} today={r.brief.context.today} before={before.checklist} storageKey={`dryrun:${r.input.eventType}:${r.input.date}:${r.input.title}`} />
+      <ChecklistView
+        checklist={r.checklist}
+        today={r.brief.context.today}
+        before={before.checklist}
+        storageKey={`dryrun:${r.input.eventType}:${r.input.date}:${r.input.title}`}
+      />
       <RiskList issues={r.openIssues} />
       <Curveballs busy={busy} onThrow={onCurveball} />
       <ExportBar plan={r} name={name} onShare={onShare} shareNote={shareNote} />

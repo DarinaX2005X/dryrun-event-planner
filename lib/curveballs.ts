@@ -19,7 +19,10 @@ export const CurveballSchema: z.ZodType<Curveball> = z.discriminatedUnion("kind"
         .object({
           budget: z.number().int().min(100).max(50_000_000).optional(),
           guests: z.number().int().min(2).max(5000).optional(),
-          date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).optional(),
+          date: z
+            .string()
+            .regex(/^\d{4}-\d{2}-\d{2}$/)
+            .optional(),
           acceptLeanBudget: z.boolean().optional(),
         })
         .strict(),

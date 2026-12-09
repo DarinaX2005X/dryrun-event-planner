@@ -123,7 +123,14 @@ export function BriefForm({ values, onChange, onSubmit, onSample, busy, errors, 
         </label>
         <label className="f f-title" htmlFor={`${id}-title-input`}>
           <span>Name (optional)</span>
-          <input id={`${id}-title-input`} value={values.title} maxLength={80} placeholder="Priya and Sam's wedding" onChange={(e) => set("title", e.target.value)} autoComplete="off" />
+          <input
+            id={`${id}-title-input`}
+            value={values.title}
+            maxLength={80}
+            placeholder="Priya and Sam's wedding"
+            onChange={(e) => set("title", e.target.value)}
+            autoComplete="off"
+          />
         </label>
         <label className="f" htmlFor={`${id}-date`}>
           <span>Date</span>
@@ -169,7 +176,14 @@ export function BriefForm({ values, onChange, onSubmit, onSample, busy, errors, 
         </fieldset>
         <label className="f f-notes" htmlFor={`${id}-notes`}>
           <span>Notes for the agents (optional)</span>
-          <textarea id={`${id}-notes`} value={values.notes} maxLength={400} rows={2} placeholder="Ceremony in the garden, grandparents need seats near the front" onChange={(e) => set("notes", e.target.value)} />
+          <textarea
+            id={`${id}-notes`}
+            value={values.notes}
+            maxLength={400}
+            rows={2}
+            placeholder="Ceremony in the garden, grandparents need seats near the front"
+            onChange={(e) => set("notes", e.target.value)}
+          />
         </label>
       </div>
 

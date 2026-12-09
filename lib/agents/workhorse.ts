@@ -1,14 +1,4 @@
-import type {
-  BudgetCategory,
-  BudgetDraft,
-  BudgetLine,
-  Brief,
-  ChecklistDraft,
-  EventInput,
-  Issue,
-  ScheduleBlock,
-  ScheduleDraft,
-} from "../domain";
+import type { BudgetCategory, BudgetDraft, BudgetLine, Brief, ChecklistDraft, EventInput, Issue, ScheduleBlock, ScheduleDraft } from "../domain";
 import { money } from "../context";
 import { CATEGORY_CAP, CATEGORY_LABEL, DEFAULT_CAP, MIN_CONTINGENCY, OPTIONAL_CATEGORIES, PROFILES, TASK_TEMPLATES, scaledLead } from "../profiles";
 import { allocate } from "../tools/allocator";
@@ -82,7 +72,8 @@ export function draftBudget(input: EventInput, brief: Brief, mode: DraftMode, is
       let note = "";
       if (c === "catering") {
         note = `${money(amount / input.guests, input.currency)} per guest`;
-        if (feedback.has("budget.cateringFloor") || floors.catering) reason = `Raised to at least ${money(ctx.cateringBand.min, input.currency)} per guest so nobody goes hungry.`;
+        if (feedback.has("budget.cateringFloor") || floors.catering)
+          reason = `Raised to at least ${money(ctx.cateringBand.min, input.currency)} per guest so nobody goes hungry.`;
       }
       if (c === "venue") note = `${money(amount / input.guests, input.currency)} per guest`;
       if (c === "contingency") reason = `Kept at ${share}% for surprises${input.cancelledVendor ? " and rush fees after the cancellation" : ""}.`;
@@ -147,7 +138,10 @@ export function draftSchedule(input: EventInput, brief: Brief, mode: DraftMode):
         owner: b.owner,
         note: specs[i].note ?? "",
         kind: b.kind,
-        why: { agent: "workhorse", reason: b.usualAt !== undefined ? `Kept the venue's usual slot at ${fromMinutes(usualStart + b.usualAt)}.` : `Standard ${b.minutes}-minute slot.` },
+        why: {
+          agent: "workhorse",
+          reason: b.usualAt !== undefined ? `Kept the venue's usual slot at ${fromMinutes(usualStart + b.usualAt)}.` : `Standard ${b.minutes}-minute slot.`,
+        },
       });
       cursor = start + b.minutes;
     });
@@ -167,7 +161,11 @@ export function draftSchedule(input: EventInput, brief: Brief, mode: DraftMode):
   const built = buildSchedule(
     specs,
     input.startTime,
-    { minutes: setupMinutes(input), owner: roles.logistics, why: { agent: "workhorse", reason: `${setupMinutes(input)} minutes of setup for ${input.guests} guests.` } },
+    {
+      minutes: setupMinutes(input),
+      owner: roles.logistics,
+      why: { agent: "workhorse", reason: `${setupMinutes(input)} minutes of setup for ${input.guests} guests.` },
+    },
     { minutes: 45, owner: roles.logistics, why: { agent: "workhorse", reason: "Leave time to settle with vendors." } },
   );
   const blocks = [...built.blocks];
@@ -220,7 +218,16 @@ export function addSideTracks(main: ScheduleBlock[], sides: { kids?: SideTrack; 
     const anchor = pool.reduce<ScheduleBlock | undefined>((a, b) => (!a || length(b) > length(a) ? b : a), undefined);
     if (anchor) {
       const k = sides.kids;
-      blocks.push({ id: "kids", start: anchor.start, end: anchor.end, title: k.title, owner: k.owner, note: k.note, kind: "kids", why: { agent: "workhorse", reason: k.reason } });
+      blocks.push({
+        id: "kids",
+        start: anchor.start,
+        end: anchor.end,
+        title: k.title,
+        owner: k.owner,
+        note: k.note,
+        kind: "kids",
+        why: { agent: "workhorse", reason: k.reason },
+      });
     }
   }
   if (sides.weather && blocks.length) {
@@ -240,7 +247,6 @@ export function addSideTracks(main: ScheduleBlock[], sides: { kids?: SideTrack; 
   }
   return sortBlocks(blocks);
 }
-
 
 /** Time order; at equal start the main sequence comes before the kids' track. Stable for equal keys. */
 export function sortBlocks<T extends { start: string; kind: string }>(blocks: T[]): T[] {
@@ -278,7 +284,13 @@ export function taskSpecs(input: EventInput, budget: BudgetDraft | undefined, mo
     });
   }
   if (mode !== "first" && input.constraints.outdoor) {
-    specs.push({ title: "Check the forecast and make the weather call", category: "weather", lead: 2, owner: roles.lead, why: { agent: "workhorse", reason: "Outdoor event: decide on the tent two days out." } });
+    specs.push({
+      title: "Check the forecast and make the weather call",
+      category: "weather",
+      lead: 2,
+      owner: roles.lead,
+      why: { agent: "workhorse", reason: "Outdoor event: decide on the tent two days out." },
+    });
   }
   if (mode !== "first" && input.cancelledVendor) {
     const label = CATEGORY_LABEL[input.cancelledVendor].toLowerCase();
@@ -299,13 +311,29 @@ export function draftChecklist(input: EventInput, brief: Brief, budget: BudgetDr
   if (mode === "first") {
     // Textbook lead times straight from the template, no matter how close the date is.
     const tasks = specs
-      .map((s, i) => ({ id: `t${i + 1}`, title: s.title, due: addDays(input.date, -s.lead), owner: s.owner, category: s.category, leadDays: s.lead, rush: false, why: s.why }))
+      .map((s, i) => ({
+        id: `t${i + 1}`,
+        title: s.title,
+        due: addDays(input.date, -s.lead),
+        owner: s.owner,
+        category: s.category,
+        leadDays: s.lead,
+        rush: false,
+        why: s.why,
+      }))
       .sort((a, b) => a.due.localeCompare(b.due));
     return { kind: "checklist", tasks };
   }
   const tasks = scheduleTasks(specs, input.date, today).map((t) =>
-    t.rush ? { ...t, why: { agent: "workhorse" as const, reason: `${t.why.reason} Compressed to ${t.leadDays} days by the lead-time calculator because only ${brief.context.daysLeft} days are left.` } } : t,
+    t.rush
+      ? {
+          ...t,
+          why: {
+            agent: "workhorse" as const,
+            reason: `${t.why.reason} Compressed to ${t.leadDays} days by the lead-time calculator because only ${brief.context.daysLeft} days are left.`,
+          },
+        }
+      : t,
   );
   return { kind: "checklist", tasks };
 }
-

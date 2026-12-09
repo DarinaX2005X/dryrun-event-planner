@@ -84,7 +84,10 @@ describe("client run state", () => {
     });
     const out = [];
     for await (const e of readNdjson(stream)) out.push(e);
-    expect(out).toEqual([{ t: "mode", mode: "offline" }, { t: "error", message: "x" }]);
+    expect(out).toEqual([
+      { t: "mode", mode: "offline" },
+      { t: "error", message: "x" },
+    ]);
   });
   it("round-trips a brief through a share token, including non-Latin text", () => {
     const b = brief({ city: "Алматы", notes: "Café ☕" });

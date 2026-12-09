@@ -49,7 +49,10 @@ export async function handlePlan(req: Request, deps: HandlerDeps): Promise<Respo
   const parsed = PlanRequestSchema.safeParse(body);
   if (!parsed.success) {
     const first = parsed.error.issues[0];
-    return json(400, { error: `${first.path.join(".") || "request"}: ${first.message}`, fields: parsed.error.issues.map((i) => ({ path: i.path.join("."), message: i.message })) });
+    return json(400, {
+      error: `${first.path.join(".") || "request"}: ${first.message}`,
+      fields: parsed.error.issues.map((i) => ({ path: i.path.join("."), message: i.message })),
+    });
   }
 
   const today = resolveToday(parsed.data.today, todayIso(deps.now?.() ?? new Date()));

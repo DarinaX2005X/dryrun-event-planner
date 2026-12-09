@@ -69,7 +69,9 @@ export function verdictText(v: Verdict): string {
   const warnings = v.issues.filter((i) => i.severity === "warning");
   const name = ITEM_NAME[v.itemId];
   if (v.outcome === "approved") {
-    return warnings.length ? `Approved the ${name} with ${warnings.length} risk${warnings.length > 1 ? "s" : ""} noted.` : `Approved the ${name}. Every check passes.`;
+    return warnings.length
+      ? `Approved the ${name} with ${warnings.length} risk${warnings.length > 1 ? "s" : ""} noted.`
+      : `Approved the ${name}. Every check passes.`;
   }
   if (v.outcome === "escalated") return `Cannot approve the ${name}. This needs your decision.`;
   return `Sent the ${name} back with ${blockers.length} fix request${blockers.length > 1 ? "s" : ""}.`;

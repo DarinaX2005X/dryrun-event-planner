@@ -34,8 +34,22 @@ describe("model-backed agents", () => {
       mastermind: [{ summary: "Book early.", decisions: [{ topic: "Venue", text: "Look near transit." }] }],
       budget: [
         // First proposal starves the food line; the second one fixes it.
-        { lines: [{ category: "venue", weight: 45 }, { category: "decor", weight: 25 }, { category: "photo", weight: 25 }, { category: "catering", weight: 5 }] },
-        { lines: [{ category: "venue", weight: 30 }, { category: "catering", weight: 50 }, { category: "decor", weight: 10 }, { category: "contingency", weight: 10 }] },
+        {
+          lines: [
+            { category: "venue", weight: 45 },
+            { category: "decor", weight: 25 },
+            { category: "photo", weight: 25 },
+            { category: "catering", weight: 5 },
+          ],
+        },
+        {
+          lines: [
+            { category: "venue", weight: 30 },
+            { category: "catering", weight: 50 },
+            { category: "decor", weight: 10 },
+            { category: "contingency", weight: 10 },
+          ],
+        },
       ],
       schedule: [
         {
@@ -91,11 +105,19 @@ describe("re-plans as edit lists", () => {
       { title: "Dinner", minutes: 90 },
       { title: "Party", minutes: 120 },
     ];
-    const out = applyPatch(items, (b) => b.title, (b, v) => ({ ...b, minutes: v }), {
-      remove: ["party"],
-      update: [{ key: "Dinner", value: 60 }],
-      add: [{ title: "Tent check", minutes: 15 }, { title: "welcome", minutes: 5 }],
-    });
+    const out = applyPatch(
+      items,
+      (b) => b.title,
+      (b, v) => ({ ...b, minutes: v }),
+      {
+        remove: ["party"],
+        update: [{ key: "Dinner", value: 60 }],
+        add: [
+          { title: "Tent check", minutes: 15 },
+          { title: "welcome", minutes: 5 },
+        ],
+      },
+    );
     expect(out).toEqual([
       { title: "Welcome", minutes: 30 },
       { title: "Dinner", minutes: 60 },
@@ -109,7 +131,16 @@ describe("re-plans as edit lists", () => {
       mastermind: [{ summary: "Rain plan.", decisions: [] }],
       budget: [{ remove: [], update: [], add: [{ category: "weather", weight: 6 }] }],
       schedule: [{ remove: [], update: [], add: [{ title: "Weather call", minutes: 15, kind: "weather", owner: "Event lead" }] }],
-      checklist: [{ remove: [], update: [], add: [{ title: "Make the weather call", category: "weather", leadDays: 2, owner: "lead" }, { title: "Reserve a tent", category: "weather", leadDays: 10, owner: "logistics" }] }],
+      checklist: [
+        {
+          remove: [],
+          update: [],
+          add: [
+            { title: "Make the weather call", category: "weather", leadDays: 2, owner: "lead" },
+            { title: "Reserve a tent", category: "weather", leadDays: 10, owner: "logistics" },
+          ],
+        },
+      ],
       devil: [{ issues: [] }],
     });
     const input = { ...base.result.input, constraints: { ...base.result.input.constraints, outdoor: true } };

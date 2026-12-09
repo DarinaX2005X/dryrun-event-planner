@@ -4,16 +4,7 @@ import { z } from "zod";
 /* Event brief (user input)                                            */
 /* ------------------------------------------------------------------ */
 
-export const EVENT_TYPES = [
-  "wedding",
-  "birthday",
-  "conference",
-  "corporate",
-  "meetup",
-  "workshop",
-  "babyShower",
-  "graduation",
-] as const;
+export const EVENT_TYPES = ["wedding", "birthday", "conference", "corporate", "meetup", "workshop", "babyShower", "graduation"] as const;
 export type EventType = (typeof EVENT_TYPES)[number];
 
 export const CURRENCIES = ["USD", "EUR", "GBP", "INR", "JPY", "AUD", "CAD", "SGD", "AED", "KZT"] as const;

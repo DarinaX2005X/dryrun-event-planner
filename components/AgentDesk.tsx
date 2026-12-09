@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef } from "react";
+import { Fragment, useEffect, useRef } from "react";
 import type { ItemState, WorkItem } from "@/lib/domain";
 import type { RunState } from "@/lib/client/runState";
 import { AgentMark, AGENT_NAME } from "./AgentMark";
@@ -82,7 +82,13 @@ export function AgentDesk({ run }: { run: RunState }) {
           </div>
           <ul className="items">
             {brief.items.map((item) => (
-              <ItemRow key={item.id} item={item} state={run.states[item.id]?.state ?? item.state} round={run.states[item.id]?.round ?? 0} sentBack={sentBack(item.id)} />
+              <ItemRow
+                key={item.id}
+                item={item}
+                state={run.states[item.id]?.state ?? item.state}
+                round={run.states[item.id]?.round ?? 0}
+                sentBack={sentBack(item.id)}
+              />
             ))}
           </ul>
         </section>
@@ -95,45 +101,52 @@ export function AgentDesk({ run }: { run: RunState }) {
           Conversation
         </h3>
         <div role="log" aria-live="polite" aria-relevant="additions" aria-labelledby="trace-title">
-        <ol className="trace">
-          {run.lines.map((l) => (
-            <li key={l.id} className={`line line-${l.agent} ${l.verdict ? `verdict-${l.verdict.outcome}` : ""}`}>
-              <AgentMark agent={l.agent} size={26} />
-              <div className="line-body">
-                <p className="line-who">
-                  <strong>{AGENT_NAME[l.agent]}</strong>
-                  {l.round > 0 ? <span>Round {l.round}</span> : null}
-                </p>
-                <p>{l.text}</p>
-                {l.tool ? <p className="line-tool">Used: {l.tool}</p> : null}
-                {l.verdict && l.verdict.issues.length > 0 ? (
-                  <ul className="issues">
-                    {l.verdict.issues.map((i, n) => (
-                      <li key={n} className={`issue issue-${i.severity}`}>
-                        <p className="issue-title">
-                          <span className="issue-sev">{i.severity === "blocker" ? "Must fix" : "Risk"}</span>
-                          {i.title}
-                          {i.source === "llm" ? <span className="issue-src"> (model review)</span> : null}
-                        </p>
-                        <p className="issue-evidence">{i.evidence}</p>
-                        <p className="issue-fix">Fix: {i.fix}</p>
-                      </li>
-                    ))}
-                  </ul>
+          <ol className="trace">
+            {run.lines.map((l, idx) => (
+              <Fragment key={l.id}>
+                {l.round > 0 && run.lines[idx - 1]?.round !== l.round ? (
+                  <li className="round-mark">
+                    <span>Round {l.round}</span>
+                  </li>
                 ) : null}
-              </div>
-            </li>
-          ))}
-          {run.status === "running" ? (
-            <li className="line line-pending" aria-hidden="true">
-              <span className="dots">
-                <i />
-                <i />
-                <i />
-              </span>
-            </li>
-          ) : null}
-        </ol>
+                <li className={`line line-${l.agent} ${l.verdict ? `verdict-${l.verdict.outcome}` : ""}`}>
+                  <AgentMark agent={l.agent} size={26} />
+                  <div className="line-body">
+                    <p className="line-who">
+                      <strong>{AGENT_NAME[l.agent]}</strong>
+                      {l.round > 0 ? <span>Round {l.round}</span> : null}
+                    </p>
+                    <p>{l.text}</p>
+                    {l.tool ? <p className="line-tool">Used: {l.tool}</p> : null}
+                    {l.verdict && l.verdict.issues.length > 0 ? (
+                      <ul className="issues">
+                        {l.verdict.issues.map((i, n) => (
+                          <li key={n} className={`issue issue-${i.severity}`}>
+                            <p className="issue-title">
+                              <span className="issue-sev">{i.severity === "blocker" ? "Must fix" : "Risk"}</span>
+                              {i.title}
+                              {i.source === "llm" ? <span className="issue-src"> (model review)</span> : null}
+                            </p>
+                            <p className="issue-evidence">{i.evidence}</p>
+                            <p className="issue-fix">Fix: {i.fix}</p>
+                          </li>
+                        ))}
+                      </ul>
+                    ) : null}
+                  </div>
+                </li>
+              </Fragment>
+            ))}
+            {run.status === "running" ? (
+              <li className="line line-pending" aria-hidden="true">
+                <span className="dots">
+                  <i />
+                  <i />
+                  <i />
+                </span>
+              </li>
+            ) : null}
+          </ol>
         </div>
       </section>
     </aside>

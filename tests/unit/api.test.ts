@@ -11,10 +11,17 @@ function deps(extra: Partial<HandlerDeps> = {}): HandlerDeps {
   return { limiter: new RateLimiter(100, 60_000), cache: new LruCache<TraceEvent[]>(10, 60_000), now: NOW, ...extra };
 }
 function post(body: unknown, headers: Record<string, string> = {}) {
-  return new Request("http://test/api/plan", { method: "POST", headers: { "content-type": "application/json", ...headers }, body: typeof body === "string" ? body : JSON.stringify(body) });
+  return new Request("http://test/api/plan", {
+    method: "POST",
+    headers: { "content-type": "application/json", ...headers },
+    body: typeof body === "string" ? body : JSON.stringify(body),
+  });
 }
 async function events(res: Response): Promise<TraceEvent[]> {
-  return (await res.text()).trim().split("\n").map((l) => JSON.parse(l) as TraceEvent);
+  return (await res.text())
+    .trim()
+    .split("\n")
+    .map((l) => JSON.parse(l) as TraceEvent);
 }
 
 describe("POST /api/plan", () => {
@@ -86,7 +93,10 @@ describe("POST /api/plan", () => {
     const result = first.find((e) => e.t === "result");
     if (result?.t !== "result") throw new Error("no result");
     const { budget, schedule, checklist } = result.result;
-    const res = await handlePlan(post({ input: result.result.input, curveball: { kind: "addGuests", count: 15 }, previous: { budget, schedule, checklist } }), deps());
+    const res = await handlePlan(
+      post({ input: result.result.input, curveball: { kind: "addGuests", count: 15 }, previous: { budget, schedule, checklist } }),
+      deps(),
+    );
     const evs = await events(res);
     const last = evs[evs.length - 1];
     expect(last.t === "result" && last.result.input.guests).toBe(55);

@@ -13,7 +13,7 @@ You enter the event type, the date, the budget and the number of guests. Masterm
 ## What you can do with it
 
 - **Plan from four fields.** Event type, date, budget with currency, guest count. City, notes and constraints (dietary needs, accessibility, kids, outdoors) are optional. Four sample briefs fill the form in one click.
-- **Watch the agents work.** The trace streams in live: Mastermind's task board with each item moving through *queued → drafting → in review → sent back → approved*, every message the agents exchange, the tool Workhorse used, and each verdict with the failed check, the numbers behind it and the fix it asks for.
+- **Watch the agents work.** The trace streams in live: Mastermind's task board with each item moving through _queued → drafting → in review → sent back → approved_, every message the agents exchange, the tool Workhorse used, and each verdict with the failed check, the numbers behind it and the fix it asks for.
 - **See the drafts under review.** While the loop runs, the plan sheet shows Workhorse's current drafts (budget lines and their total, the run of show with overlaps marked, the checklist with overdue tasks marked) next to Devil's Advocate's latest objections.
 - **See what the review changed.** The plan shows Devil's Advocate's corrections in red pen: the first-draft amount, time or deadline struck through next to the final one, and lines added in review.
 - **Ask "Why?" on any line.** Every budget line, schedule block and task records which agent decided it and why.
@@ -62,16 +62,16 @@ Without a key, or past the hourly live budget, the same pipeline runs on the bui
 
 The same form gives very different plans:
 
-| Input | What changes |
-| --- | --- |
-| Event type | Budget shares, food and venue cost per guest, run of show, lead times (a wedding books its venue ~150 days ahead, a birthday ~45) |
-| Days left | Pace; long lead times compressed into the remaining days and marked rush; warnings when a booking is squeezed below its realistic minimum; an offer to move the date |
-| Budget per guest | Lean, typical or generous tier; food floor enforced; optional lines dropped when money is short; a decision card when food and a venue cannot be covered |
-| Guest count | Setup time, roles (host and helper or leads), staff and transport lines for big crowds |
-| Dietary needs | Collection task with RSVPs, labelled dishes at the meal |
-| Accessibility | Access and interpreter line, step-free entrance staffed, reserved seating |
-| Kids | Kids' corner line and host, a parallel kids' track, a warning when the day runs late |
-| Outdoors | Tent and rain backup line, weather call before setup, forecast task two days out |
+| Input            | What changes                                                                                                                                                         |
+| ---------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Event type       | Budget shares, food and venue cost per guest, run of show, lead times (a wedding books its venue ~150 days ahead, a birthday ~45)                                    |
+| Days left        | Pace; long lead times compressed into the remaining days and marked rush; warnings when a booking is squeezed below its realistic minimum; an offer to move the date |
+| Budget per guest | Lean, typical or generous tier; food floor enforced; optional lines dropped when money is short; a decision card when food and a venue cannot be covered             |
+| Guest count      | Setup time, roles (host and helper or leads), staff and transport lines for big crowds                                                                               |
+| Dietary needs    | Collection task with RSVPs, labelled dishes at the meal                                                                                                              |
+| Accessibility    | Access and interpreter line, step-free entrance staffed, reserved seating                                                                                            |
+| Kids             | Kids' corner line and host, a parallel kids' track, a warning when the day runs late                                                                                 |
+| Outdoors         | Tent and rain backup line, weather call before setup, forecast task two days out                                                                                     |
 
 ## Assumptions
 
@@ -95,6 +95,7 @@ Your job: write a two-sentence summary of the plan's strategy for this specific 
 Each decision must be concrete and actionable for this event, not generic advice.
 Reply with JSON only: {"summary": string, "decisions": [{"topic": string (max 4 words), "text": string (max 40 words)}]}
 ```
+
 </details>
 
 <details>
@@ -108,6 +109,7 @@ Rules: always include contingency (at least 5, at least 10 if a vendor cancelled
 If you receive fix requests from Devil's Advocate, apply every one of them. On a RE-PLAN message, answer with the edit list it asks for instead of a full answer.
 Reply with JSON only: {"lines": [{"category": string, "weight": number, "note": string (max 12 words), "reason": string (max 25 words)}]}
 ```
+
 </details>
 
 <details>
@@ -121,6 +123,7 @@ Rules: include a meal block if food is paid for; keep the whole program under 9 
 If you receive fix requests from Devil's Advocate, apply every one of them. On a RE-PLAN message, answer with the edit list it asks for instead of a full answer.
 Reply with JSON only: {"blocks": [{"title": string (max 6 words), "minutes": number, "kind": "guests"|"meal"|"program"|"kids"|"weather", "owner": string, "note": string (max 14 words), "reason": string (max 20 words)}]}
 ```
+
 </details>
 
 <details>
@@ -134,6 +137,7 @@ Owner must be one of: lead, logistics, program, finance.
 If you receive fix requests from Devil's Advocate, apply every one of them. On a RE-PLAN message, answer with the edit list it asks for instead of a full answer. Between 8 and 18 tasks.
 Reply with JSON only: {"tasks": [{"title": string (max 10 words, starts with a verb), "category": string, "leadDays": number, "owner": "lead"|"logistics"|"program"|"finance", "reason": string (max 20 words)}]}
 ```
+
 </details>
 
 <details>
@@ -146,6 +150,7 @@ Look for what rules cannot see: a block or task that makes no sense for this eve
 Report at most 3 issues and only if they matter. Use "blocker" only when the plan would visibly fail on the day; otherwise "warning". Evidence must quote the plan. The fix must be one concrete instruction.
 Reply with JSON only: {"issues": [{"severity": "blocker"|"warning", "title": string (max 10 words), "evidence": string (max 30 words), "fix": string (max 25 words)}]}  Use {"issues": []} when the work is good.
 ```
+
 </details>
 
 Each user message is a compact JSON brief (event, dates, days left, pace, budget per guest, food floor, constraints, notes), the model's previous answer when revising, and the numbered fix requests from Devil's Advocate. After a curveball, Workhorse does not redraw the item: it receives its approved answer and replies with an edit list (`remove`, `update`, `add`), and code applies it, so everything the change does not touch stays exactly as it was.
@@ -181,6 +186,7 @@ tests/e2e/               Playwright: full flow and axe accessibility scan, deskt
 **Testing.** `npm test` runs the unit tests (`npm run test:coverage` adds coverage with enforced thresholds; currently about 98% of lines in `lib/`), including property tests over 150 random briefs and 40 random curveballs: the allocator always sums exactly, deadlines are never in the past or after the event, each check fires with the right evidence, the loop sends first drafts back and converges, items fail over from the model to the tools, unchanged items survive a curveball untouched, the API validates, rate-limits, caps body size and replays from cache. `npm run test:e2e` drives the real app on desktop and mobile and runs an axe WCAG 2 A/AA scan before and after a plan is built. CI (`.github/workflows/ci.yml`) runs lint, typecheck, unit tests, build and the end-to-end suite.
 
 **Security.**
+
 - Every request body is parsed with strict zod schemas (unknown keys rejected, lengths capped, control characters stripped); dates are validated against today.
 - Bodies over 64 KB are refused from `Content-Length` and while streaming, before they are buffered.
 - Per-client rate limit plus a global cap; a separate hourly budget for live model runs, spent only on a real model call (never on rejected, invalid or cached requests). On Vercel the client is identified by the platform header; behind another proxy set `TRUSTED_PROXY=1` (see `.env.example`). Without either, per-client limiting is best effort, the server logs a warning on the first request, and the global cap still applies.

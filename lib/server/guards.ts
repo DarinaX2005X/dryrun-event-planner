@@ -74,7 +74,12 @@ export async function sha256(text: string): Promise<string> {
 let warned = false;
 export function clientKey(headers: Headers, env: Record<string, string | undefined> = process.env): string {
   const rightmost = () => {
-    const chain = headers.get("x-forwarded-for")?.split(",").map((s) => s.trim()).filter(Boolean) ?? [];
+    const chain =
+      headers
+        .get("x-forwarded-for")
+        ?.split(",")
+        .map((s) => s.trim())
+        .filter(Boolean) ?? [];
     return chain[chain.length - 1];
   };
   if (env.VERCEL) {
