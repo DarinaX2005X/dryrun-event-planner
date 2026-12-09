@@ -1,5 +1,5 @@
 import type { BudgetDraft, ChecklistDraft, Draft, EventInput, Issue, ItemId, PlanContext, ScheduleDraft } from "../domain";
-import { money } from "../context";
+import { ESSENTIAL_SHARE, money } from "../context";
 import { CATEGORY_CAP, CATEGORY_LABEL, DEFAULT_CAP, MIN_CONTINGENCY, PROFILES, TASK_TEMPLATES, scaledLead } from "../profiles";
 import { formatDay, toMinutes } from "../tools/dates";
 
@@ -52,7 +52,10 @@ export function checkBudget(d: BudgetDraft, input: EventInput, ctx: PlanContext)
       out.push(issue("budget", "budget.negative", "blocker", `${l.label} has an invalid amount`, `${l.label} is ${l.amount}.`, "Use amounts of zero or more."));
     }
     const cap = CATEGORY_CAP[l.category] ?? DEFAULT_CAP;
-    if (total > 0 && l.amount / total > cap + 1e-9) {
+    // Food may pass its ceiling when it sits at the per-guest floor: feeding people beats the ratio.
+    const atFoodFloor = l.category === "catering" && l.amount <= Math.ceil(ctx.cateringBand.min * input.guests) + 1;
+    // One unit of slack covers whole-number rounding at the ceiling.
+    if (total > 0 && l.amount > Math.ceil(cap * total) && !atFoodFloor) {
       out.push(
         issue(
           "budget",
@@ -81,7 +84,7 @@ export function checkBudget(d: BudgetDraft, input: EventInput, ctx: PlanContext)
     );
   }
 
-  const essentialsShort = ctx.perGuest < ctx.essentialPerGuest;
+  const essentialsShort = !ctx.essentialsFit;
   if (essentialsShort) {
     out.push(
       issue(
@@ -89,8 +92,8 @@ export function checkBudget(d: BudgetDraft, input: EventInput, ctx: PlanContext)
         "budget.essentials",
         input.acceptLeanBudget ? "warning" : "blocker",
         "The budget cannot cover food and a venue for everyone",
-        `${money(ctx.perGuest, cur)} per guest in total, while food and a venue for a ${noun} usually start at ${money(ctx.essentialPerGuest, cur)} per guest.`,
-        `Raise the budget to about ${money(Math.ceil((ctx.essentialPerGuest * input.guests) / 0.85 / 100) * 100, cur)} or cut the guest list.`,
+        `${money(ctx.perGuest, cur)} per guest in total, while food and a venue for a ${noun} usually start at ${money(ctx.essentialPerGuest, cur)} per guest, before contingency and everything else.`,
+        `Raise the budget to about ${money(Math.ceil((ctx.essentialPerGuest * input.guests) / ESSENTIAL_SHARE / 100) * 100, cur)} or cut the guest list.`,
       ),
     );
   }
@@ -214,6 +217,20 @@ export function checkSchedule(d: ScheduleDraft, input: EventInput, _ctx: PlanCon
     out.push(issue("schedule", "schedule.weather", "blocker", "No weather call on the day", "The event is outdoors, but nobody decides on rain plans before guests arrive.", "Add a weather check before setup starts."));
   }
   const last = sequence[sequence.length - 1];
+  const program = sequence.filter((b) => b.kind !== "setup" && b.kind !== "wrap" && b.kind !== "weather");
+  const lastProgram = program[program.length - 1];
+  if (lastProgram && toMinutes(lastProgram.end) >= 23 * 60) {
+    out.push(
+      issue(
+        "schedule",
+        "schedule.late",
+        "warning",
+        "The program runs close to midnight",
+        `${lastProgram.title} ends at ${lastProgram.end}, with guests arriving at ${input.startTime}.`,
+        "Start earlier or cut a block so guests can get home.",
+      ),
+    );
+  }
   if (input.constraints.kids && toMinutes(last.end) > 22 * 60) {
     out.push(issue("schedule", "schedule.lateKids", "warning", "The day runs late for kids", `The schedule ends at ${last.end}.`, "Plan an earlier family part, or let families leave after dinner."));
   }

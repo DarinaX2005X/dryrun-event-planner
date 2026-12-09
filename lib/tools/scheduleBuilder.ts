@@ -14,6 +14,8 @@ export interface BuiltSchedule {
   blocks: ScheduleBlock[];
   /** True when program blocks had to be shortened to finish before midnight. */
   compressed: boolean;
+  /** Blocks that did not fit before midnight even after shortening. */
+  dropped: string[];
 }
 
 const DAY_END = 23 * 60 + 55;
@@ -48,9 +50,15 @@ export function buildSchedule(
   });
 
   let cursor = start;
+  const dropped: string[] = [];
   specs.forEach((spec, i) => {
     const minutes = Math.max(10, roundTo5(spec.minutes * factor));
-    const end = Math.min(cursor + minutes, DAY_END - wrap.minutes);
+    const limit = DAY_END - wrap.minutes;
+    if (cursor + 10 > limit) {
+      dropped.push(spec.title);
+      return;
+    }
+    const end = Math.min(cursor + minutes, limit);
     blocks.push({
       id: `b${i + 1}`,
       start: fromMinutes(cursor),
@@ -75,5 +83,5 @@ export function buildSchedule(
     why: wrap.why,
   });
 
-  return { blocks, compressed: factor < 1 };
+  return { blocks, compressed: factor < 1, dropped };
 }

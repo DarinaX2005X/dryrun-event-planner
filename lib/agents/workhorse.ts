@@ -63,7 +63,7 @@ export function draftBudget(input: EventInput, brief: Brief, mode: DraftMode, is
 
   const minContingency = input.cancelledVendor ? 0.1 : MIN_CONTINGENCY;
   const floors: Partial<Record<BudgetCategory, number>> = { contingency: Math.ceil(total * minContingency) };
-  const essentialsFit = ctx.perGuest >= ctx.essentialPerGuest;
+  const essentialsFit = ctx.essentialsFit;
   if (essentialsFit) {
     floors.catering = Math.ceil(ctx.cateringBand.min * input.guests);
     if (weights.venue) floors.venue = Math.ceil(ctx.venueMinPerGuest * input.guests);
@@ -171,6 +171,10 @@ export function draftSchedule(input: EventInput, brief: Brief, mode: DraftMode):
     { minutes: 45, owner: roles.logistics, why: { agent: "workhorse", reason: "Leave time to settle with vendors." } },
   );
   const blocks = [...built.blocks];
+  if (built.dropped.length) {
+    const last = blocks[blocks.length - 2];
+    last.note = `${last.note} Start earlier to fit ${built.dropped.join(", ").toLowerCase()} before midnight.`.trim();
+  }
 
   if (input.constraints.kids) {
     // A parallel track during the longest adult block after the meal.
@@ -200,8 +204,15 @@ export function draftSchedule(input: EventInput, brief: Brief, mode: DraftMode):
       why: { agent: "workhorse", reason: "Outdoor event: the rain decision happens before vendors unload." },
     });
   }
-  blocks.sort((a, b) => toMinutes(a.start) - toMinutes(b.start) || (a.kind === "kids" ? 1 : -1));
-  return { kind: "schedule", blocks };
+  return { kind: "schedule", blocks: sortBlocks(blocks) };
+}
+
+/** Time order; at equal start the main sequence comes before the kids' track. Stable for equal keys. */
+export function sortBlocks<T extends { start: string; kind: string }>(blocks: T[]): T[] {
+  return blocks
+    .map((b, i) => ({ b, i }))
+    .sort((x, y) => toMinutes(x.b.start) - toMinutes(y.b.start) || Number(x.b.kind === "kids") - Number(y.b.kind === "kids") || x.i - y.i)
+    .map((x) => x.b);
 }
 
 export function taskSpecs(input: EventInput, budget: BudgetDraft | undefined, mode: DraftMode, today: string): TaskSpec[] {

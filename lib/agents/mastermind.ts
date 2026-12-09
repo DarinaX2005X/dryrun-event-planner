@@ -39,8 +39,8 @@ export function planBrief(input: EventInput, today: string): Brief {
     topic: "Budget per guest",
     text:
       `${money(ctx.perGuest, cur)} per guest. ` +
-      (ctx.perGuest < ctx.essentialPerGuest
-        ? `That is below the ${money(ctx.essentialPerGuest, cur)} a ${profile.noun} needs for food and a venue alone, so something has to give.`
+      (!ctx.essentialsFit
+        ? `Food and a venue for a ${profile.noun} start at about ${money(ctx.essentialPerGuest, cur)} per guest, and the plan also needs a contingency, so something has to give.`
         : ctx.budgetTier === "lean"
           ? `That is lean for a ${profile.noun}. Food comes first; favors, decor and photo shrink if money runs short.`
           : ctx.budgetTier === "generous"

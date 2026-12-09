@@ -2,6 +2,9 @@ import type { EventInput, PlanContext } from "./domain";
 import { PROFILES, TASK_TEMPLATES, scaledLead, toLocal, USD_RATE } from "./profiles";
 import { daysBetween } from "./tools/dates";
 
+/** Share of the budget food and venue may take together; the rest covers contingency and everything else. */
+export const ESSENTIAL_SHARE = 0.85;
+
 /** Lead time the venue booking needs for this event type, in days. */
 export function venueLeadDays(input: EventInput): number {
   const venue = TASK_TEMPLATES.find((t) => t.category === "venue");
@@ -39,6 +42,7 @@ export function buildContext(input: EventInput, today: string): PlanContext {
     perGuestUsd,
     budgetTier,
     essentialPerGuest: cateringBand.min + venueMinPerGuest,
+    essentialsFit: perGuest * ESSENTIAL_SHARE >= cateringBand.min + venueMinPerGuest,
     cateringBand,
     venueMinPerGuest,
   };

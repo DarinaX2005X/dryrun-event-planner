@@ -1,5 +1,5 @@
 import type { Draft, Escalation, EventInput, Issue, PlanContext, Verdict } from "../domain";
-import { money, venueLeadDays } from "../context";
+import { ESSENTIAL_SHARE, money, venueLeadDays } from "../context";
 import { reviewDraft, USER_LEVEL_CHECKS, type Snapshot } from "../checks";
 import { addDays, formatDay } from "../tools/dates";
 import { PROFILES } from "../profiles";
@@ -24,8 +24,8 @@ export function escalationsFor(input: EventInput, ctx: PlanContext, openIssues: 
 
   const essentials = openIssues.find((i) => i.checkId === "budget.essentials" && i.severity === "blocker");
   if (essentials) {
-    const needed = Math.ceil((ctx.essentialPerGuest * input.guests) / 0.85 / 100) * 100;
-    const affordable = Math.max(2, Math.floor((input.budget * 0.85) / ctx.essentialPerGuest));
+    const needed = Math.ceil((ctx.essentialPerGuest * input.guests) / ESSENTIAL_SHARE / 100) * 100;
+    const affordable = Math.max(2, Math.floor((input.budget * ESSENTIAL_SHARE) / ctx.essentialPerGuest));
     out.push({
       itemId: "budget",
       question: "The money does not stretch to this guest list",

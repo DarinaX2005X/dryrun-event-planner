@@ -9,6 +9,7 @@ import { scheduleTasks } from "../tools/checklistBuilder";
 import { fromMinutes, toMinutes } from "../tools/dates";
 import { money } from "../context";
 import { assignRoles } from "../agents/mastermind";
+import { sortBlocks } from "../agents/workhorse";
 import type { AgentModel } from "../agents/orchestrator";
 import type { Snapshot } from "../checks";
 import {
@@ -187,8 +188,7 @@ export function createOpenRouterModel(cfg: LlmConfig, fetcher: Fetcher = fetch):
           const s = toMinutes(blocks[0].start);
           blocks.unshift({ id: "weather", start: fromMinutes(Math.max(0, s - 30)), end: fromMinutes(s), title: weather.title, owner: weather.owner, note: weather.note, kind: "weather", why: { agent: "workhorse", reason: weather.reason || "Rain decision before setup." } });
         }
-        blocks.sort((a, b) => toMinutes(a.start) - toMinutes(b.start) || (a.kind === "kids" ? 1 : -1));
-        return { kind: "schedule", blocks };
+        return { kind: "schedule", blocks: sortBlocks(blocks) };
       }
 
       const reply = await ask(

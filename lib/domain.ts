@@ -194,6 +194,8 @@ export interface PlanContext {
   perGuestUsd: number;
   budgetTier: "lean" | "standard" | "generous";
   essentialPerGuest: number;
+  /** True when food and a venue fit in the budget with room left for contingency and the rest. */
+  essentialsFit: boolean;
   cateringBand: { min: number; typical: number; max: number };
   venueMinPerGuest: number;
 }
