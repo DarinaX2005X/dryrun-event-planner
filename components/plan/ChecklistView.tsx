@@ -72,7 +72,7 @@ export function ChecklistView({ checklist, today, before, storageKey }: Props) {
                 {t.owner}
                 {t.rush ? <span className="rush">Rush</span> : null}
               </p>
-              <WhyNote why={t.why} />
+              <WhyNote why={t.why} about={t.title} />
             </li>
           );
         })}

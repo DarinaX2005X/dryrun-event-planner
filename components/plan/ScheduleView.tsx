@@ -48,7 +48,7 @@ export function ScheduleView({ schedule, before }: Props) {
                     {before && !old(k.title) ? <ins className="pen-note">added in review</ins> : null}
                   </p>
                 ))}
-                <WhyNote why={b.why} />
+                <WhyNote why={b.why} about={b.title} />
               </div>
             </li>
           );

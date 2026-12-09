@@ -52,7 +52,7 @@ export function BudgetView({ budget, currency, guests, before }: Props) {
                   <span className="swatch" style={{ background: color(i) }} aria-hidden="true" />
                   {l.label}
                   {l.note ? <span className="ledger-note">{l.note}</span> : null}
-                  <WhyNote why={l.why} />
+                  <WhyNote why={l.why} about={l.label} />
                 </th>
                 <td className="num">
                   {changed ? <del>{old === undefined ? "none" : money(old, currency)}</del> : null}
