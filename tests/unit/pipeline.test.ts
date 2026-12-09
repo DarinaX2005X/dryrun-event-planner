@@ -31,28 +31,65 @@ describe("Mastermind", () => {
 });
 
 describe("review loop (rules engine)", () => {
-  it("sends the first drafts back and ends with a plan that passes every hard check", async () => {
+  it("approves a sound brief on the first round: the first drafts are already a real plan", async () => {
     const input = brief({ constraints: { dietary: true, kids: true, outdoor: true, accessibility: false } });
     const { result, trace } = await runToResult(input, { today: TODAY });
     const v = verdicts(trace);
-    expect(v.filter((x) => x.round === 1).every((x) => x.outcome === "sent_back")).toBe(true);
-    expect(v.find((x) => x.itemId === "budget" && x.round === 1)?.issues.map((i) => i.checkId)).toContain("budget.sum");
-    expect(result.budget.lines.reduce((s, l) => s + l.amount, 0)).toBe(input.budget);
+    expect(v.map((x) => `${x.itemId} ${x.round} ${x.outcome}`)).toEqual(["budget 1 approved", "schedule 1 approved", "checklist 1 approved"]);
+    expect(result.rounds).toBe(1);
+    for (const d of [result.firstDrafts.budget, result.budget]) expect(d?.lines.reduce((s, l) => s + l.amount, 0)).toBe(input.budget);
     expect(result.openIssues.filter((i) => i.severity === "blocker")).toEqual([]);
-    expect(result.rounds).toBe(2);
     for (const t of result.checklist.tasks) {
       expect(t.due >= TODAY).toBe(true);
       expect(t.due < input.date).toBe(true);
     }
     expect(result.schedule.blocks.some((b) => b.kind === "kids")).toBe(true);
     expect(result.schedule.blocks[0].kind).toBe("weather");
-    expect(result.firstDrafts.budget?.lines.reduce((s, l) => s + l.amount, 0)).not.toBe(input.budget);
+    expect(result.firstDrafts.checklist?.tasks.some((t) => t.category === "dietary")).toBe(true);
+  });
+
+  it("sends back a budget whose usual split leaves too little food per guest, and the revision fixes exactly that", async () => {
+    // A wedding for 120 on USD 9,000: food and a venue fit, but the usual 38% for food is under USD 35 a head.
+    const input = brief({ budget: 9000 });
+    const { result, trace } = await runToResult(input, { today: TODAY });
+    const first = verdicts(trace).find((x) => x.itemId === "budget" && x.round === 1)!;
+    expect(first.outcome).toBe("sent_back");
+    expect(first.issues.filter((i) => i.severity === "blocker").map((i) => i.checkId)).toEqual(["budget.cateringFloor"]);
+    const food = (d: typeof result.budget | undefined) => d!.lines.find((l) => l.category === "catering")!.amount;
+    expect(food(result.firstDrafts.budget) / 120).toBeLessThan(35);
+    expect(food(result.budget) / 120).toBeGreaterThanOrEqual(35);
+    expect(result.budget.lines.reduce((s, l) => s + l.amount, 0)).toBe(9000);
+    expect(result.openIssues.filter((i) => i.severity === "blocker")).toEqual([]);
   });
 
   it("states move queued -> in progress -> in review -> sent back -> approved", async () => {
-    const { trace } = await runToResult(brief(), { today: TODAY });
+    const { trace } = await runToResult(brief({ budget: 9000 }), { today: TODAY });
     const states = trace.flatMap((e) => (e.t === "item" && e.id === "budget" ? [e.state] : []));
     expect(states).toEqual(["in_progress", "in_review", "sent_back", "in_progress", "in_review", "approved"]);
+  });
+
+  it("redoes a checklist approved against a budget that then pays for different lines", async () => {
+    // The model's budget puts 75% on the venue and is sent back twice; the rules engine then splits it over the wedding's usual lines.
+    const line = (category: "venue" | "catering" | "photo" | "contingency", amount: number) => ({
+      category,
+      label: category,
+      amount,
+      note: "",
+      why: { agent: "workhorse" as const, reason: "" },
+    });
+    const overVenue: Draft = { kind: "budget", total: 20000, lines: [line("venue", 15000), line("catering", 3000), line("photo", 1000), line("contingency", 1000)] };
+    const model: AgentModel = {
+      name: "fake-model",
+      enrichBrief: async () => null,
+      work: async (id) => (id === "budget" ? overVenue : null),
+      critique: async () => [],
+    };
+    const { trace, result } = await runToResult(brief(), { today: TODAY, model });
+    expect(trace.some((e) => e.t === "log" && e.agent === "mastermind" && e.text.includes("checklist is redone"))).toBe(true);
+    expect(result.firstDrafts.checklist?.tasks.some((t) => t.category === "decor")).toBe(false);
+    expect(result.checklist.tasks.some((t) => t.category === "decor")).toBe(true);
+    const paid = result.budget.lines.filter((l) => l.amount > 0 && l.category !== "contingency").map((l) => l.category);
+    for (const c of paid) expect(result.checklist.tasks.some((t) => t.category === c)).toBe(true);
   });
 
   it("is deterministic for the same brief and day", async () => {

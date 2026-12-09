@@ -1,10 +1,11 @@
 "use client";
 
 import { useId } from "react";
+import { Reason, type WhyLike } from "./Reason";
 
 /**
- * A checklist task on paper: the box at the left edge, title and owner, due date at the right edge
- * in the display voice with how far it is from today. Rush tasks say why in hold ink.
+ * A checklist task: the box at the left edge, title and owner, due date at the right edge
+ * in the tape's numerals with how far it is from today. Rush tasks say so in red.
  * Render a list of these inside a <Page> as <ul>.
  */
 export function TaskItem({
@@ -15,6 +16,7 @@ export function TaskItem({
   rush,
   done,
   onToggle,
+  why,
 }: {
   title: string;
   who?: string;
@@ -25,6 +27,8 @@ export function TaskItem({
   rush?: boolean;
   done?: boolean;
   onToggle?: (done: boolean) => void;
+  /** "Why?" under the task: which agent set it and why this date. */
+  why?: WhyLike;
 }) {
   const id = useId();
   return (
@@ -38,9 +42,16 @@ export function TaskItem({
         </span>
         <span className="sr-only">{title}</span>
       </label>
-      <div aria-hidden="true">
-        <div className="task__title">{title}</div>
-        {who && <div className="task__who">{who}</div>}
+      <div className="task__main">
+        <div className="task__title" aria-hidden="true">
+          {title}
+        </div>
+        {who && (
+          <div className="task__who" aria-hidden="true">
+            {who}
+          </div>
+        )}
+        {why && <Reason why={why} about={title} />}
       </div>
       <div className="task__due" id={`${id}-due`}>
         <span className="task__date display">{due}</span>

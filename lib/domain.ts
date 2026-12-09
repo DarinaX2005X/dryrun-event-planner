@@ -78,6 +78,8 @@ export const EventInputSchema = z
     cancelledVendor: z.enum(BUDGET_CATEGORIES).optional(),
     /** Set when the user accepts a thin budget instead of changing it. */
     acceptLeanBudget: z.boolean().optional(),
+    /** Set when the user keeps a date that is closer than the venue or caterer usually needs. */
+    acceptShortNotice: z.boolean().optional(),
   })
   .strict();
 export type EventInput = z.infer<typeof EventInputSchema>;
@@ -260,7 +262,7 @@ export interface Verdict {
 
 export interface DecisionOption {
   label: string;
-  patch: Partial<Pick<EventInput, "budget" | "guests" | "date" | "acceptLeanBudget">>;
+  patch: Partial<Pick<EventInput, "budget" | "guests" | "date" | "acceptLeanBudget" | "acceptShortNotice">>;
 }
 
 export interface Escalation {

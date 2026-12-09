@@ -61,8 +61,6 @@ export interface ScheduleTemplateBlock {
   minutes: number;
   owner: string;
   kind: ScheduleBlock["kind"];
-  /** Minutes after the template's usual start at which a venue normally runs this slot. */
-  usualAt?: number;
 }
 
 export interface EventProfile {
@@ -89,8 +87,8 @@ export const PROFILES: Record<EventType, EventProfile> = {
       { title: "Guests arrive", minutes: 30, owner: "Ushers", kind: "guests" },
       { title: "Ceremony", minutes: 45, owner: "Officiant", kind: "program" },
       { title: "Drinks and photos", minutes: 75, owner: "Photographer", kind: "guests" },
-      { title: "Dinner", minutes: 90, owner: "Caterer", kind: "meal", usualAt: 150 },
-      { title: "Toasts and speeches", minutes: 30, owner: "MC", kind: "program", usualAt: 240 },
+      { title: "Dinner", minutes: 90, owner: "Caterer", kind: "meal" },
+      { title: "Toasts and speeches", minutes: 30, owner: "MC", kind: "program" },
       { title: "First dance and party", minutes: 150, owner: "DJ", kind: "program" },
     ],
   },
@@ -104,8 +102,8 @@ export const PROFILES: Record<EventType, EventProfile> = {
     leadScale: 0.3,
     program: [
       { title: "Guests arrive", minutes: 30, owner: "Host", kind: "guests" },
-      { title: "Food and drinks", minutes: 75, owner: "Caterer", kind: "meal", usualAt: 30 },
-      { title: "Cake and toast", minutes: 20, owner: "Host", kind: "program", usualAt: 90 },
+      { title: "Food and drinks", minutes: 75, owner: "Caterer", kind: "meal" },
+      { title: "Cake and toast", minutes: 20, owner: "Host", kind: "program" },
       { title: "Games and music", minutes: 90, owner: "DJ", kind: "program" },
     ],
   },
@@ -121,9 +119,9 @@ export const PROFILES: Record<EventType, EventProfile> = {
       { title: "Registration and coffee", minutes: 45, owner: "Registration desk", kind: "guests" },
       { title: "Opening keynote", minutes: 45, owner: "Program lead", kind: "program" },
       { title: "Talks, block one", minutes: 105, owner: "Program lead", kind: "program" },
-      { title: "Lunch", minutes: 60, owner: "Caterer", kind: "meal", usualAt: 180 },
+      { title: "Lunch", minutes: 60, owner: "Caterer", kind: "meal" },
       { title: "Talks, block two", minutes: 120, owner: "Program lead", kind: "program" },
-      { title: "Panel and closing remarks", minutes: 45, owner: "MC", kind: "program", usualAt: 420 },
+      { title: "Panel and closing remarks", minutes: 45, owner: "MC", kind: "program" },
       { title: "Networking drinks", minutes: 60, owner: "Caterer", kind: "guests" },
     ],
   },
@@ -137,9 +135,9 @@ export const PROFILES: Record<EventType, EventProfile> = {
     leadScale: 0.6,
     program: [
       { title: "Welcome drinks", minutes: 45, owner: "Host", kind: "guests" },
-      { title: "Leadership remarks", minutes: 20, owner: "MC", kind: "program", usualAt: 45 },
+      { title: "Leadership remarks", minutes: 20, owner: "MC", kind: "program" },
       { title: "Dinner", minutes: 75, owner: "Caterer", kind: "meal" },
-      { title: "Awards", minutes: 30, owner: "MC", kind: "program", usualAt: 120 },
+      { title: "Awards", minutes: 30, owner: "MC", kind: "program" },
       { title: "Music and dancing", minutes: 120, owner: "DJ", kind: "program" },
     ],
   },
@@ -154,7 +152,7 @@ export const PROFILES: Record<EventType, EventProfile> = {
     program: [
       { title: "Doors open, pizza and drinks", minutes: 30, owner: "Host", kind: "meal" },
       { title: "Welcome and announcements", minutes: 10, owner: "Host", kind: "program" },
-      { title: "Talks", minutes: 60, owner: "Speakers", kind: "program", usualAt: 30 },
+      { title: "Talks", minutes: 60, owner: "Speakers", kind: "program" },
       { title: "Q&A", minutes: 20, owner: "Host", kind: "program" },
       { title: "Networking", minutes: 45, owner: "Host", kind: "guests" },
     ],
@@ -170,7 +168,7 @@ export const PROFILES: Record<EventType, EventProfile> = {
     program: [
       { title: "Check-in and coffee", minutes: 30, owner: "Facilitator", kind: "guests" },
       { title: "Session one", minutes: 90, owner: "Facilitator", kind: "program" },
-      { title: "Lunch", minutes: 45, owner: "Caterer", kind: "meal", usualAt: 120 },
+      { title: "Lunch", minutes: 45, owner: "Caterer", kind: "meal" },
       { title: "Session two", minutes: 90, owner: "Facilitator", kind: "program" },
       { title: "Wrap-up and feedback", minutes: 20, owner: "Facilitator", kind: "program" },
     ],
@@ -185,9 +183,9 @@ export const PROFILES: Record<EventType, EventProfile> = {
     leadScale: 0.3,
     program: [
       { title: "Guests arrive", minutes: 30, owner: "Host", kind: "guests" },
-      { title: "Brunch", minutes: 60, owner: "Caterer", kind: "meal", usualAt: 30 },
+      { title: "Brunch", minutes: 60, owner: "Caterer", kind: "meal" },
       { title: "Games", minutes: 45, owner: "Host", kind: "program" },
-      { title: "Gift opening", minutes: 40, owner: "Host", kind: "program", usualAt: 120 },
+      { title: "Gift opening", minutes: 40, owner: "Host", kind: "program" },
     ],
   },
   graduation: {
@@ -200,8 +198,8 @@ export const PROFILES: Record<EventType, EventProfile> = {
     leadScale: 0.4,
     program: [
       { title: "Guests arrive", minutes: 30, owner: "Host", kind: "guests" },
-      { title: "Dinner", minutes: 75, owner: "Caterer", kind: "meal", usualAt: 30 },
-      { title: "Speeches and slideshow", minutes: 30, owner: "MC", kind: "program", usualAt: 90 },
+      { title: "Dinner", minutes: 75, owner: "Caterer", kind: "meal" },
+      { title: "Speeches and slideshow", minutes: 30, owner: "MC", kind: "program" },
       { title: "Music and party", minutes: 120, owner: "DJ", kind: "program" },
     ],
   },

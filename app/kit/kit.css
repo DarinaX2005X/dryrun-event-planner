@@ -1,0 +1,277 @@
+/* The kit page only. Every value comes from the tokens in app/globals.css. */
+
+.kit {
+  max-width: calc(var(--content) + 2 * var(--s-5));
+  margin: 0 auto;
+  padding: var(--s-6) var(--s-5) var(--s-9);
+  display: grid;
+  gap: var(--s-9);
+}
+.kit__top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--s-5);
+  flex-wrap: wrap;
+}
+.kit__lead {
+  font: var(--t-note);
+  color: var(--on-field-2);
+  max-width: 62ch;
+}
+
+/* First screen: the headline in the lamp's light, the tape crossing the whole frame under it */
+.kit__hero {
+  position: relative;
+  display: grid;
+  gap: var(--s-8);
+  padding: var(--s-8) 0 var(--s-6);
+}
+.kit__heroText {
+  display: grid;
+  justify-items: center;
+  text-align: center;
+  gap: var(--s-5);
+}
+.kit__heroH {
+  font: var(--t-hero);
+  font-variation-settings: "wdth" var(--wdth-display);
+  max-width: 13ch;
+  text-wrap: balance;
+}
+.kit__heroP {
+  font: var(--t-body);
+  font-size: 18px;
+  color: var(--on-field-2);
+  max-width: 54ch;
+}
+.kit__heroObject {
+  /* the tape runs off the right edge of the frame: the day is longer than the screen */
+  margin-right: calc(var(--s-5) * -1);
+}
+
+.kit__section {
+  display: grid;
+  gap: var(--s-6);
+}
+.kit__h {
+  font: var(--t-title);
+  font-variation-settings: "wdth" var(--wdth-display);
+  max-width: 24ch;
+}
+.kit__pagetext {
+  font: var(--t-note);
+  color: var(--on-field-2);
+}
+
+.kit__band {
+  padding: var(--s-5) var(--s-6) var(--s-4);
+  background: var(--board-light), var(--field-raised);
+  border-radius: var(--corner);
+  box-shadow:
+    inset 0 0 0 1px var(--field-line),
+    var(--lie);
+}
+.kit__runs {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--s-8);
+}
+.kit__runhead {
+  margin-bottom: var(--s-3);
+}
+
+.kit__result {
+  gap: var(--s-7);
+}
+.kit__resultHead {
+  display: grid;
+  justify-items: center;
+  text-align: center;
+  gap: var(--s-3);
+}
+.kit__resultTotal {
+  font: var(--t-hero);
+  font-variation-settings: "wdth" var(--wdth-display);
+  color: var(--on-field);
+}
+.kit__resultSay {
+  font: var(--t-body);
+  color: var(--go);
+  max-width: 52ch;
+}
+.kit__actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: var(--s-3);
+  margin-top: var(--s-4);
+}
+.kit__pair {
+  display: grid;
+  grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr);
+  gap: var(--s-6);
+  align-items: start;
+}
+.kit__stack {
+  display: grid;
+  gap: var(--s-6);
+}
+
+.kit__states {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--s-5);
+}
+.kit__calls {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--s-6);
+}
+.kit__agents {
+  display: grid;
+  gap: var(--s-5);
+}
+
+.kit__grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr 1.4fr 1.4fr;
+  gap: var(--s-6);
+  align-items: start;
+}
+.kit__col {
+  display: grid;
+  gap: var(--s-4);
+  justify-items: start;
+}
+.kit__col--wide {
+  justify-items: stretch;
+}
+
+.kit__tokens {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: var(--s-7);
+}
+.kit__trow {
+  display: grid;
+  grid-template-columns: 40px minmax(0, 1fr) auto;
+  gap: var(--s-4);
+  align-items: center;
+  padding: var(--s-2) 0;
+}
+.kit__trow--type {
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: baseline;
+}
+.kit__chip {
+  width: 40px;
+  height: 40px;
+  border-radius: var(--corner);
+  box-shadow: inset 0 0 0 1px var(--field-line-strong);
+}
+.kit__role {
+  display: block;
+  font: var(--t-label);
+}
+.kit__use {
+  font: var(--t-note);
+  color: var(--on-field-3);
+}
+.kit__ratio {
+  font: var(--t-amount);
+  font-variation-settings: "wdth" var(--wdth-amount);
+  color: var(--on-field-2);
+  text-align: right;
+}
+.kit__space {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: end;
+  gap: var(--s-5);
+}
+.kit__spacerow {
+  display: grid;
+  gap: var(--s-2);
+  font: var(--t-scale);
+  color: var(--on-field-3);
+}
+.kit__bar {
+  display: block;
+  height: 12px;
+  background: var(--tape);
+  border-radius: 1px;
+}
+.kit__marks {
+  display: flex;
+  align-items: center;
+  gap: var(--s-6);
+  flex-wrap: wrap;
+}
+.kit__mark--l {
+  width: 96px;
+  height: 96px;
+  color: var(--on-field);
+}
+.kit__mark--s {
+  width: 16px;
+  height: 16px;
+  color: var(--on-field);
+}
+.kit__markTile {
+  display: grid;
+  place-items: center;
+  width: 64px;
+  height: 64px;
+  border-radius: 10px;
+  background: var(--tape);
+  color: var(--on-tape);
+  box-shadow: var(--lie);
+}
+.kit__markTile svg {
+  width: 40px;
+  height: 40px;
+}
+
+@media (max-width: 1100px) {
+  .kit__grid {
+    grid-template-columns: 1fr 1fr;
+  }
+  .kit__states {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+@media (max-width: 760px) {
+  .kit {
+    padding: var(--s-5) var(--s-4) var(--s-8);
+    gap: var(--s-8);
+  }
+  .kit__hero {
+    padding-top: var(--s-6);
+    gap: var(--s-6);
+  }
+  .kit__heroObject {
+    margin-right: calc(var(--s-4) * -1);
+    overflow: hidden;
+  }
+  .kit__heroObject .measure__rule {
+    min-width: 640px;
+  }
+  .kit__band {
+    padding: var(--s-4);
+    overflow-x: auto;
+  }
+  .kit__band .measure__rule {
+    min-width: 560px;
+  }
+  .kit__runs,
+  .kit__pair,
+  .kit__tokens,
+  .kit__grid,
+  .kit__states {
+    grid-template-columns: 1fr;
+  }
+  .kit__h {
+    font-size: 28px;
+  }
+}

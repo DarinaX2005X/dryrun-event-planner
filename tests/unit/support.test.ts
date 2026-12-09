@@ -58,16 +58,17 @@ describe("exports and diff", async () => {
     expect(md).toContain("## Budget");
     expect(md).toContain("## Checklist");
   });
-  it("describes changes between plan versions", () => {
-    const changes = diffPlans(result.firstDrafts, result, "USD");
-    expect(changes.some((c) => c.item === "budget" && c.kind === "added" && c.text.startsWith("Contingency"))).toBe(true);
+  it("describes changes between plan versions", async () => {
+    const lean = await runToResult(brief({ budget: 9000 }), { today: TODAY });
+    const changes = diffPlans(lean.result.firstDrafts, lean.result, "USD");
+    expect(changes.some((c) => c.item === "budget" && c.kind === "changed" && c.text.startsWith("Food and drinks"))).toBe(true);
     expect(diffPlans(result, result, "USD")).toEqual([]);
   });
 });
 
 describe("client run state", () => {
   it("folds a streamed trace into board states, lines and the result", async () => {
-    const { trace } = await runToResult(brief(), { today: TODAY });
+    const { trace } = await runToResult(brief({ budget: 9000 }), { today: TODAY });
     const s = trace.reduce(reduceRun, { ...initialRun, status: "running" as const });
     expect(s.status).toBe("done");
     expect(s.states.budget?.state).toBe("approved");

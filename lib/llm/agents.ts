@@ -10,6 +10,7 @@ import { fromMinutes, toMinutes } from "../tools/dates";
 import { money } from "../context";
 import { assignRoles, type RoleKey } from "../agents/mastermind";
 import { addSideTracks } from "../agents/workhorse";
+import { setupNeeded } from "../dayrun";
 import type { AgentModel } from "../agents/orchestrator";
 import type { Snapshot } from "../checks";
 import {
@@ -18,6 +19,7 @@ import {
   MASTERMIND_PROMPT,
   WORKHORSE_BUDGET_PROMPT,
   WORKHORSE_CHECKLIST_PROMPT,
+  WORKHORSE_DAY_PROMPT,
   WORKHORSE_SCHEDULE_PROMPT,
 } from "../agents/prompts";
 import { chatJson, type Fetcher, type LlmConfig } from "./openrouter";
@@ -73,6 +75,16 @@ const patchOf = <T extends z.ZodTypeAny>(item: T) =>
 const BudgetPatch = patchOf(BudgetItem);
 const SchedulePatch = patchOf(ScheduleItem);
 const ChecklistPatch = patchOf(ChecklistItem);
+
+const count = z.number().int().min(0).max(20_000).optional();
+const DayReply = z.object({
+  staffing: z.object({ bartenders: count, checkin: count, servers: count, buffetLines: count }).partial().default({}),
+  logistics: z
+    .object({ toilets: count, accessibleToilets: count, coatCheck: count, parking: count, crewMeals: count, specialMeals: count, kidsHosts: count })
+    .partial()
+    .default({}),
+  reason: text(300).default(""),
+});
 
 const CritiqueReply = z.object({
   issues: z
@@ -205,7 +217,7 @@ function budgetFrom(items: BudgetItemT[], input: EventInput): Draft {
 
 function scheduleFrom(items: ScheduleItemT[], input: EventInput, roles: Record<RoleKey, string>): Draft {
   const main = items.filter((b) => b.kind !== "kids" && b.kind !== "weather");
-  const setup = input.guests > 150 ? 150 : input.guests > 60 ? 120 : 60;
+  const setup = setupNeeded(input);
   const built = buildSchedule(
     main.map((b) => ({
       title: b.title,
@@ -358,6 +370,37 @@ export function createOpenRouterModel(cfg: LlmConfig, fetcher: Fetcher = fetch):
         fix: i.fix,
         source: "llm" as const,
       }));
+    },
+
+    async planDay(input, brief, schedule) {
+      const s = schedule.staffing;
+      const l = schedule.logistics;
+      if (!s || !l) return null;
+      const reply = await ask(
+        WORKHORSE_DAY_PROMPT,
+        JSON.stringify({
+          brief: briefFacts(input, brief),
+          runOfShow: draftSummary(schedule),
+          proposal: {
+            staffing: { bartenders: s.bartenders, checkin: s.checkin, servers: s.servers, buffetLines: s.buffetLines, service: s.service },
+            logistics: {
+              toilets: l.toilets,
+              accessibleToilets: l.accessibleToilets,
+              coatCheck: l.coatCheck,
+              parking: l.parking,
+              planB: l.planB,
+              crewMeals: l.crewMeals,
+              crewShifts: l.crewShifts,
+              specialMeals: l.specialMeals,
+              kidsHosts: l.kidsHosts,
+            },
+            reasons: [s.why.reason, l.why.reason],
+          },
+        }),
+        DayReply,
+      );
+      const drop = <T extends Record<string, number | undefined>>(o: T) => Object.fromEntries(Object.entries(o).filter(([, v]) => v !== undefined)) as Partial<T>;
+      return { staffing: drop(reply.staffing), logistics: drop(reply.logistics), reason: reply.reason || undefined };
     },
 
     async critiqueDay(run, input, brief) {

@@ -58,8 +58,19 @@ export function escalationsFor(input: EventInput, ctx: PlanContext, openIssues: 
   }
 
   const leadWarnings = openIssues.filter((i) => i.checkId.startsWith("checklist.lead."));
-  if ((ctx.pace === "rushed" || ctx.pace === "last-minute") && leadWarnings.length > 0) {
-    const comfortable = addDays(ctx.today, Math.max(venueLeadDays(input), 14));
+  const tooSoon = openIssues.find((i) => i.checkId === "checklist.tooSoon" && i.severity === "blocker");
+  const comfortable = addDays(ctx.today, Math.max(venueLeadDays(input), 14));
+  if (tooSoon) {
+    out.push({
+      itemId: "checklist",
+      question: `Keep ${formatDay(input.date)} or move the ${noun}?`,
+      detail: `${tooSoon.evidence} The agents can squeeze the deadlines, but they cannot make a venue or caterer free on a date that is this close, so this one is your call.`,
+      options: [
+        { label: `Move it to ${formatDay(comfortable)}`, patch: { date: comfortable } },
+        { label: "Keep the date and book what is still free", patch: { acceptShortNotice: true } },
+      ],
+    });
+  } else if ((ctx.pace === "rushed" || ctx.pace === "last-minute") && leadWarnings.length > 0) {
     out.push({
       itemId: "checklist",
       question: `Keep ${formatDay(input.date)} or move the ${noun}?`,

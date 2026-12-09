@@ -24,6 +24,7 @@ export const CurveballSchema: z.ZodType<Curveball> = z.discriminatedUnion("kind"
             .regex(/^\d{4}-\d{2}-\d{2}$/)
             .optional(),
           acceptLeanBudget: z.boolean().optional(),
+          acceptShortNotice: z.boolean().optional(),
         })
         .strict(),
     })

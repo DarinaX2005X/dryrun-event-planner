@@ -44,7 +44,12 @@ function rowsFor(day: DayRun, withHolds: boolean, before?: DayRun): RunRow[] {
       start: b.actualStart,
       end: b.actualEnd,
       title: b.title,
-      who: b.slip > 0 ? `Ends ${b.slip} min late: ${b.rootCause ?? b.cause ?? "the block before ran over"}` : b.actualStart !== b.plannedStart ? undefined : "On time",
+      who:
+        b.slip > 0
+          ? `Ends ${b.slip} min late: ${b.rootCause ?? b.cause ?? "the block before ran over"}`
+          : b.actualStart !== b.plannedStart
+            ? undefined
+            : "On time",
       hold: hit ? hit.map((i) => i.evidence).join(" ") : undefined,
       fixed: moved ? `Planned ${old.plannedStart} to ${old.plannedEnd} before, now ${b.plannedStart} to ${b.plannedEnd}.` : undefined,
     };

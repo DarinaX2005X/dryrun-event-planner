@@ -90,7 +90,9 @@ export function PartPage({
               issues={returned}
               round={returnedRound}
               kind={held ? "hold" : done ? "go" : "standby"}
-              word={held ? `Sent back after check ${returnedRound}` : done ? `Fixed after check ${returnedRound}` : `Fixing what check ${returnedRound} sent back`}
+              word={
+                held ? `Sent back after check ${returnedRound}` : done ? `Fixed after check ${returnedRound}` : `Fixing what check ${returnedRound} sent back`
+              }
             />
           )}
           {draft.draft.kind === "budget" && (
@@ -144,7 +146,13 @@ function BudgetBody({ draft, old, budget, currency, compact }: { draft: BudgetDr
   const before = new Map(old?.lines.map((l) => [l.category, l.amount]));
   const lines: LedgerLine[] = draft.lines.map((l) => {
     const was = before.get(l.category);
-    return { key: l.category, label: l.label, detail: compact ? undefined : l.note || undefined, amount: l.amount, was: old && was !== l.amount ? (was ?? 0) : undefined };
+    return {
+      key: l.category,
+      label: l.label,
+      detail: compact ? undefined : l.note || undefined,
+      amount: l.amount,
+      was: old && was !== l.amount ? (was ?? 0) : undefined,
+    };
   });
   if (!compact) return <Ledger lines={lines} budget={budget} currency={currency} />;
   const changed = lines.filter((l) => l.was !== undefined);

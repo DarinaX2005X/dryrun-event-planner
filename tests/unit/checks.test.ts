@@ -143,10 +143,23 @@ describe("checklist checks", () => {
   it("warns about squeezed lead times on rush tasks", () => {
     const d: ChecklistDraft = {
       kind: "checklist",
-      tasks: [task("Book the venue", "2026-12-18", "venue", "Host", 2, true), task("Collect diets", "2026-12-15", "dietary")],
+      tasks: [task("Book the photographer", "2026-12-18", "photo", "Host", 2, true), task("Collect diets", "2026-12-15", "dietary")],
     };
-    const lead = checkChecklist(d, input, ctx, {}).find((i) => i.checkId === "checklist.lead.venue");
+    const lead = checkChecklist(d, input, ctx, {}).find((i) => i.checkId === "checklist.lead.photo");
     expect(lead?.severity).toBe("warning");
+  });
+  it("hands a date closer than the venue's minimum lead time to the user, and only then", () => {
+    const d: ChecklistDraft = { kind: "checklist", tasks: [task("Book the venue", "2026-12-18", "venue", "Host", 2, true), task("Collect diets", "2026-12-15", "dietary")] };
+    // Eleven days before a wedding: the venue needs at least 14.
+    const soon = checkChecklist(d, input, ctx, {}).find((i) => i.checkId === "checklist.tooSoon");
+    expect(soon?.severity).toBe("blocker");
+    expect(soon?.evidence).toContain("11 days are left");
+    expect(soon?.evidence).toContain("at least 14 days");
+    expect(ids(checkChecklist(d, input, ctx, {}))).not.toContain("checklist.lead.venue");
+    const kept = { ...input, acceptShortNotice: true };
+    expect(checkChecklist(d, kept, ctx, {}).find((i) => i.checkId === "checklist.tooSoon")?.severity).toBe("warning");
+    const later = brief({ date: "2027-01-20", constraints: { dietary: true, kids: false, outdoor: false, accessibility: false } });
+    expect(ids(checkChecklist(d, later, buildContext(later, TODAY), {}))).not.toContain("checklist.tooSoon");
   });
 });
 

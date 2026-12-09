@@ -17,7 +17,7 @@ export interface Snapshot {
 }
 
 /** Checks the Workhorse cannot fix; they go to the user as a decision. */
-export const USER_LEVEL_CHECKS = new Set(["budget.essentials", "day.staffCost", "day.curfew"]);
+export const USER_LEVEL_CHECKS = new Set(["budget.essentials", "checklist.tooSoon", "day.staffCost", "day.curfew"]);
 
 /** Service charge plus sales tax usually missing from food and venue quotes: 15–25% service and 5–8% tax, taken at the low end together. */
 export const FEE_SHARE = 0.2;
@@ -415,9 +415,36 @@ export function checkChecklist(d: ChecklistDraft, input: EventInput, ctx: PlanCo
     );
   }
 
+  // The bookings the day cannot happen without: if even their shortest realistic lead time no longer fits, only the user can decide.
+  const window = Math.max(0, ctx.daysLeft - 1);
+  const paid = snap.budget ? new Set(snap.budget.lines.filter((l) => l.amount > 0).map((l) => l.category as string)) : undefined;
+  const essentials = (["venue", "catering"] as const)
+    .filter((c) => (paid ? paid.has(c) : true) && input.cancelledVendor !== c)
+    .map((c) => ({ c, min: minLeadFor(c, input) ?? 0 }))
+    .filter((x) => window < x.min);
+  if (essentials.length > 0) {
+    const noun = PROFILES[input.eventType].noun;
+    out.push(
+      issue(
+        "checklist",
+        "checklist.tooSoon",
+        input.acceptShortNotice ? "warning" : "blocker",
+        `${formatDay(input.date)} is closer than a ${noun} can usually be booked`,
+        `${ctx.daysLeft === 1 ? "1 day is" : `${ctx.daysLeft} days are`} left. ${essentials
+          .map((x) => `${CATEGORY_LABEL[x.c]} for a ${noun} usually needs at least ${x.min} days`)
+          .join(", and ")}.`,
+        "Move the date, or keep it and book whoever still has the day free, at rush prices.",
+      ),
+    );
+  }
+  const tooSoon = new Set<string>(essentials.map((x) => x.c));
+
   const squeezed = tasks
     .map((t) => ({ t, min: minLeadFor(t.category, input) }))
-    .filter((x): x is { t: (typeof tasks)[number]; min: number } => x.min !== undefined && x.t.rush && x.t.leadDays < x.min && !/replace/i.test(x.t.title));
+    .filter(
+      (x): x is { t: (typeof tasks)[number]; min: number } =>
+        x.min !== undefined && x.t.rush && x.t.leadDays < x.min && !/replace/i.test(x.t.title) && !tooSoon.has(x.t.category),
+    );
   for (const { t, min } of squeezed.slice(0, 4)) {
     out.push(
       issue(

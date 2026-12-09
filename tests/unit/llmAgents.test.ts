@@ -11,7 +11,9 @@ function fakeOpenRouter(replies: Record<string, unknown[]>) {
     const system = body.messages[0].content;
     const agent = system.startsWith("You are Mastermind")
       ? "mastermind"
-      : system.includes("budget split")
+      : system.includes("day-of staff and logistics")
+        ? "day"
+        : system.includes("budget split")
         ? "budget"
         : system.includes("run of show")
           ? "schedule"
@@ -87,6 +89,34 @@ describe("model-backed agents", () => {
     const revision = asked.filter((a) => a.agent === "budget")[1];
     expect(revision.user).toContain("Devil's Advocate sent your previous draft back");
     expect(revision.user).toContain("Food money per guest is too low");
+  });
+
+  it("lets the model adjust the day-of staff from the rules proposal; code clamps the counts and the day run checks them", async () => {
+    const replies = (day: unknown) =>
+      fakeOpenRouter({ mastermind: [{ summary: "s", decisions: [] }], budget: [{}], schedule: [{}], checklist: [{}], devil: [{ issues: [] }], day: [day] });
+    const input = brief({ guests: 120, budget: 30000 });
+    const rules = await runToResult(input, { today: TODAY });
+
+    const more = replies({ staffing: { bartenders: 5 }, logistics: { coatCheck: 4 }, reason: "Winter wedding with an open bar: one more bartender and coat staff." });
+    const { result, trace } = await runToResult(input, { today: TODAY, model: createOpenRouterModel(cfg, more.fetcher) });
+    const asked = more.asked.find((a) => a.agent === "day")!.user;
+    expect(asked).toContain(`"bartenders":${rules.result.dayRun.first.staffing.bartenders}`);
+    expect(result.dayRun.first.staffing.bartenders).toBe(5);
+    expect(result.dayRun.first.logistics.coatCheck).toBe(4);
+    // Counts the model left out stay as the rules planned them.
+    expect(result.dayRun.first.staffing.servers).toBe(rules.result.dayRun.first.staffing.servers);
+    expect(result.dayRun.first.staffing.why.reason).toContain("Winter wedding");
+    expect(trace.some((e) => e.t === "log" && e.tool === "test-model + Staffing planner")).toBe(true);
+
+    const huge = replies({ staffing: { bartenders: 20_000, servers: 0 }, reason: "" });
+    const clamped = (await runToResult(input, { today: TODAY, model: createOpenRouterModel(cfg, huge.fetcher) })).result.dayRun.first.staffing;
+    expect(clamped.bartenders).toBe(120 * 4);
+    expect(clamped.servers).toBe(1);
+
+    const broken = replies({ staffing: { bartenders: "lots" } });
+    const fallback = await runToResult(input, { today: TODAY, model: createOpenRouterModel(cfg, broken.fetcher) });
+    expect(fallback.result.dayRun.first.staffing).toEqual(rules.result.dayRun.first.staffing);
+    expect(fallback.trace.some((e) => e.t === "log" && e.tool === "Staffing planner")).toBe(true);
   });
 
   it("falls back to the rules engine when the model returns nonsense", async () => {

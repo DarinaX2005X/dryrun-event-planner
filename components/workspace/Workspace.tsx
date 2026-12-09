@@ -7,10 +7,11 @@ import { initialRun, reduceRun, type RunState } from "@/lib/client/runState";
 import type { AgentName, Draft, EventInputDraft, ItemId, PlanResult, TraceEvent } from "@/lib/domain";
 import { formatDay } from "@/lib/tools/dates";
 import { BriefForm } from "./BriefForm";
-import { EVENT_LABEL, parseStoredForm, sampleForm, serverErrors, validateBrief, type BriefForm as Form, type FieldErrors } from "./brief";
+import { EVENT_LABEL, formFromDraft, parseStoredForm, sampleForm, serverErrors, validateBrief, type BriefForm as Form, type FieldErrors } from "./brief";
 import { DayRunView } from "./DayRunView";
 import { PART_NAME, PartPage } from "./PlanPages";
-import { ResultSlot } from "./ResultSlot";
+import { PlanSheet } from "@/components/result";
+import type { Curveball } from "@/lib/agents/mastermind";
 import "./workspace.css";
 
 const STORE = "dryrun.brief";
@@ -39,6 +40,8 @@ export function Workspace({ sample: sampleParam }: { sample?: string }) {
   const [focus, setFocus] = useState<Focus>("budget");
   const [serverMode, setServerMode] = useState<"live" | "offline">();
   const [view, setView] = useState<"brief" | "work">("brief");
+  const [before, setBefore] = useState<PlanResult>();
+  const [changeError, setChangeError] = useState<string>();
   const busy = useRef(false);
   const ctrl = useRef<AbortController | null>(null);
   const deskEnd = useRef<HTMLOListElement>(null);
@@ -91,13 +94,14 @@ export function Workspace({ sample: sampleParam }: { sample?: string }) {
   }, []);
 
   const start = useCallback(
-    async (body: PlanRequestBody) => {
+    async (body: PlanRequestBody, previous?: PlanResult) => {
       if (busy.current) return;
       busy.current = true;
       ctrl.current?.abort();
       const c = new AbortController();
       ctrl.current = c;
       setAlert(undefined);
+      setChangeError(undefined);
       setInput(body.input);
       setFirst({});
       setFocus("budget");
@@ -107,6 +111,13 @@ export function Workspace({ sample: sampleParam }: { sample?: string }) {
       const out = await streamPlan(body, onEvent, c.signal);
       busy.current = false;
       if (out.ok || out.kind === "aborted") return;
+      if (previous) {
+        // A change that could not start leaves the plan as it was.
+        setRun({ ...initialRun, status: "done", result: previous, brief: previous.brief });
+        setBefore(undefined);
+        setChangeError(`${out.error} Your plan is unchanged.`);
+        return;
+      }
       setRun(initialRun);
       setView("brief");
       setErrors(serverErrors(out.fields));
@@ -125,15 +136,32 @@ export function Workspace({ sample: sampleParam }: { sample?: string }) {
       window.requestAnimationFrame(() => (document.querySelector(`[name="${firstKey}"]`) as HTMLElement | null)?.focus());
       return;
     }
+    setBefore(undefined);
     void start({ input: draft });
   };
 
-  const decide = (result: PlanResult, label: string, patch: PlanResult["escalations"][number]["options"][number]["patch"]) =>
-    void start(changeRequest(result, { kind: "decision", label, patch }));
+  // A curveball or a decision re-plans in front of the person; the plan before it stays for the diff and Undo.
+  const onCurveball = (ball: Curveball) => {
+    const current = run.result;
+    if (!current || busy.current) return;
+    setBefore(current);
+    void start(changeRequest(current, ball), current);
+  };
+
+  const onRestore = () => {
+    if (!before) return;
+    setRun((s) => ({ ...s, status: "done", result: before }));
+    setBefore(undefined);
+  };
 
   const editBrief = () => {
     ctrl.current?.abort();
     busy.current = false;
+    if (run.result) {
+      setForm(formFromDraft(run.result.input));
+      setSample("");
+    }
+    setBefore(undefined);
     setView("brief");
     setRun(initialRun);
   };
@@ -168,7 +196,14 @@ export function Workspace({ sample: sampleParam }: { sample?: string }) {
             </dl>
           )}
         </div>
-        {mode && <ModePlate mode={mode} detail={mode === "live" ? (run.model ?? undefined) : "rules engine, no key needed"} />}
+        <div className="ws-actions">
+          {view === "work" && (
+            <Button variant="secondary" onClick={editBrief}>
+              Change the brief
+            </Button>
+          )}
+          {mode && <ModePlate mode={mode} detail={mode === "live" ? (run.model ?? undefined) : "rules engine, no key needed"} />}
+        </div>
       </header>
 
       <div className="scene">
@@ -208,16 +243,7 @@ export function Workspace({ sample: sampleParam }: { sample?: string }) {
         <div className="stage ws-stage">
           {view === "brief" ? (
             <div className="ws-brief">
-              <BriefForm
-                form={form}
-                sample={sample}
-                errors={errors}
-                alert={alert}
-                pending={running}
-                onField={onField}
-                onSample={onSample}
-                onSubmit={submit}
-              />
+              <BriefForm form={form} sample={sample} errors={errors} alert={alert} pending={running} onField={onField} onSample={onSample} onSubmit={submit} />
               <WaitingPages />
             </div>
           ) : (
@@ -235,59 +261,65 @@ export function Workspace({ sample: sampleParam }: { sample?: string }) {
                 </div>
               )}
 
-              {run.escalations.map((e) => (
-                <section className="ws-decide" key={e.question} aria-labelledby={`decide-${e.itemId}`}>
-                  <Call kind="yours" word="Needs your decision" />
-                  <h2 className="ws-decide__q display" id={`decide-${e.itemId}`}>
-                    {e.question}
-                  </h2>
-                  <p className="ws-lead">{e.detail}</p>
-                  <div className="ws-decide__opts">
-                    {e.options.map((o, i) => (
-                      <Button
-                        key={o.label}
-                        variant={i === 0 ? "primary" : "secondary"}
-                        pending={!run.result}
-                        onClick={() => run.result && decide(run.result, o.label, o.patch)}
-                      >
-                        {o.label}
-                      </Button>
-                    ))}
-                  </div>
-                </section>
-              ))}
+              {/* While the run finishes the question shows here; the finished plan carries it with its options. */}
+              {!run.result &&
+                run.escalations.map((e) => (
+                  <section className="ws-decide" key={e.question} aria-labelledby={`decide-${e.itemId}`}>
+                    <Call kind="yours" word="Needs your decision" />
+                    <h2 className="ws-decide__q display" id={`decide-${e.itemId}`}>
+                      {e.question}
+                    </h2>
+                    <p className="ws-lead">{e.detail}</p>
+                    <ul className="ws-decide__opts" aria-label="Your options">
+                      {e.options.map((o) => (
+                        <li className="ws-job__meta" key={o.label}>
+                          {o.label}
+                        </li>
+                      ))}
+                    </ul>
+                  </section>
+                ))}
 
-              {run.result && <ResultSlot result={run.result} onEdit={editBrief} />}
+              {changeError && (
+                <p className="ws-alert" role="alert">
+                  <span aria-hidden="true">!</span>
+                  {changeError}
+                </p>
+              )}
 
-              <div className={run.result ? "ws-record" : "ws-stage"}>
-                {run.result && <h2 className="ws-title display">How the agents checked it</h2>}
-                {brief ? <Board run={run} /> : <p className="ws-lead">Mastermind is reading the brief and splitting it into parts.</p>}
+              {run.result && (
+                <PlanSheet result={run.result} before={before} onCurveball={onCurveball} changing={running} onRestore={before ? onRestore : undefined} />
+              )}
 
-                {run.dayRuns.length > 0 && focus === "day" && <DayRunView runs={run.dayRuns} fixer={fixer} finished={!running} />}
+              {(run.lines.length > 0 || running) && (
+                <div className={run.result ? "ws-record" : "ws-stage"}>
+                  {run.result && <h2 className="ws-title display">How the agents checked it</h2>}
+                  {brief ? <Board run={run} /> : <p className="ws-lead">Mastermind is reading the brief and splitting it into parts.</p>}
 
-                {brief && shownInput && (
-                  <div className="ws-pages">
-                    {(() => {
-                      const main: ItemId = focus === "budget" || focus === "schedule" || focus === "checklist" ? focus : "budget";
-                      const order: ItemId[] = [main, ...(["budget", "schedule", "checklist"] as ItemId[]).filter((x) => x !== main)];
-                      const props = { run, today: brief.context.today, budget: shownInput.budget, currency: shownInput.currency };
-                      const items = order.map((id) => brief.items.find((i) => i.id === id)).filter((x) => !!x);
-                      return (
-                        <>
-                          <div className="scene__main">{items[0] && <PartPage item={items[0]} first={first[items[0].id]} {...props} />}</div>
-                          <div className="scene__side">
-                            {items.slice(1).map((it) => (
-                              <PartPage key={it.id} item={it} first={first[it.id]} compact {...props} />
-                            ))}
-                          </div>
-                        </>
-                      );
-                    })()}
-                  </div>
-                )}
+                  {run.dayRuns.length > 0 && <DayRunView runs={run.dayRuns} fixer={fixer} finished={!running} />}
 
-                {run.dayRuns.length > 0 && focus !== "day" && <DayRunView runs={run.dayRuns} fixer={fixer} finished={!running} />}
-              </div>
+                  {brief && shownInput && (
+                    <div className="ws-pages">
+                      {(() => {
+                        const main: ItemId = focus === "budget" || focus === "schedule" || focus === "checklist" ? focus : "budget";
+                        const order: ItemId[] = [main, ...(["budget", "schedule", "checklist"] as ItemId[]).filter((x) => x !== main)];
+                        const props = { run, today: brief.context.today, budget: shownInput.budget, currency: shownInput.currency };
+                        const items = order.map((id) => brief.items.find((i) => i.id === id)).filter((x) => !!x);
+                        return (
+                          <>
+                            <div className="scene__main">{items[0] && <PartPage item={items[0]} first={first[items[0].id]} {...props} />}</div>
+                            <div className="scene__side">
+                              {items.slice(1).map((it) => (
+                                <PartPage key={it.id} item={it} first={first[it.id]} compact {...props} />
+                              ))}
+                            </div>
+                          </>
+                        );
+                      })()}
+                    </div>
+                  )}
+                </div>
+              )}
             </>
           )}
         </div>

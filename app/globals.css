@@ -1,71 +1,82 @@
 /* ==========================================================================
    Dry Run: tokens and base. Decisions and reasons live in .vibemachina/DESIGN.md.
-   World: a show in rehearsal. The dark prompt desk (agents) and the lit stage
-   where the plan's pages stand. Revised pages come on coloured paper stock,
-   in the production order White, Blue, Pink, Yellow, Green.
+   World: the fitter's bench. Before anything is cut, it is measured against a
+   hard limit: "measure twice, cut once". Every part of an event plan has such a
+   limit (the budget, the end of the venue hire, the event date), and Dry Run
+   lays each part along a measuring tape and marks where it runs past the limit.
+   The bench is a dark green cutting mat under one lamp from the upper left.
+   The tape is the one yellow thing, and the limit mark is red, as on a real tape.
    Nobody types a raw colour, size, gap, radius or duration outside this file.
    ========================================================================== */
 
 :root {
-  /* ---- Desk: the dark around the stage (backstage, prompt corner) ---- */
-  --field: #17161a; /* page background */
-  --field-raised: #222026; /* desk panels, fields on the dark */
-  --field-inset: #0f0e11; /* wells, the run-sheet track */
-  --field-line: rgba(241, 237, 229, 0.12); /* the one rule on dark */
-  --field-line-strong: rgba(241, 237, 229, 0.24); /* field borders at rest */
+  /* ---- The bench: dark green cutting mat, never pure black ---- */
+  --field: #121a17; /* page background */
+  --field-raised: #1a2420; /* a board lying on the mat: plan parts, the desk */
+  --field-inset: #0c1210; /* wells: inputs, the tape's track */
+  --field-line: rgba(232, 238, 226, 0.12); /* the one rule on the bench */
+  --field-line-strong: rgba(232, 238, 226, 0.28); /* input borders at rest */
 
-  --on-field: #f1ede5; /* 15.4:1 on field */
-  --on-field-2: #b8b2a8; /* 8.6:1 secondary */
-  --on-field-3: #948e85; /* 5.6:1 on field, 5.0:1 on raised: quiet notes only */
+  --on-field: #eceee6; /* 15.6:1 on field */
+  --on-field-2: #b3bdb3; /* 9.6:1 secondary */
+  --on-field-3: #8f9a91; /* 6.2:1 on field, 5.7:1 on raised: quiet notes only */
 
-  /* ---- Light: tungsten work light on the stage, blue running light at the desk ---- */
-  --tungsten: #ffcf8a;
-  --stage-light: radial-gradient(70% 60% at 62% -8%, rgba(255, 207, 138, 0.16), rgba(255, 207, 138, 0.05) 45%, transparent 75%);
-  --desk-light: radial-gradient(90% 50% at 0% 0%, rgba(90, 120, 255, 0.1), transparent 70%);
+  /* ---- The tape: the measuring blade. Accent with two jobs: the measure and the main action ---- */
+  --tape: #f4cb2e; /* blade, primary button fill */
+  --tape-press: #e0b718;
+  --tape-bright: #f7d658; /* accent text and focus on the bench, 12.4:1 */
+  --on-tape: #17140a; /* graduations and text on the blade, 12.0:1 */
+  --tape-track: rgba(244, 203, 46, 0.14); /* where the blade would run: retracted length */
 
-  /* ---- Paper stock: the plan's pages. Round of revision picks the stock ---- */
-  --paper-white: #f5f1e8; /* first draft */
-  --paper-blue: #d9e5f4; /* revised once */
-  --paper-pink: #f5d5dd; /* revised twice */
-  --paper-yellow: #f3e5a5; /* three times */
-  --paper-green: #d5e8cc; /* four and more */
-  --paper-edge: rgba(29, 27, 26, 0.14); /* the one rule on paper */
+  /* ---- Marks on the tape (semantic). Always with their word, never colour alone ---- */
+  --hold: #ff6a55; /* the limit mark and what runs past it: sent back, breaks the day. 6.6:1 on field */
+  --hold-fill: #e0412c; /* overflow length on the blade */
+  --go: #7dd3a0; /* fits: approved, adds up. 10.4:1 on field */
+  --standby: #a9c0ee; /* pencil graphite: being checked now. 10.2:1 on field */
+  --pencil: rgba(236, 238, 230, 0.5); /* earlier measurement left on the tape */
 
-  --ink: #1d1b1a; /* 12.6:1 or more on every stock */
-  --ink-2: #4a453e; /* 7.0:1 or more on every stock */
+  /* ---- Lamp: one warm lamp above the bench, upper left ---- */
+  --lamp-light: radial-gradient(80% 60% at 18% -12%, rgba(255, 236, 190, 0.09), rgba(255, 236, 190, 0.02) 50%, transparent 78%);
+  --board-light: linear-gradient(160deg, rgba(255, 244, 214, 0.045), transparent 42%);
 
-  /* ---- Accent: Primary Blue gel. One job: the main action and "this is live now" ---- */
-  --gel: #3a5fe0; /* button fill, white text 5.4:1 */
-  --gel-press: #2f4fc4;
-  --gel-bright: #8eaaff; /* accent text and focus on the dark, 8.0:1 */
-  --gel-ink: #2445b8; /* accent text and focus on paper, 5.9:1 or more */
+  /* ---- Compatibility aliases for screens built on the first kit. New code uses the names above ---- */
+  --gel: var(--tape);
+  --gel-press: var(--tape-press);
+  --gel-bright: var(--tape-bright);
+  --gel-ink: var(--tape-bright);
+  --tungsten: var(--tape); /* the "now" line of the run */
+  --ink: var(--on-field);
+  --ink-2: var(--on-field-2);
+  --hold-ink: var(--hold);
+  --go-ink: var(--go);
+  --standby-ink: var(--standby);
+  --paper-white: var(--field-raised);
+  --paper-blue: var(--field-raised);
+  --paper-pink: var(--field-raised);
+  --paper-yellow: var(--field-raised);
+  --paper-green: var(--field-raised);
+  --paper-edge: var(--field-line);
+  --desk-light: var(--board-light);
+  --stage-light: var(--lamp-light);
 
-  /* ---- Calls (semantic). Always with their word, never colour alone ---- */
-  --hold: #ff6b7d; /* on dark 6.6:1 */
-  --hold-ink: #a81c33; /* on paper 5.4:1 or more */
-  --hold-fill: #d92c45;
-  --go: #62cf94; /* on dark 9.3:1 */
-  --go-ink: #1a6b41; /* on paper 4.8:1 or more */
-  --standby: #f0b54a; /* on dark 9.8:1 */
-  --standby-ink: #7a4f00; /* on paper 5.2:1 or more */
-
-  /* ---- Type ---- */
+  /* ---- Type: Anybody is the tape's numerals (condensed, heavy); Schibsted Grotesk is what people read and type ---- */
   --font-d: var(--font-display), "Arial Narrow", system-ui, sans-serif;
   --font-t: var(--font-text), system-ui, -apple-system, "Segoe UI", sans-serif;
 
-  --t-hero: 700 clamp(56px, 9vw, 112px) / 0.9 var(--font-d); /* landing headline, the result's total */
-  --t-figure: 700 clamp(40px, 5vw, 56px) / 1 var(--font-d); /* the subject number of a block */
-  --t-title: 700 32px / 1.05 var(--font-d); /* screen title */
-  --t-time: 700 22px / 1 var(--font-d); /* run-sheet times, due dates */
-  --t-heading: 700 20px / 1.25 var(--font-t); /* section and page headings */
+  --t-hero: 700 clamp(56px, 9vw, 120px) / 0.9 var(--font-d); /* landing headline, the result's total */
+  --t-figure: 700 clamp(40px, 5vw, 60px) / 1 var(--font-d); /* the subject number of a block */
+  --t-title: 700 34px / 1.05 var(--font-d); /* screen title */
+  --t-time: 700 22px / 1 var(--font-d); /* times on the run, due dates */
+  --t-amount: 700 19px / 1.3 var(--font-d); /* money and counts in rows */
+  --t-heading: 700 20px / 1.25 var(--font-t); /* part and section headings */
   --t-body: 400 16px / 1.5 var(--font-t); /* reading text, values */
-  --t-label: 700 14px / 1.35 var(--font-t); /* field labels, call words, buttons small */
-  --t-note: 400 14px / 1.45 var(--font-t); /* helper, notes, evidence lines */
-  --t-amount: 700 19px / 1.3 var(--font-d); /* money and counts in rows: Anybody, tabular, never the text face */
-  --wdth-display: 72; /* Anybody width axis for every display role */
-  --wdth-amount: 88; /* a little wider in rows so long sums stay readable */
+  --t-label: 700 14px / 1.35 var(--font-t); /* labels, call words, agent names */
+  --t-note: 400 14px / 1.45 var(--font-t); /* help, evidence, second lines */
+  --t-scale: 700 12px / 1 var(--font-d); /* numerals printed on the blade, never prose */
+  --wdth-display: 72;
+  --wdth-amount: 88;
 
-  /* ---- Space: 4-step scale ---- */
+  /* ---- Space ---- */
   --s-1: 4px;
   --s-2: 8px;
   --s-3: 12px;
@@ -76,24 +87,29 @@
   --s-8: 64px;
   --s-9: 96px;
 
-  /* ---- Geometry: paper is cut square, one corner for everything ---- */
-  --corner: 3px;
-  --lamp: 50%; /* the only round thing: cue lamps and agent seals */
+  /* ---- Geometry: a tape case and a cut board have the same small round ---- */
+  --corner: 4px;
+  --lamp: 50%; /* round things: the agent's hand, the call mark */
   --target: 44px;
   --content: 1240px;
-  --desk-width: 360px;
+  --desk-width: 340px;
   --reading: 68ch;
+  --blade: 28px; /* height of the tape blade in the Measure */
+  --blade-edge: 6px; /* the tape along the top edge of a plan part */
 
-  /* ---- Shadows: one light from above, slightly left; shadows fall down-right ---- */
-  --lie: 0 1px 0 rgba(0, 0, 0, 0.55), 0 10px 24px -10px rgba(0, 0, 0, 0.55); /* a page lying on the stage */
+  /* ---- Shadows: one lamp, upper left; boards cast down and right onto the mat ---- */
+  --lie: 0 1px 0 rgba(0, 0, 0, 0.45), 0 18px 36px -20px rgba(0, 0, 0, 0.8);
+  --lift: 0 2px 0 rgba(0, 0, 0, 0.5), 0 24px 44px -18px rgba(0, 0, 0, 0.85);
 
-  /* ---- Motion: pages are pulled, replaced and filed ---- */
-  --ease-file: cubic-bezier(0.2, 0.7, 0.2, 1); /* heavy: a page settles */
-  --ease-snap: cubic-bezier(0.3, 1.4, 0.5, 1); /* light: a lamp, a check */
+  /* ---- Motion: the tape pulls out and snaps back; boards slide onto the bench ---- */
+  --ease-pull: cubic-bezier(0.2, 0.75, 0.25, 1); /* heavy: a length is pulled and settles */
+  --ease-snap: cubic-bezier(0.3, 1.45, 0.5, 1); /* light: a tick, a check, the tape snapping back */
+  --ease-file: var(--ease-pull);
   --d-press: 100ms;
   --d-hover: 160ms;
   --d-local: 220ms;
-  --d-page: 360ms;
+  --d-page: 380ms;
+  --d-pull: 900ms; /* the tape pulled to its length */
 }
 
 /* ---- Base ---- */
@@ -113,11 +129,9 @@ html {
 body {
   margin: 0;
   min-height: 100vh;
-  background: var(--stage-light), var(--field);
+  background: var(--lamp-light), var(--field);
   color: var(--on-field);
   font: var(--t-body);
-  /* no global tabular-nums: in Schibsted it also widens commas and periods in prose.
-     Figures that are compared get it from --t-amount, --t-time and the display roles. */
   -webkit-font-smoothing: antialiased;
 }
 
@@ -152,31 +166,30 @@ svg {
   max-width: 100%;
 }
 
+/* Links: tape-yellow text with a hairline that thickens on hover */
 a {
-  color: var(--gel-bright);
-  text-decoration: none;
-  border-bottom: 1px solid currentColor;
+  color: var(--tape-bright);
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 3px;
   transition:
     color var(--d-hover) ease,
-    border-color var(--d-hover) ease;
+    text-decoration-thickness var(--d-hover) ease;
 }
 a:hover {
   color: var(--on-field);
+  text-decoration-thickness: 2px;
 }
 
 ::selection {
-  background: var(--gel);
-  color: #fff;
+  background: var(--tape);
+  color: var(--on-tape);
 }
 
-/* Focus: always visible, accent on dark, accent ink on paper */
 :focus-visible {
-  outline: 2px solid var(--gel-bright);
+  outline: 2px solid var(--tape-bright);
   outline-offset: 2px;
   border-radius: var(--corner);
-}
-.paper :focus-visible {
-  outline-color: var(--gel-ink);
 }
 
 .sr-only {
@@ -197,28 +210,27 @@ a:hover {
   top: -100px;
   z-index: 100;
   padding: var(--s-3) var(--s-4);
-  background: var(--gel);
-  color: #fff;
+  background: var(--tape);
+  color: var(--on-tape);
   font: var(--t-label);
-  border: 0;
   border-radius: var(--corner);
 }
 .skip:focus {
   top: var(--s-4);
 }
 
-/* Display voice helper: every display role uses the same width */
+/* The display voice: the numerals of the tape */
 .display {
+  font-family: var(--font-d);
   font-variation-settings: "wdth" var(--wdth-display);
   font-variant-numeric: tabular-nums lining-nums;
   letter-spacing: -0.01em;
 }
 
 /* ==========================================================================
-   Primitives (components/kit/Controls.tsx)
+   Controls (components/kit/Controls.tsx)
    ========================================================================== */
 
-/* ---- Button: primary = gel fill, secondary = outlined on dark, quiet = text ---- */
 .btn {
   position: relative;
   display: inline-flex;
@@ -232,6 +244,7 @@ a:hover {
   font: var(--t-label);
   font-size: 16px;
   cursor: pointer;
+  text-decoration: none;
   transition:
     background-color var(--d-hover) ease,
     border-color var(--d-hover) ease,
@@ -240,33 +253,48 @@ a:hover {
     box-shadow var(--d-hover) ease;
   -webkit-tap-highlight-color: transparent;
 }
-.btn:active:not([aria-disabled="true"]):not(:disabled) {
+.btn:active:not([aria-disabled="true"]):not(:disabled),
+.btn.is-press {
   transform: translateY(1px) scale(0.985);
 }
-.btn[aria-disabled="true"],
+.btn[aria-disabled="true"]:not([aria-busy="true"]),
 .btn:disabled {
   cursor: not-allowed;
-  opacity: 0.5;
+  opacity: 0.45;
 }
 .btn--wide {
   width: 100%;
 }
 
+/* Primary: a strip of blade. On hover its graduations slide in from the left edge, as if the tape is pulled */
 .btn--primary {
-  background: var(--gel);
-  color: #fff;
-  box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.18),
-    0 6px 18px -8px rgba(58, 95, 224, 0.8);
+  background: var(--tape);
+  color: var(--on-tape);
+  overflow: hidden;
+  box-shadow: var(--lie);
 }
-.btn--primary:hover:not([aria-disabled="true"]):not(:disabled) {
-  background: #4a6cf0;
-  box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.22),
-    0 10px 26px -8px rgba(58, 95, 224, 0.95);
+.btn--primary::before {
+  content: "";
+  position: absolute;
+  inset: 0 0 auto 0;
+  height: 7px;
+  background: repeating-linear-gradient(90deg, rgba(23, 20, 10, 0.55) 0 1px, transparent 1px 8px);
+  transform: translateX(-100%);
+  transition: transform var(--d-local) var(--ease-pull);
+  pointer-events: none;
 }
-.btn--primary:active:not([aria-disabled="true"]):not(:disabled) {
-  background: var(--gel-press);
+.btn--primary:hover:not([aria-disabled="true"]):not(:disabled)::before,
+.btn--primary.is-hover::before {
+  transform: translateX(0);
+}
+.btn--primary:hover:not([aria-disabled="true"]):not(:disabled),
+.btn--primary.is-hover {
+  background: var(--tape-bright);
+  box-shadow: var(--lift);
+}
+.btn--primary:active:not([aria-disabled="true"]):not(:disabled),
+.btn--primary.is-press {
+  background: var(--tape-press);
 }
 
 .btn--secondary {
@@ -274,9 +302,10 @@ a:hover {
   border-color: var(--field-line-strong);
   color: var(--on-field);
 }
-.btn--secondary:hover:not([aria-disabled="true"]):not(:disabled) {
-  border-color: var(--on-field-2);
-  background: rgba(241, 237, 229, 0.05);
+.btn--secondary:hover:not([aria-disabled="true"]):not(:disabled),
+.btn--secondary.is-hover {
+  border-color: var(--tape-bright);
+  color: var(--tape-bright);
 }
 
 .btn--quiet {
@@ -284,44 +313,40 @@ a:hover {
   color: var(--on-field-2);
   padding: 0 var(--s-3);
 }
-.btn--quiet:hover:not([aria-disabled="true"]):not(:disabled) {
+.btn--quiet:hover:not([aria-disabled="true"]):not(:disabled),
+.btn--quiet.is-hover {
   color: var(--on-field);
-  background: rgba(241, 237, 229, 0.06);
+  background: rgba(236, 238, 230, 0.07);
 }
 
-/* On paper the secondary and quiet buttons switch to ink */
-.paper .btn--secondary {
-  border-color: rgba(29, 27, 26, 0.35);
-  color: var(--ink);
-}
-.paper .btn--secondary:hover:not([aria-disabled="true"]):not(:disabled) {
-  border-color: var(--ink);
-  background: rgba(29, 27, 26, 0.05);
-}
-.paper .btn--quiet {
-  color: var(--ink-2);
-}
-.paper .btn--quiet:hover:not([aria-disabled="true"]):not(:disabled) {
-  color: var(--ink);
-  background: rgba(29, 27, 26, 0.06);
-}
-
-/* Pending: the label stays, a running lamp replaces nothing and moves nothing */
 .btn[aria-busy="true"] {
   cursor: progress;
 }
+/* Pending: a short length of blade runs back and forth under the label */
 .btn__lamp {
-  width: 8px;
-  height: 8px;
-  border-radius: var(--lamp);
+  position: absolute;
+  left: 0;
+  bottom: 0;
+  width: 34%;
+  height: 3px;
   background: currentColor;
-  animation: lamp-run 900ms ease-in-out infinite;
+  opacity: 0.7;
+  animation: blade-run 1100ms var(--ease-pull) infinite alternate;
+}
+@keyframes blade-run {
+  from {
+    transform: translateX(0);
+  }
+  to {
+    transform: translateX(195%);
+  }
 }
 
-/* ---- Field: label above, help or error below, input keeps what was typed ---- */
+/* ---- Field ---- */
 .field {
   display: grid;
   gap: var(--s-2);
+  align-content: start;
 }
 .field__label {
   font: var(--t-label);
@@ -329,8 +354,8 @@ a:hover {
 }
 .field__control {
   width: 100%;
-  min-height: var(--target);
-  padding: var(--s-2) var(--s-3);
+  min-height: 48px;
+  padding: var(--s-3) var(--s-4);
   background: var(--field-inset);
   border: 1px solid var(--field-line-strong);
   border-radius: var(--corner);
@@ -338,36 +363,54 @@ a:hover {
   font: var(--t-body);
   transition:
     border-color var(--d-hover) ease,
-    background-color var(--d-hover) ease;
+    box-shadow var(--d-hover) ease;
 }
 .field__control::placeholder {
   color: var(--on-field-3);
 }
-.field__control:hover {
-  border-color: var(--on-field-3);
+.field__control:hover,
+.field__control.is-hover {
+  border-color: var(--on-field-2);
 }
-.field__control:focus-visible {
-  outline: 2px solid var(--gel-bright);
-  outline-offset: 0;
-  border-color: transparent;
+.field__control:focus-visible,
+.field__control.is-focus {
+  outline: none;
+  border-color: var(--tape-bright);
+  box-shadow: 0 0 0 1px var(--tape-bright);
 }
 .field__control[aria-invalid="true"] {
   border-color: var(--hold);
+  box-shadow: 0 0 0 1px var(--hold);
+}
+.field__control:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+.field__control--figure {
+  font: var(--t-amount);
+  font-size: 22px;
+  font-variation-settings: "wdth" var(--wdth-amount);
+  font-variant-numeric: tabular-nums;
 }
 select.field__control {
   appearance: none;
   padding-right: var(--s-7);
   background-image: linear-gradient(45deg, transparent 50%, var(--on-field-2) 50%), linear-gradient(135deg, var(--on-field-2) 50%, transparent 50%);
   background-position:
-    calc(100% - 20px) 50%,
-    calc(100% - 14px) 50%;
+    calc(100% - 22px) 50%,
+    calc(100% - 16px) 50%;
   background-size: 6px 6px;
   background-repeat: no-repeat;
+  cursor: pointer;
 }
-.field__control--figure {
-  font: var(--t-time);
-  font-variation-settings: "wdth" var(--wdth-display);
-  font-size: 24px;
+input[type="date"].field__control::-webkit-calendar-picker-indicator,
+input[type="time"].field__control::-webkit-calendar-picker-indicator {
+  filter: invert(0.85) sepia(0.2);
+  cursor: pointer;
+}
+textarea.field__control {
+  min-height: 96px;
+  resize: vertical;
 }
 .field__help {
   font: var(--t-note);
@@ -376,19 +419,22 @@ select.field__control {
 .field__error {
   display: flex;
   gap: var(--s-2);
-  align-items: baseline;
   font: var(--t-note);
   color: var(--hold);
 }
+.field__error > span {
+  font-weight: 700;
+}
 
-/* ---- Choice: a set of options sharing one structure (event type, currency, scenario) ---- */
+/* ---- Choice: options laid out as lengths on the bench; the picked one gets the blade under it ---- */
 .choice {
+  border: 0;
+  margin: 0;
+  padding: 0;
+  min-width: 0;
   display: flex;
   flex-wrap: wrap;
   gap: var(--s-2);
-  border: 0;
-  padding: 0;
-  margin: 0;
 }
 .choice__opt {
   position: relative;
@@ -397,10 +443,12 @@ select.field__control {
   position: absolute;
   opacity: 0;
   inset: 0;
+  margin: 0;
   cursor: pointer;
 }
 .choice__face {
-  display: flex;
+  position: relative;
+  display: inline-flex;
   align-items: center;
   gap: var(--s-2);
   min-height: var(--target);
@@ -409,6 +457,7 @@ select.field__control {
   border-radius: var(--corner);
   color: var(--on-field-2);
   font: var(--t-label);
+  overflow: hidden;
   transition:
     border-color var(--d-hover) ease,
     color var(--d-hover) ease,
@@ -417,133 +466,227 @@ select.field__control {
 .choice__mark {
   width: 10px;
   height: 10px;
-  border-radius: var(--lamp);
   border: 2px solid currentColor;
+  border-radius: 2px;
   transition:
-    background-color var(--d-hover) var(--ease-snap),
-    transform var(--d-hover) var(--ease-snap);
+    background-color var(--d-hover) ease,
+    transform var(--d-local) var(--ease-snap);
+}
+.choice__face::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 4px;
+  background: var(--tape);
+  transform: scaleX(0);
+  transform-origin: left;
+  transition: transform var(--d-local) var(--ease-pull);
 }
 .choice__opt:hover .choice__face {
+  border-color: var(--on-field-2);
   color: var(--on-field);
-  border-color: var(--on-field-3);
 }
 .choice__opt input:checked + .choice__face {
+  border-color: var(--tape);
   color: var(--on-field);
-  border-color: var(--gel-bright);
-  background: rgba(58, 95, 224, 0.16);
+  background: rgba(244, 203, 46, 0.08);
+}
+.choice__opt input:checked + .choice__face::after {
+  transform: scaleX(1);
 }
 .choice__opt input:checked + .choice__face .choice__mark {
-  background: var(--gel-bright);
-  border-color: var(--gel-bright);
-  transform: scale(1.1);
+  background: var(--tape);
+  border-color: var(--tape);
+  transform: rotate(45deg) scale(0.9);
 }
 .choice__opt input:focus-visible + .choice__face {
-  outline: 2px solid var(--gel-bright);
+  outline: 2px solid var(--tape-bright);
   outline-offset: 2px;
 }
 
 /* ==========================================================================
-   Product objects (components/kit/*)
+   Calls: the state word with its mark (components/kit/Call.tsx)
+   The mark is a small piece of the tape's own vocabulary:
+   waiting = an empty tick, drafting = the blade running, checking = a pencil tick,
+   sent back = the red limit mark, approved = a tick that lands, your decision = the blade stopped at the mark.
    ========================================================================== */
 
-/* ---- Cue lamp + call word: the state of anything ---- */
 .call {
   display: inline-flex;
   align-items: center;
   gap: var(--s-2);
   font: var(--t-label);
   color: var(--on-field-2);
+  white-space: nowrap;
 }
 .call__lamp {
   position: relative;
-  width: 10px;
-  height: 10px;
-  border-radius: var(--lamp);
-  border: 2px solid currentColor;
   flex: none;
+  width: 14px;
+  height: 14px;
 }
-.call--queued {
-  color: var(--on-field-3);
+.call__lamp::before,
+.call__lamp::after {
+  content: "";
+  position: absolute;
 }
+/* waiting: a dashed length not yet pulled */
+.call--queued .call__lamp::before {
+  left: 0;
+  right: 0;
+  top: 6px;
+  height: 2px;
+  background: repeating-linear-gradient(90deg, currentColor 0 3px, transparent 3px 5px);
+}
+/* drafting: a short blade running */
 .call--drafting {
   color: var(--on-field);
 }
-.call--drafting .call__lamp {
-  border-style: dotted;
-  animation: lamp-spin 2.4s linear infinite;
+.call--drafting .call__lamp::before {
+  left: 0;
+  top: 5px;
+  width: 6px;
+  height: 4px;
+  background: var(--tape);
+  animation: call-run 900ms var(--ease-pull) infinite alternate;
 }
+@keyframes call-run {
+  to {
+    transform: translateX(8px);
+  }
+}
+/* checking: the pencil tick across the blade */
 .call--standby {
   color: var(--standby);
 }
-.call--standby .call__lamp {
-  background: currentColor;
-  animation: lamp-breathe 1.6s ease-in-out infinite;
+.call--standby .call__lamp::before {
+  left: 0;
+  right: 0;
+  top: 5px;
+  height: 4px;
+  background: rgba(169, 192, 238, 0.35);
 }
+.call--standby .call__lamp::after {
+  left: 6px;
+  top: 1px;
+  width: 2px;
+  height: 12px;
+  background: currentColor;
+  animation: call-pencil 1400ms ease-in-out infinite alternate;
+}
+@keyframes call-pencil {
+  from {
+    transform: translateX(-5px);
+  }
+  to {
+    transform: translateX(5px);
+  }
+}
+/* sent back: the blade runs past the red limit mark */
 .call--hold {
   color: var(--hold);
 }
-.call--hold .call__lamp {
-  background: currentColor;
-  box-shadow: 0 0 0 3px rgba(255, 107, 125, 0.22);
+.call--hold .call__lamp::before {
+  left: 0;
+  top: 5px;
+  width: 14px;
+  height: 4px;
+  background: linear-gradient(90deg, var(--tape) 0 55%, var(--hold-fill) 55%);
 }
+.call--hold .call__lamp::after {
+  left: 7px;
+  top: 0;
+  width: 2px;
+  height: 14px;
+  background: var(--hold);
+}
+/* approved: the blade ends inside the mark, with room to spare */
 .call--go {
   color: var(--go);
 }
-.call--go .call__lamp {
-  background: currentColor;
+.call--go .call__lamp::before {
+  left: 0;
+  top: 5px;
+  width: 9px;
+  height: 4px;
+  background: var(--tape);
 }
+.call--go .call__lamp::after {
+  left: 11px;
+  top: 0;
+  width: 2px;
+  height: 14px;
+  background: var(--go);
+}
+/* your decision: the blade stopped against the mark, the mark in the accent */
 .call--yours {
-  color: var(--gel-bright);
+  color: var(--tape-bright);
 }
-.call--yours .call__lamp {
-  background: currentColor;
+.call--yours .call__lamp::before {
+  left: 0;
+  top: 5px;
+  width: 10px;
+  height: 4px;
+  background: var(--tape);
 }
-/* On paper the calls switch to ink */
-.paper .call--queued,
-.paper .call--drafting {
-  color: var(--ink-2);
+.call--yours .call__lamp::after {
+  left: 11px;
+  top: 0;
+  width: 3px;
+  height: 14px;
+  background: var(--tape-bright);
+  animation: call-wait 1600ms ease-in-out infinite;
 }
-.paper .call--standby {
-  color: var(--standby-ink);
-}
-.paper .call--hold {
-  color: var(--hold-ink);
-}
-.paper .call--go {
-  color: var(--go-ink);
-}
-.paper .call--yours {
-  color: var(--gel-ink);
+@keyframes call-wait {
+  50% {
+    opacity: 0.35;
+  }
 }
 
-/* ---- Agent sign: each agent has its own shape (board square, tool circle, hold diamond) ---- */
+/* ==========================================================================
+   Agents (components/kit/Agent.tsx): three tools on the bench
+   ========================================================================== */
+
 .agent {
-  display: inline-flex;
-  align-items: center;
+  display: grid;
+  grid-template-columns: 40px 1fr;
   gap: var(--s-3);
+  align-items: start;
 }
 .agent__sign {
-  width: 36px;
-  height: 36px;
-  flex: none;
-  color: var(--on-field);
+  width: 40px;
+  height: 40px;
+  padding: 7px;
+  border-radius: var(--corner);
+  color: var(--on-field-2);
+  background: var(--field-inset);
+  box-shadow: inset 0 0 0 1px var(--field-line);
+  transition:
+    color var(--d-hover) ease,
+    background-color var(--d-hover) ease;
 }
 .agent__name {
   font: var(--t-label);
+  font-size: 16px;
   color: var(--on-field);
+  padding-top: 2px;
 }
 .agent__role {
   font: var(--t-note);
   color: var(--on-field-2);
 }
+/* the agent at work holds the tape: its sign sits on the blade */
 .agent--live .agent__sign {
-  color: var(--gel-bright);
+  color: var(--on-tape);
+  background: var(--tape);
+  box-shadow: var(--lie);
 }
 
-/* ---- Desk line: one entry of the agents' calls, on the dark desk ---- */
 .deskline {
   display: grid;
-  grid-template-columns: 28px 1fr;
+  grid-template-columns: 24px 1fr;
   gap: var(--s-3);
   padding: var(--s-3) 0;
 }
@@ -551,9 +694,10 @@ select.field__control {
   border-top: 1px solid var(--field-line);
 }
 .deskline__sign {
-  width: 28px;
-  height: 28px;
+  width: 24px;
+  height: 24px;
   color: var(--on-field-2);
+  margin-top: 1px;
 }
 .deskline__who {
   font: var(--t-label);
@@ -562,286 +706,663 @@ select.field__control {
 .deskline__text {
   font: var(--t-note);
   color: var(--on-field-2);
+  margin-top: 2px;
 }
 .deskline__tool {
   font: var(--t-note);
   color: var(--on-field-3);
+  margin-top: var(--s-1);
 }
 .deskline--hold .deskline__sign,
 .deskline--hold .deskline__who {
   color: var(--hold);
 }
+.deskline:last-child .deskline__text {
+  color: var(--on-field);
+}
 
-/* ---- Page: one part of the plan on paper stock ---- */
-.paper {
-  color: var(--ink);
+/* ==========================================================================
+   The Measure (components/kit/Measure.tsx): the product's object.
+   A part of the plan laid along a tape against its limit.
+   ========================================================================== */
+
+.measure {
+  --m-blade: var(--blade);
+  position: relative;
+  display: grid;
+  gap: var(--s-3);
+}
+.measure--hero {
+  --m-blade: 44px;
+}
+.measure__head {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: var(--s-4);
+  flex-wrap: wrap;
+}
+.measure__caption {
+  font: var(--t-label);
+  color: var(--on-field-2);
+}
+.measure__verdict {
+  font: var(--t-label);
+}
+.measure__verdict--over {
+  color: var(--hold);
+}
+.measure__verdict--fit {
+  color: var(--go);
+}
+.measure__rule {
+  position: relative;
+  /* room above the blade for segment names, below for the scale */
+  padding: 56px 0 30px;
+}
+.measure--bare .measure__rule {
+  padding-top: 40px;
+}
+/* where the tape would run: the full scale, dashed */
+.measure__track {
+  position: relative;
+  height: var(--m-blade);
+  border-radius: 2px;
+  background: repeating-linear-gradient(90deg, var(--tape-track) 0 10px, transparent 10px 14px);
+}
+/* the blade itself: pulled out to the measured length */
+.measure__blade {
+  position: absolute;
+  left: 0;
+  top: 0;
+  bottom: 0;
+  width: var(--m-len);
+  background: var(--tape);
+  border-radius: 2px 0 0 2px;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.35),
+    inset 0 -2px 0 rgba(0, 0, 0, 0.16),
+    var(--lie);
+  transform-origin: left;
+  animation: blade-pull var(--d-pull) var(--ease-pull) both;
+}
+@keyframes blade-pull {
+  from {
+    transform: scaleX(0.02);
+  }
+}
+.measure__over {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: var(--m-limit);
+  width: var(--m-over);
+  background: var(--hold-fill);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.25);
+  animation: over-in var(--d-page) var(--ease-pull) calc(var(--d-pull) - 120ms) both;
+  transform-origin: left;
+}
+@keyframes over-in {
+  from {
+    transform: scaleX(0);
+  }
+}
+/* graduations printed on the blade: real steps of the scale, not decoration */
+.measure__tick {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 0;
+  pointer-events: none;
+}
+.measure__tick::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 1px;
+  height: 30%;
+  background: rgba(23, 20, 10, 0.6);
+}
+.measure__tick--major::before {
+  height: 52%;
+  width: 2px;
+}
+.measure__tick--off::before {
+  background: rgba(236, 238, 230, 0.22);
+}
+.measure--was .measure__rule {
+  padding-bottom: 52px;
+}
+.measure__num {
+  position: absolute;
+  top: calc(100% + 8px);
+  transform: translateX(-50%);
+  font: var(--t-scale);
+  font-variation-settings: "wdth" var(--wdth-display);
+  font-variant-numeric: tabular-nums;
+  color: var(--on-field-3);
+  white-space: nowrap;
+}
+/* segment joints and names */
+.measure__seg {
+  position: absolute;
+  bottom: calc(100% + 8px);
+  font: var(--t-note);
+  font-size: 13px;
+  color: var(--on-field-2);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  padding-left: 7px;
+  border-left: 1px solid var(--field-line-strong);
+  line-height: 1;
+}
+.measure__seg--hold {
+  color: var(--hold);
+  border-left-color: var(--hold);
+}
+.measure__joint {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 2px;
+  background: var(--field);
+  opacity: 0.75;
+}
+/* the limit: a line through the blade, labelled above */
+.measure__limit {
+  position: absolute;
+  top: -10px;
+  bottom: -10px;
+  left: var(--m-limit);
+  width: 2px;
+  margin-left: -1px;
+  background: var(--on-field);
+}
+.measure--over .measure__limit {
+  background: var(--hold);
+}
+.measure__limitlab {
+  position: absolute;
+  right: -1px;
+  top: -24px;
+  padding: 0 var(--s-2) 0 0;
+  border-right: 2px solid currentColor;
+  line-height: 18px;
+  font: var(--t-label);
+  color: var(--on-field);
+  white-space: nowrap;
+}
+.measure--over .measure__limitlab {
+  color: var(--hold);
+}
+/* what is left or what runs past, set at the end of the blade */
+.measure__end {
+  position: absolute;
+  top: 50%;
+  transform: translateY(-50%);
+  left: calc(max(var(--m-len), var(--m-limit)) + 12px);
+  font: var(--t-amount);
+  font-variation-settings: "wdth" var(--wdth-amount);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.measure--hero .measure__end {
+  font: var(--t-time);
+  font-size: 28px;
+}
+.measure--over .measure__end {
+  color: var(--hold);
+}
+.measure--fit .measure__end {
+  color: var(--go);
+}
+.measure__end--left {
+  left: auto;
+  right: calc(100% - var(--m-limit) + 12px);
+}
+/* an earlier measurement: a pencil line left on the tape */
+.measure__was {
+  position: absolute;
+  top: -6px;
+  bottom: -6px;
+  left: var(--m-was);
+  border-left: 2px dashed var(--pencil);
+}
+.measure__waslab {
+  position: absolute;
+  top: calc(100% + 28px);
+  left: var(--m-was);
+  transform: translateX(-50%);
+  font: var(--t-note);
+  font-size: 13px;
+  color: var(--on-field-3);
+  white-space: nowrap;
+  text-decoration: line-through;
+}
+
+/* ==========================================================================
+   Plan parts (components/kit/Page.tsx): a board on the bench with its tape along the top edge.
+   The state is what the tape does, plus the word.
+   ========================================================================== */
+
+.pagestack {
+  position: relative;
+  display: grid;
 }
 .page {
   position: relative;
-  background: var(--stock, var(--paper-white));
-  color: var(--ink);
+  background: var(--board-light), var(--field-raised);
   border-radius: var(--corner);
-  box-shadow: var(--lie);
-  padding: var(--s-5) var(--s-6) var(--s-5) var(--s-5);
-  transition:
-    transform var(--d-page) var(--ease-file),
-    box-shadow var(--d-page) var(--ease-file),
-    background-color var(--d-page) ease;
+  padding: calc(var(--blade-edge) + var(--s-5)) var(--s-6) var(--s-6);
+  box-shadow:
+    inset 0 0 0 1px var(--field-line),
+    var(--lie);
+  transition: box-shadow var(--d-local) ease;
 }
-.run__time,
-.run__end,
-.task__date,
-.field__control--figure,
-.kit__ratio {
-  font-variant-numeric: tabular-nums lining-nums;
+.page--arrive {
+  animation: board-in var(--d-page) var(--ease-pull) both;
 }
-.page[data-stock="white"] {
-  --stock: var(--paper-white);
+@keyframes board-in {
+  from {
+    transform: translateX(24px);
+    opacity: 0;
+  }
 }
-.page[data-stock="blue"] {
-  --stock: var(--paper-blue);
-}
-.page[data-stock="pink"] {
-  --stock: var(--paper-pink);
-}
-.page[data-stock="yellow"] {
-  --stock: var(--paper-yellow);
-}
-.page[data-stock="green"] {
-  --stock: var(--paper-green);
-}
-
-/* Earlier versions stay underneath as sheets peeking out at the top edge */
-.pagestack {
-  position: relative;
-  isolation: isolate;
-}
-.page__under {
+/* the tape along the top edge */
+.page__tape {
   position: absolute;
-  inset: 0;
-  border-radius: var(--corner);
-  box-shadow: var(--lie);
+  left: 0;
+  right: 0;
+  top: 0;
+  height: var(--blade-edge);
+  border-radius: var(--corner) var(--corner) 0 0;
+  overflow: hidden;
+  background: var(--tape-track);
 }
-.page__under--1 {
-  transform: translate(6px, -6px);
+.page__tape::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  top: 0;
+  bottom: 0;
+  width: 100%;
+  background:
+    repeating-linear-gradient(90deg, rgba(23, 20, 10, 0.5) 0 1px, transparent 1px 10px),
+    var(--tape);
+  transform-origin: left;
+  transform: scaleX(var(--tape-len, 0));
+  transition: transform var(--d-pull) var(--ease-pull);
 }
-.page__under--2 {
-  transform: translate(12px, -12px);
+.page__tape::after {
+  content: "";
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 82%;
+  width: 0;
+  background: var(--hold-fill);
 }
-.pagestack .page {
-  z-index: 1;
+.page--queued {
+  background: transparent;
+  box-shadow: inset 0 0 0 1px var(--field-line);
 }
-
+.page--queued .page__tape {
+  background: repeating-linear-gradient(90deg, var(--tape-track) 0 10px, transparent 10px 14px);
+}
+.page--drafting .page__tape::before {
+  animation: tape-draft 1600ms var(--ease-pull) infinite alternate;
+}
+@keyframes tape-draft {
+  from {
+    transform: scaleX(0.1);
+  }
+  to {
+    transform: scaleX(0.7);
+  }
+}
+.page--standby .page__tape::before,
+.page--go .page__tape::before,
+.page--yours .page__tape::before {
+  --tape-len: 0.82;
+}
+/* checking: the pencil runs along the pulled tape */
+.page--standby .page__tape::after {
+  left: 0;
+  width: 3px;
+  background: var(--standby);
+  animation: pencil-run 2200ms ease-in-out infinite alternate;
+}
+@keyframes pencil-run {
+  to {
+    transform: translateX(calc(min(82cqi, 600px)));
+  }
+}
+.page--standby {
+  container-type: inline-size;
+}
+/* sent back: the blade runs past the limit, the overflow red */
+.page--hold .page__tape::before {
+  --tape-len: 0.82;
+}
+.page--hold .page__tape::after {
+  width: 18%;
+  animation: over-in var(--d-page) var(--ease-pull) var(--d-pull) both;
+  transform-origin: left;
+}
+.page--hold {
+  box-shadow:
+    inset 0 0 0 1px rgba(255, 106, 85, 0.45),
+    var(--lie);
+}
+.page--go .page__tape::after {
+  left: 86%;
+  width: 2px;
+  background: var(--go);
+}
+.page--yours .page__tape::after {
+  left: 82%;
+  width: 3px;
+  background: var(--tape-bright);
+}
 .page__head {
   display: flex;
-  align-items: flex-start;
   justify-content: space-between;
+  align-items: flex-start;
   gap: var(--s-4);
-  padding-bottom: var(--s-3);
-  border-bottom: 1px solid var(--paper-edge);
-  margin-bottom: var(--s-3);
 }
 .page__title {
   font: var(--t-heading);
+  font-size: 22px;
+  color: var(--on-field);
 }
 .page__rev {
   font: var(--t-note);
-  color: var(--ink-2);
+  color: var(--on-field-2);
+  margin-top: 2px;
 }
 .page__owner {
   display: flex;
   align-items: center;
   gap: var(--s-2);
+  margin-top: var(--s-2);
   font: var(--t-note);
-  color: var(--ink-2);
-  margin-top: var(--s-1);
+  color: var(--on-field-3);
 }
 .page__owner svg {
   width: 18px;
   height: 18px;
 }
-
-/* States of the page object */
-.page--queued {
-  background: transparent;
-  box-shadow: none;
-  outline: 1px dashed var(--field-line-strong);
-  outline-offset: -1px;
-  color: var(--on-field-2);
+.page__body {
+  margin-top: var(--s-5);
+  display: grid;
+  gap: var(--s-4);
 }
-.page--queued .page__head {
-  border-color: var(--field-line);
-}
-.page--queued .page__rev,
-.page--queued .page__owner {
+.page--queued .page__title,
+.page--queued .page__rev {
   color: var(--on-field-3);
 }
-.page--drafting .page__body {
-  -webkit-mask-image: linear-gradient(180deg, #000 55%, transparent 100%);
-  mask-image: linear-gradient(180deg, #000 55%, transparent 100%);
+/* earlier rounds: pencil marks left at the head of the tape, one per earlier measurement */
+.page__marks {
+  position: absolute;
+  top: calc(var(--blade-edge) + 4px);
+  left: var(--s-6);
+  display: flex;
+  gap: 5px;
 }
-/* Checking: the page stands under the work light; its paper is lit warm from the top edge */
-.page--standby {
-  background-image: linear-gradient(180deg, rgba(255, 207, 138, 0.26), rgba(255, 207, 138, 0) 34%);
+.page__marks span {
+  width: 2px;
+  height: 10px;
+  background: var(--pencil);
 }
-/* Sent back: the page stays where it is; what changes is the held line, which opens to show the check */
-.page--hold {
-  box-shadow: var(--lie);
+.page__under {
+  display: none;
 }
 
-/* A plan line on a page: label left, figure right, margin mark at the far right */
+/* ---- Plan lines: label at one edge, figure at the other ---- */
 .pline {
   display: grid;
-  grid-template-columns: 1fr auto 16px;
+  grid-template-columns: minmax(0, 1fr) auto 14px;
   align-items: baseline;
-  gap: var(--s-3);
-  padding: var(--s-2) 0;
+  column-gap: var(--s-3);
+  padding: var(--s-3) 0;
+}
+.pline + .pline {
+  border-top: 1px solid var(--field-line);
+}
+.pline__label {
+  display: grid;
   font: var(--t-body);
+  color: var(--on-field);
+  min-width: 0;
 }
 .pline__label small {
-  display: block;
   font: var(--t-note);
-  color: var(--ink-2);
+  color: var(--on-field-2);
 }
 .pline__figure {
-  text-align: right;
+  display: grid;
+  justify-items: end;
   font: var(--t-amount);
   font-variation-settings: "wdth" var(--wdth-amount);
-  font-variant-numeric: tabular-nums lining-nums;
-  white-space: nowrap;
-}
-.pline__was {
-  display: block;
-  font: var(--t-note);
-  font-variation-settings: normal;
-  color: var(--ink-2);
-  text-decoration: line-through;
-  text-decoration-thickness: 1px;
-}
-/* The revision asterisk: the production convention for "this line changed" */
-.pline__mark {
-  font: 700 18px/1 var(--font-t);
-  color: var(--gel-ink);
+  font-variant-numeric: tabular-nums;
+  color: var(--on-field);
   text-align: right;
 }
-/* A held line opens: the figure turns hold ink and the line grows a second row with the check itself */
+.pline__was {
+  font: var(--t-note);
+  font-family: var(--font-d);
+  font-variation-settings: "wdth" var(--wdth-amount);
+  font-variant-numeric: tabular-nums;
+  color: var(--on-field-3);
+  text-decoration: line-through;
+  text-decoration-color: var(--hold);
+}
+/* the revision mark: a tape-yellow tick in the margin */
+.pline__mark {
+  align-self: stretch;
+  position: relative;
+  font-size: 0;
+}
+.pline__mark:not(:empty)::before {
+  content: "";
+  position: absolute;
+  left: 6px;
+  top: 8px;
+  bottom: 8px;
+  width: 3px;
+  border-radius: 1px;
+  background: var(--tape);
+}
+.pline--total {
+  border-top: 2px solid var(--on-field) !important;
+  margin-top: var(--s-2);
+  padding-top: var(--s-4);
+}
+.pline--total .pline__label {
+  font: var(--t-label);
+  font-size: 16px;
+}
+.pline--total .pline__figure {
+  font-size: 22px;
+}
 .pline--held .pline__figure {
-  color: var(--hold-ink);
+  color: var(--hold);
 }
 .pline--held .pline__label {
-  font-weight: 700;
+  color: var(--hold);
+}
+.pline__check,
+.pline__reason {
+  grid-column: 1 / -1;
 }
 .pline__check {
-  grid-column: 1 / -1;
+  margin-top: var(--s-4);
+  padding: var(--s-4);
+  background: var(--field-inset);
+  border-radius: var(--corner);
   display: grid;
-  gap: var(--s-2);
-  padding: var(--s-3) 0 var(--s-2);
-  animation: line-open var(--d-page) var(--ease-file) both;
+  gap: var(--s-3);
+  animation: check-open var(--d-page) var(--ease-pull) both;
 }
-/* The scale: where this figure sits against what events like this one pay */
-.scale {
-  position: relative;
-  height: 40px;
-  margin: 0 0 var(--s-1);
-}
-.scale__track {
-  position: absolute;
-  left: 0;
-  right: 0;
-  top: 18px;
-  height: 4px;
-  background: var(--paper-edge);
-}
-.scale__ok {
-  position: absolute;
-  top: 18px;
-  height: 4px;
-  right: 0;
-  background: var(--go-ink);
-}
-.scale__mine {
-  position: absolute;
-  top: 12px;
-  height: 16px;
-  width: 3px;
-  margin-left: -1px;
-  background: var(--hold-ink);
-}
-.scale__need {
-  position: absolute;
-  top: 10px;
-  height: 20px;
-  width: 2px;
-  margin-left: -1px;
-  background: var(--go-ink);
-}
-.scale__lab {
-  position: absolute;
-  top: 0;
-  transform: translateX(-50%);
-  font: var(--t-label);
-  font-size: 13px;
-  white-space: nowrap;
-  line-height: 1;
-  top: -6px;
-}
-.scale__lab--mine {
-  color: var(--hold-ink);
-  top: 30px;
-}
-.scale__lab--need {
-  color: var(--go-ink);
+@keyframes check-open {
+  from {
+    opacity: 0;
+    transform: translateY(-6px);
+  }
 }
 .pline__evidence {
-  font: var(--t-body);
+  font: var(--t-note);
+  color: var(--on-field);
+}
+.pline__evidence strong {
+  color: var(--hold);
 }
 .pline__fix {
   font: var(--t-note);
-  color: var(--ink-2);
+  color: var(--on-field-2);
 }
 .pline__by {
   display: flex;
   align-items: center;
   gap: var(--s-2);
   font: var(--t-note);
-  color: var(--ink-2);
+  color: var(--on-field-3);
 }
 .pline__by svg {
+  width: 16px;
+  height: 16px;
+}
+
+/* The check scale inside a held line: a small tape. Your figure ends short of (or past) the mark of what holds */
+.scale {
+  position: relative;
+  height: 56px;
+  margin: 0 0 var(--s-1);
+}
+.scale__track {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 22px;
+  height: 12px;
+  border-radius: 2px;
+  background: repeating-linear-gradient(90deg, var(--tape-track) 0 8px, transparent 8px 11px);
+}
+.scale__ok {
+  position: absolute;
+  top: 22px;
+  right: 0;
+  height: 12px;
+  background: rgba(125, 211, 160, 0.16);
+}
+.scale__mine {
+  position: absolute;
+  left: 0;
+  top: 22px;
+  height: 12px;
+  width: var(--mine);
+  background: var(--tape);
+  border-radius: 2px 0 0 2px;
+  transform-origin: left;
+  animation: blade-pull var(--d-pull) var(--ease-pull) both;
+}
+.scale__need {
+  position: absolute;
+  top: 14px;
+  height: 28px;
+  width: 2px;
+  margin-left: -1px;
+  background: var(--go);
+}
+.scale__lab {
+  position: absolute;
+  font: var(--t-scale);
+  font-size: 13px;
+  font-variation-settings: "wdth" var(--wdth-display);
+  white-space: nowrap;
+}
+.scale__lab--need {
+  top: 0;
+  transform: translateX(-50%);
+  color: var(--go);
+}
+.scale__lab--mine {
+  top: 42px;
+  transform: translateX(-100%);
+  color: var(--hold);
+}
+
+/* ---- Why? A reason under any line: which agent decided and why ---- */
+.reason {
+  font: var(--t-note);
+}
+.reason summary {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--s-1);
+  min-height: 28px;
+  padding: 0 var(--s-2);
+  margin-left: calc(var(--s-2) * -1);
+  border-radius: var(--corner);
+  color: var(--on-field-3);
+  cursor: pointer;
+  list-style: none;
+  transition:
+    color var(--d-hover) ease,
+    background-color var(--d-hover) ease;
+}
+.reason summary::-webkit-details-marker {
+  display: none;
+}
+.reason summary::before {
+  content: "";
+  width: 6px;
+  height: 6px;
+  border-right: 2px solid currentColor;
+  border-bottom: 2px solid currentColor;
+  transform: rotate(-45deg);
+  transition: transform var(--d-local) var(--ease-snap);
+}
+.reason[open] summary::before {
+  transform: rotate(45deg) translate(-1px, -1px);
+}
+.reason summary:hover {
+  color: var(--tape-bright);
+  background: rgba(244, 203, 46, 0.07);
+}
+.reason__body {
+  display: grid;
+  grid-template-columns: 18px 1fr;
+  gap: var(--s-2);
+  padding: var(--s-2) 0 var(--s-1);
+  color: var(--on-field-2);
+  max-width: var(--reading);
+  animation: check-open var(--d-local) var(--ease-pull) both;
+}
+.reason__body svg {
   width: 18px;
   height: 18px;
+  color: var(--on-field-3);
+  margin-top: 1px;
 }
-@keyframes line-open {
-  from {
-    opacity: 0;
-    transform: translateY(-6px);
-  }
-  to {
-    opacity: 1;
-    transform: none;
-  }
-}
-
-.pline--total {
-  border-top: 1px solid var(--ink);
-  margin-top: var(--s-2);
-  padding-top: var(--s-3);
+.reason__who {
   font-weight: 700;
-}
-.pline--total .pline__figure {
-  border-bottom: 3px double var(--ink); /* the bookkeeping double rule: this adds up */
+  color: var(--on-field);
 }
 
-/* ---- Note: Devil's Advocate's note as a line on the desk (the list of all notes), not paper ---- */
+/* ---- Devil's Advocate's notes on the desk ---- */
 .note {
   display: grid;
-  gap: var(--s-1);
-  padding: var(--s-3) 0;
+  gap: var(--s-2);
+  padding: var(--s-4) 0;
 }
 .note + .note {
   border-top: 1px solid var(--field-line);
 }
 .note__evidence {
-  font: var(--t-body);
+  font: var(--t-note);
   color: var(--on-field);
 }
 .note__evidence strong {
@@ -854,135 +1375,186 @@ select.field__control {
 .note--fixed .note__evidence {
   color: var(--on-field-2);
 }
+.note--fixed .note__evidence strong {
+  color: var(--on-field);
+}
 
-/* ---- Budget sheet ---- */
+/* ---- Ledger: the budget ---- */
+.ledger {
+  display: grid;
+  gap: var(--s-5);
+}
 .ledger__sum {
   display: grid;
   gap: var(--s-2);
-  margin-bottom: var(--s-4);
 }
 .ledger__total {
   font: var(--t-figure);
   font-variation-settings: "wdth" var(--wdth-display);
-  font-variant-numeric: tabular-nums lining-nums;
-  letter-spacing: -0.01em;
-}
-.ledger__check {
-  display: flex;
-  align-items: center;
-  gap: var(--s-2);
-  font: var(--t-label);
-  color: var(--go-ink);
-}
-.ledger__check::before {
-  content: "";
-  width: 10px;
-  height: 10px;
-  border-radius: var(--lamp);
-  background: currentColor;
-  flex: none;
-}
-.ledger__check--off {
-  color: var(--hold-ink);
-}
-.ledger__check--off::before {
-  background: transparent;
-  border: 2px solid currentColor;
+  font-variant-numeric: tabular-nums;
+  color: var(--on-field);
 }
 .ledger__total--off {
-  color: var(--hold-ink);
+  color: var(--hold);
+}
+.ledger__check {
+  font: var(--t-label);
+  color: var(--go);
+}
+.ledger__check--off {
+  color: var(--hold);
 }
 
-/* ---- Run sheet: the day by the clock ---- */
+/* ==========================================================================
+   The run of the day (components/kit/RunSheet.tsx): the day as a vertical tape of time.
+   ========================================================================== */
+
 .run {
   position: relative;
   display: grid;
 }
+/* the time rail: the tape stood on end */
+.run::before {
+  content: "";
+  position: absolute;
+  left: 78px;
+  top: 6px;
+  bottom: 6px;
+  width: 4px;
+  border-radius: 2px;
+  background: var(--tape-track);
+}
 .run__row {
   position: relative;
   display: grid;
-  grid-template-columns: 76px 1fr;
-  gap: var(--s-4);
-  padding: var(--s-3) 0;
-  border-top: 1px solid var(--field-line);
+  grid-template-columns: 64px 1fr;
+  column-gap: var(--s-6);
+  padding: var(--s-4) 0;
+}
+.run__row::before {
+  /* the graduation for this block on the rail */
+  content: "";
+  position: absolute;
+  left: 74px;
+  top: calc(var(--s-4) + 8px);
+  width: 12px;
+  height: 2px;
+  background: var(--on-field-3);
 }
 .run__time {
+  display: grid;
   font: var(--t-time);
   font-variation-settings: "wdth" var(--wdth-display);
+  font-variant-numeric: tabular-nums;
   color: var(--on-field);
+  text-align: right;
 }
 .run__end {
-  display: block;
   font: var(--t-note);
+  font-size: 13px;
   color: var(--on-field-3);
-  margin-top: var(--s-1);
+  margin-top: 4px;
 }
 .run__what {
-  font: var(--t-body);
-  font-weight: 700;
+  font: var(--t-label);
+  font-size: 17px;
+  color: var(--on-field);
 }
 .run__who {
   font: var(--t-note);
   color: var(--on-field-2);
+  margin-top: 2px;
+}
+.run__break {
+  font: var(--t-note);
+  color: var(--on-field);
+  margin-top: var(--s-2);
+  max-width: var(--reading);
+}
+.run__break strong {
+  color: var(--hold);
 }
 .run__row--past .run__time,
 .run__row--past .run__what {
   color: var(--on-field-3);
 }
-.run__row--now {
-  background: linear-gradient(90deg, rgba(255, 207, 138, 0.1), transparent 70%);
+/* the blade is pulled down to the row that is running */
+.run__row--past::after,
+.run__row--now::after {
+  content: "";
+  position: absolute;
+  left: 78px;
+  top: 0;
+  bottom: 0;
+  width: 4px;
+  background: var(--tape);
 }
-.run__row--hold {
-  background: linear-gradient(90deg, rgba(255, 107, 125, 0.14), transparent 75%);
+.run__row--now::after {
+  bottom: 50%;
 }
-.run__row--hold .run__time {
-  color: var(--hold);
-}
-.run__break {
-  margin-top: var(--s-2);
-  font: var(--t-note);
-  color: var(--on-field);
-}
-.run__break strong {
-  color: var(--hold);
-}
-/* The playhead: a line across the sheet at the clock of the run */
 .run__head {
   position: absolute;
-  left: 0;
+  left: 66px;
   right: 0;
-  height: 0;
-  border-top: 2px solid var(--tungsten);
+  top: 50%;
+  height: 2px;
+  background: linear-gradient(90deg, var(--tape), rgba(244, 203, 46, 0.3) 40%, transparent);
   pointer-events: none;
-  transition: transform var(--d-page) var(--ease-file);
 }
 .run__head::before {
   content: "";
   position: absolute;
-  left: -5px;
-  top: -6px;
-  width: 10px;
-  height: 10px;
-  border-radius: var(--lamp);
-  background: var(--tungsten);
+  left: 6px;
+  top: -5px;
+  width: 12px;
+  height: 12px;
+  border-radius: 2px;
+  background: var(--tape);
+  transform: rotate(45deg);
+}
+.run__row--now .run__time {
+  color: var(--tape-bright);
+}
+/* where the day breaks: the rail turns red at this block */
+.run__row--hold::after {
+  content: "";
+  position: absolute;
+  left: 76px;
+  top: 0;
+  bottom: 0;
+  width: 8px;
+  background: var(--hold-fill);
+  border-radius: 1px;
+}
+.run__row--hold .run__time,
+.run__row--hold .run__what {
+  color: var(--hold);
+}
+.run__row--fixed .run__row::before {
+  background: var(--go);
+}
+.run__fixed {
+  font: var(--t-note);
+  color: var(--go);
+  margin-top: var(--s-2);
 }
 
-/* ---- Checklist item ---- */
+/* ---- Checklist task ---- */
 .task {
   display: grid;
-  grid-template-columns: var(--target) 1fr auto;
-  align-items: center;
+  grid-template-columns: 44px minmax(0, 1fr) auto;
   gap: var(--s-3);
-  min-height: 56px;
+  align-items: start;
   padding: var(--s-2) 0;
+  min-height: 56px;
 }
 .task + .task {
-  border-top: 1px solid var(--paper-edge);
+  border-top: 1px solid var(--field-line);
 }
 .task__box {
   position: relative;
-  width: var(--target);
-  height: var(--target);
+  width: 44px;
+  height: 44px;
   display: grid;
   place-items: center;
   cursor: pointer;
@@ -991,16 +1563,17 @@ select.field__control {
   position: absolute;
   inset: 0;
   opacity: 0;
-  cursor: pointer;
   margin: 0;
+  cursor: pointer;
 }
 .task__face {
   width: 22px;
   height: 22px;
-  border: 2px solid var(--ink-2);
+  border: 2px solid var(--field-line-strong);
   border-radius: var(--corner);
   display: grid;
   place-items: center;
+  color: var(--on-tape);
   transition:
     background-color var(--d-hover) ease,
     border-color var(--d-hover) ease;
@@ -1008,66 +1581,64 @@ select.field__control {
 .task__face svg {
   width: 14px;
   height: 14px;
-  color: #fff;
-  opacity: 0;
-  transform: scale(0.4);
-  transition:
-    opacity var(--d-hover) ease,
-    transform var(--d-local) var(--ease-snap);
+  transform: scale(0);
+  transition: transform var(--d-local) var(--ease-snap);
 }
 .task__box:hover .task__face {
-  border-color: var(--ink);
-}
-.task__box input:checked + .task__face {
-  background: var(--go-ink);
-  border-color: var(--go-ink);
-}
-.task__box input:checked + .task__face svg {
-  opacity: 1;
-  transform: none;
+  border-color: var(--tape-bright);
 }
 .task__box input:focus-visible + .task__face {
-  outline: 2px solid var(--gel-ink);
-  outline-offset: 3px;
+  outline: 2px solid var(--tape-bright);
+  outline-offset: 2px;
+}
+.task__box input:checked + .task__face {
+  background: var(--tape);
+  border-color: var(--tape);
+}
+.task__box input:checked + .task__face svg {
+  transform: scale(1);
+}
+.task__main {
+  padding-top: 10px;
+  min-width: 0;
 }
 .task__title {
   font: var(--t-body);
-}
-.task--done .task__title {
-  color: var(--ink-2);
-  text-decoration: line-through;
+  color: var(--on-field);
 }
 .task__who {
   font: var(--t-note);
-  color: var(--ink-2);
+  color: var(--on-field-2);
+}
+.task--done .task__title {
+  color: var(--on-field-3);
+  text-decoration: line-through;
 }
 .task__due {
+  display: grid;
+  justify-items: end;
   text-align: right;
+  padding-top: 8px;
 }
 .task__date {
   font: var(--t-time);
-  font-variation-settings: "wdth" var(--wdth-display);
   font-size: 20px;
+  font-variation-settings: "wdth" var(--wdth-display);
+  color: var(--on-field);
 }
 .task__left {
-  display: block;
   font: var(--t-note);
-  color: var(--ink-2);
+  color: var(--on-field-2);
 }
 .task--rush .task__left {
-  color: var(--hold-ink);
-  font-weight: 700;
+  color: var(--hold);
 }
 
-/* ---- Mode plate: live model or offline rules, told plainly ---- */
+/* ---- Mode ---- */
 .mode {
   display: inline-flex;
   align-items: center;
   gap: var(--s-2);
-  min-height: 32px;
-  padding: 0 var(--s-3);
-  border: 1px solid var(--field-line-strong);
-  border-radius: var(--corner);
   font: var(--t-label);
   color: var(--on-field);
 }
@@ -1076,108 +1647,44 @@ select.field__control {
   height: 16px;
 }
 .mode--live svg {
-  color: var(--gel-bright);
+  color: var(--tape);
 }
 .mode--offline svg {
   color: var(--on-field-2);
 }
 .mode__detail {
   font: var(--t-note);
-  color: var(--on-field-2);
+  color: var(--on-field-3);
 }
 
-/* ---- Brand lockup ---- */
+/* ---- Brand ---- */
 .brand {
   display: inline-flex;
   align-items: center;
-  gap: var(--s-2);
+  gap: 10px;
   color: var(--on-field);
-  border: 0;
+  text-decoration: none;
+}
+.brand:hover {
+  color: var(--on-field);
 }
 .brand svg {
-  height: 28px;
-  width: auto;
+  width: 34px;
+  height: 34px;
 }
 .brand__word {
-  font: 800 26px/1 var(--font-d);
+  font: 800 24px / 1 var(--font-d);
   font-variation-settings: "wdth" 66;
   letter-spacing: 0;
 }
 
-/* ---- Motion keyframes ---- */
-@keyframes lamp-run {
-  0%,
-  100% {
-    opacity: 0.35;
-  }
-  50% {
-    opacity: 1;
-  }
-}
-@keyframes lamp-breathe {
-  0%,
-  100% {
-    box-shadow: 0 0 0 0 rgba(240, 181, 74, 0.45);
-  }
-  50% {
-    box-shadow: 0 0 0 5px rgba(240, 181, 74, 0);
-  }
-}
-@keyframes lamp-spin {
-  to {
-    transform: rotate(360deg);
-  }
-}
-@keyframes page-arrive {
-  from {
-    transform: translate(40px, 0);
-    opacity: 0;
-  }
-  to {
-    transform: none;
-    opacity: 1;
-  }
-}
-.page--arrive {
-  animation: page-arrive var(--d-page) var(--ease-file) both;
-}
-
-/* Reduced motion: keep every end state, drop travel, loops and drawing */
-@media (prefers-reduced-motion: reduce) {
-  *,
-  *::before,
-  *::after {
-    animation-duration: 1ms !important;
-    animation-iteration-count: 1 !important;
-    transition-duration: 1ms !important;
-    scroll-behavior: auto !important;
-  }
-}
-
-/* Reduced transparency and forced colours: opaque, outlined */
-@media (prefers-reduced-transparency: reduce) {
-  body {
-    background: var(--field);
-  }
-}
-@media (forced-colors: active) {
-  .page,
-  .btn,
-  .mode {
-    border: 1px solid CanvasText;
-  }
-  .call__lamp {
-    forced-color-adjust: none;
-  }
-}
-
 /* ==========================================================================
-   Surfaces of the world: the desk and the stage
+   Surfaces of the world
    ========================================================================== */
 
-/* The prompt desk: where the agents sit. Blue running light from the top-left corner. */
+/* The desk: where the agents sit, a board at the left edge of the bench */
 .desk {
-  background: var(--desk-light), var(--field-raised);
+  background: var(--board-light), var(--field-raised);
   border-right: 1px solid var(--field-line);
   padding: var(--s-5);
   display: grid;
@@ -1189,205 +1696,14 @@ select.field__control {
   color: var(--on-field-2);
 }
 
-/* The stage: where the plan's pages stand. One tungsten pool from above, the floor falling into the dark. */
+/* The bench under the lamp: where the plan's parts lie */
 .stage {
   position: relative;
-  background:
-    radial-gradient(60% 70% at 55% -10%, rgba(255, 207, 138, 0.2), rgba(255, 207, 138, 0.05) 50%, transparent 78%),
-    linear-gradient(180deg, #1f1d21 0%, #18171b 60%, #141316 100%);
+  background: var(--lamp-light), var(--field);
   padding: var(--s-7) var(--s-7) var(--s-8);
 }
-@media (max-width: 760px) {
-  .desk {
-    border-right: 0;
-    border-bottom: 1px solid var(--field-line);
-    padding: var(--s-4);
-  }
-  .stage {
-    padding: var(--s-6) var(--s-4) var(--s-7);
-  }
-}
 
-/* Forced states for the kit only: the same rules as :hover, :focus-visible, :active */
-.btn--primary.is-hover {
-  background: #4a6cf0;
-  box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.22),
-    0 10px 26px -8px rgba(58, 95, 224, 0.95);
-}
-.btn--primary.is-press {
-  background: var(--gel-press);
-  transform: translateY(1px) scale(0.985);
-}
-.btn--secondary.is-hover {
-  border-color: var(--on-field-2);
-  background: rgba(241, 237, 229, 0.05);
-}
-.btn--quiet.is-hover {
-  color: var(--on-field);
-  background: rgba(241, 237, 229, 0.06);
-}
-.btn.is-focus,
-.field__control.is-focus {
-  outline: 2px solid var(--gel-bright);
-  outline-offset: 2px;
-}
-.field__control.is-hover {
-  border-color: var(--on-field-3);
-}
-
-/* ==========================================================================
-   Kit page only (/kit)
-   ========================================================================== */
-.kit {
-  max-width: var(--content);
-  margin: 0 auto;
-  padding: var(--s-7) var(--s-5) var(--s-9);
-  display: grid;
-  gap: var(--s-8);
-}
-.kit__top {
-  display: grid;
-  gap: var(--s-4);
-  justify-items: start;
-  padding-bottom: var(--s-5);
-}
-.kit__title {
-  font: var(--t-title);
-}
-.kit__lead {
-  max-width: var(--reading);
-  color: var(--on-field-2);
-}
-.kit__section {
-  display: grid;
-  gap: var(--s-5);
-}
-.kit__h {
-  font: var(--t-title);
-}
-.kit__pagetext {
-  font: var(--t-body);
-}
-.kit__note {
-  max-width: var(--reading);
-  color: var(--on-field-2);
-}
-
-/* Token tables: label at one edge, value at the other */
-.kit__table {
-  display: grid;
-}
-.kit__trow {
-  display: grid;
-  grid-template-columns: 96px minmax(180px, 1fr) 2fr minmax(120px, auto);
-  gap: var(--s-4);
-  align-items: center;
-  padding: var(--s-2) 0;
-}
-.kit__trow + .kit__trow {
-  border-top: 1px solid var(--field-line);
-}
-.kit__trow--type {
-  grid-template-columns: minmax(200px, 1fr) 3fr;
-  padding: var(--s-4) 0;
-}
-.kit__chip {
-  height: 40px;
-  border-radius: var(--corner);
-  box-shadow: inset 0 0 0 1px var(--field-line);
-}
-.kit__role {
-  font: var(--t-label);
-}
-.kit__role small {
-  display: block;
-  font: var(--t-note);
-  color: var(--on-field-3);
-}
-.kit__use {
-  color: var(--on-field-2);
-}
-.kit__ratio {
-  font: var(--t-amount);
-  font-variation-settings: "wdth" var(--wdth-amount);
-  text-align: right;
-  color: var(--on-field-2);
-}
-.kit__space {
-  display: grid;
-  gap: var(--s-2);
-}
-.kit__spacerow {
-  display: grid;
-  grid-template-columns: 120px 1fr;
-  align-items: center;
-  gap: var(--s-4);
-}
-.kit__bar {
-  height: 12px;
-  background: var(--gel-bright);
-  border-radius: 1px;
-}
-.kit__states {
-  display: grid;
-  gap: var(--s-3);
-}
-.kit__staterow {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: var(--s-3);
-}
-.kit__staterow .kit__role {
-  width: 96px;
-}
-.kit__fields {
-  display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: var(--s-5);
-  align-items: start;
-}
-.kit__calls,
-.kit__agents {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--s-5) var(--s-7);
-}
-.kit__notes {
-  max-width: 520px;
-}
-.kit__runs {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: var(--s-7);
-}
-.kit__runs > div {
-  display: grid;
-  gap: var(--s-4);
-  align-content: start;
-}
-.kit__pair {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: var(--s-7);
-  align-items: start;
-}
-.kit__pages {
-  display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: var(--s-6);
-  align-items: start;
-}
-.kit__single {
-  display: grid;
-  justify-items: center;
-}
-.kit__single > * {
-  width: min(100%, 640px);
-}
-
-/* The working composition: desk at the left, the stage with the page in focus large and the others beside it */
+/* The working composition: desk at the left, the bench with the part in focus large and the others beside it */
 .scene {
   display: grid;
   grid-template-columns: var(--desk-width) 1fr;
@@ -1397,60 +1713,126 @@ select.field__control {
 }
 .scene__agents {
   display: grid;
-  gap: var(--s-3);
+  gap: var(--s-4);
 }
 .scene__stage {
   display: grid;
-  grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr);
-  gap: var(--s-7);
+  grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr);
+  gap: var(--s-6);
   align-items: start;
+}
+.scene__main {
+  min-width: 0;
 }
 .scene__side {
   display: grid;
-  gap: var(--s-6);
-  padding-top: var(--s-6);
+  gap: var(--s-5);
+  padding-top: var(--s-7);
+  min-width: 0;
 }
 
 @media (max-width: 1100px) {
   .scene {
     grid-template-columns: 1fr;
   }
-  .kit__pages {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-  .kit__fields {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
+  .desk {
+    border-right: 0;
+    border-bottom: 1px solid var(--field-line);
   }
 }
 @media (max-width: 760px) {
-  .kit {
-    padding: var(--s-6) var(--s-4) var(--s-8);
-    gap: var(--s-7);
+  .desk {
+    padding: var(--s-4);
   }
-  .scene__stage,
-  .kit__runs,
-  .kit__pair,
-  .kit__pages,
-  .kit__fields {
+  .stage {
+    padding: var(--s-6) var(--s-4) var(--s-7);
+  }
+  .scene__stage {
     grid-template-columns: 1fr;
   }
-  .kit__trow {
-    grid-template-columns: 56px 1fr;
+  .scene__side {
+    padding-top: 0;
   }
-  .kit__use,
-  .kit__ratio {
-    grid-column: 2;
-    text-align: left;
-  }
-  .kit__trow--type {
-    grid-template-columns: 1fr;
-  }
-  /* On a phone the desk shrinks to who works now and their last line; the page stays the subject */
+  /* On a phone the desk shrinks to who works now and their last line; the part stays the subject */
   .scene__agents,
   .scene__desk ol > li:not(:last-child) {
     display: none;
   }
   .page {
-    padding: var(--s-4);
+    padding: calc(var(--blade-edge) + var(--s-4)) var(--s-4) var(--s-5);
+  }
+  .page__marks {
+    left: var(--s-4);
+  }
+  .run::before,
+  .run__row--past::after,
+  .run__row--now::after,
+  .run__row--hold::after {
+    left: 62px;
+  }
+  .run__row {
+    grid-template-columns: 52px 1fr;
+    column-gap: var(--s-5);
+  }
+  .run__row::before {
+    left: 58px;
+  }
+  .run__head {
+    left: 50px;
+  }
+  .measure__num:nth-of-type(even) {
+    display: none;
+  }
+}
+
+/* ==========================================================================
+   Reduced motion, forced colours, print
+   ========================================================================== */
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 1ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 1ms !important;
+  }
+}
+
+@media (forced-colors: active) {
+  .page,
+  .btn,
+  .choice__face,
+  .measure__track {
+    border: 1px solid CanvasText;
+  }
+  .measure__blade,
+  .measure__over,
+  .page__tape::before {
+    forced-color-adjust: none;
+  }
+}
+
+@media print {
+  :root {
+    --field: #fff;
+    --field-raised: #fff;
+    --field-inset: #fff;
+    --on-field: #111;
+    --on-field-2: #333;
+    --on-field-3: #555;
+    --ink: #111;
+    --ink-2: #333;
+    --field-line: #ccc;
+    --paper-edge: #ccc;
+    --hold: #a3201a;
+    --hold-ink: #a3201a;
+    --go: #1d6b3f;
+    --go-ink: #1d6b3f;
+    --gel-ink: #111;
+    --tape-bright: #111;
+  }
+  body {
+    background: #fff;
   }
 }

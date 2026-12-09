@@ -55,13 +55,7 @@ export function BriefForm({
         </p>
       </div>
 
-      <Choice
-        legend="Start from an example"
-        name="sample"
-        value={sample}
-        onChange={onSample}
-        options={SAMPLES.map((s) => ({ value: s.id, label: s.label }))}
-      />
+      <Choice legend="Start from an example" name="sample" value={sample} onChange={onSample} options={SAMPLES.map((s) => ({ value: s.id, label: s.label }))} />
 
       <div className="ws-grid">
         <SelectField

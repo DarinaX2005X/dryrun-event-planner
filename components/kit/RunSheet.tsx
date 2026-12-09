@@ -1,4 +1,5 @@
 import type { ReactNode } from "react";
+import { Reason, type WhyLike } from "./Reason";
 
 export interface RunRow {
   id: string;
@@ -10,12 +11,14 @@ export interface RunRow {
   hold?: ReactNode;
   /** Fixed after a hold: what changed. */
   fixed?: ReactNode;
+  /** "Why?" under the block: which agent placed it and why. */
+  why?: WhyLike;
 }
 
 /**
- * The day by the clock, on the dark stage (not on paper): the run is a rehearsal happening now.
- * `at` is the row the playhead stands on; rows before it are past.
- * The playhead itself is a tungsten line across the row that is running.
+ * The day by the clock: the tape stood on end along the times. The blade is pulled down to the
+ * block that is running (`at`), blocks above it are past. Where the day breaks, the rail turns red
+ * at that block and the row says why in numbers.
  */
 export function RunSheet({ rows, at, label = "The day, hour by hour" }: { rows: RunRow[]; at?: string; label?: string }) {
   const atIndex = at ? rows.findIndex((r) => r.id === at) : -1;
@@ -39,7 +42,8 @@ export function RunSheet({ rows, at, label = "The day, hour by hour" }: { rows: 
                   {r.hold}
                 </p>
               )}
-              {r.fixed && <p className="run__break">{r.fixed}</p>}
+              {r.fixed && <p className="run__fixed">{r.fixed}</p>}
+              {r.why && <Reason why={r.why} about={r.title} />}
             </div>
           </li>
         );

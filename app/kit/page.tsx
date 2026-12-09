@@ -1,32 +1,44 @@
 import type { Metadata } from "next";
 import {
   Agent,
+  AgentSign,
   Brand,
   Button,
   Call,
   Choice,
   DeskLine,
   Ledger,
+  Mark,
+  Measure,
   ModePlate,
   Note,
   Page,
   PlanLine,
+  Reason,
   RunSheet,
   SelectField,
   TaskItem,
   TextField,
   type CallKind,
   type LedgerLine,
+  type MeasurePart,
+  type PageState,
   type RunRow,
 } from "@/components/kit";
+import "./kit.css";
 
 export const metadata: Metadata = { title: "Dry Run kit", robots: { index: false, follow: false } };
 
-/* One event carries the whole kit: a sister's wedding, 80 guests, $18,000, Saturday 20 March 2027. */
+/* One event carries the whole kit: a sister's wedding, 80 guests, $18,000, Saturday 20 March 2027, venue 14:00 to 23:00. */
 const perGuest = (n: number) => `$${n} a guest`;
+const clock = (min: number) => {
+  const t = (14 * 60 + min) % (24 * 60);
+  return `${String(Math.floor(t / 60)).padStart(2, "0")}:${String(t % 60).padStart(2, "0")}`;
+};
+const minutes = (n: number) => `${Math.round(Math.abs(n))} min`;
 
 const FIRST: LedgerLine[] = [
-  { key: "venue", label: "Venue", detail: "Hall and garden, 6 hours", amount: 4800 },
+  { key: "venue", label: "Venue", detail: "Hall and garden, 14:00 to 23:00", amount: 4800, why: { agent: "workhorse", reason: "The hall's weekend rate for nine hours, from the venue's price list." } },
   {
     key: "catering",
     label: "Catering",
@@ -57,8 +69,15 @@ const FIRST: LedgerLine[] = [
 ];
 
 const REVISED: LedgerLine[] = [
-  { key: "venue", label: "Venue", detail: "Hall and garden, 6 hours", amount: 4800 },
-  { key: "catering", label: "Catering", detail: "$37 a guest for 80 guests", amount: 2960, was: 1120 },
+  { key: "venue", label: "Venue", detail: "Hall and garden, 14:00 to 23:00", amount: 4800 },
+  {
+    key: "catering",
+    label: "Catering",
+    detail: "$37 a guest for 80 guests",
+    amount: 2960,
+    was: 1120,
+    why: { agent: "workhorse", reason: "Raised to $37 a guest after Devil's Advocate's check; a seated dinner here starts at $35." },
+  },
   { key: "bar", label: "Bar and staff", detail: "Two bartenders", amount: 1450 },
   { key: "photo", label: "Photographer", amount: 2100 },
   { key: "music", label: "Music", amount: 1600 },
@@ -79,63 +98,87 @@ const OVER: LedgerLine[] = [
   { key: "contingency", label: "Contingency", amount: 1600 },
 ];
 
+/* The day as lengths in minutes from 14:00, as the run lived it, then after the fix */
+const DAY_FIRST: MeasurePart[] = [
+  { key: "setup", label: "Setup", value: 120 },
+  { key: "arrive", label: "Arrival", value: 30 },
+  { key: "ceremony", label: "Ceremony", value: 35 },
+  { key: "photos", label: "Photos and drinks", value: 60, hold: true },
+  { key: "dinner", label: "Dinner", value: 102, hold: true },
+  { key: "toasts", label: "Toasts", value: 35 },
+  { key: "party", label: "Dancing", value: 150 },
+  { key: "home", label: "Last song", value: 32 },
+];
+const DAY_FIXED: MeasurePart[] = [
+  { key: "setup", label: "Setup", value: 120 },
+  { key: "arrive", label: "Arrival", value: 30 },
+  { key: "ceremony", label: "Ceremony", value: 35 },
+  { key: "photos", label: "Photos and drinks", value: 55 },
+  { key: "dinner", label: "Dinner", value: 95 },
+  { key: "buffer", label: "Buffer", value: 10 },
+  { key: "toasts", label: "Toasts", value: 30 },
+  { key: "party", label: "Dancing", value: 130 },
+  { key: "home", label: "Last song", value: 30 },
+];
+
 const RUN_HOLD: RunRow[] = [
   { id: "setup", start: "14:00", end: "16:00", title: "Setup", who: "Venue team and florist" },
   { id: "arrive", start: "16:00", title: "Guests arrive", who: "80 guests over 25 minutes" },
-  { id: "ceremony", start: "16:30", end: "17:00", title: "Ceremony" },
+  { id: "ceremony", start: "16:30", end: "17:05", title: "Ceremony", who: "Ran 5 minutes over" },
   {
     id: "photos",
-    start: "17:00",
-    end: "18:00",
+    start: "17:05",
+    end: "18:05",
     title: "Photos and drinks",
     who: "1 bartender",
-    hold: "At 17:05 all 80 guests reach the bar at once. One bartender serves about 60 drinks an hour, so the queue grows to 23 minutes.",
+    hold: (
+      <>
+        At 17:10, <strong>80 guests</strong> reach the bar together. One bartender pours about 60 drinks an hour, so the line grows to <strong>23 minutes</strong>.
+      </>
+    ),
+    why: { agent: "workhorse", reason: "One bartender came with the venue package; the run counts drinks per guest per hour from the catering norm." },
   },
-  { id: "dinner", start: "18:00", end: "19:30", title: "Dinner served", who: "Caterer, 4 servers" },
-  { id: "toasts", start: "19:30", end: "20:00", title: "Toasts" },
+  { id: "dinner", start: "18:05", end: "19:47", title: "Dinner served", who: "Caterer, 4 servers, took 102 minutes" },
+  { id: "toasts", start: "19:47", end: "20:22", title: "Toasts" },
 ];
 
 const RUN_FIXED: RunRow[] = [
-  { id: "ceremony", start: "16:30", end: "17:00", title: "Ceremony" },
+  { id: "ceremony", start: "16:30", end: "17:05", title: "Ceremony" },
   {
     id: "photos",
-    start: "17:00",
+    start: "17:05",
     end: "18:00",
     title: "Photos and drinks",
-    who: "2 bartenders until 18:00",
-    fixed: "Second bartender added. The longest queue is now 6 minutes.",
+    who: "2 bartenders",
+    fixed: "Second bartender booked. The longest line is now 6 minutes.",
+    why: { agent: "workhorse", reason: "Day-run fixer: two bartenders keep the line under 10 minutes at the 17:10 peak." },
   },
-  { id: "dinner", start: "18:00", end: "19:30", title: "Dinner served", who: "Caterer, 4 servers" },
-  { id: "toasts", start: "19:30", end: "20:00", title: "Toasts" },
-  { id: "dance", start: "20:00", end: "22:30", title: "Dancing", who: "DJ" },
-  { id: "home", start: "22:30", end: "23:00", title: "Last song and transport home", who: "2 minibuses" },
+  { id: "dinner", start: "18:00", end: "19:35", title: "Dinner served", who: "Caterer, 8 servers" },
+  { id: "buffer", start: "19:35", end: "19:45", title: "Buffer before toasts" },
+  { id: "toasts", start: "19:45", end: "20:15", title: "Toasts" },
+  { id: "dance", start: "20:15", end: "22:25", title: "Dancing", who: "DJ, ends 20 minutes earlier" },
+  { id: "home", start: "22:25", end: "22:55", title: "Last song and transport home", who: "2 minibuses" },
 ];
 
-const COLORS: { token: string; role: string; use: string; ratio?: string; paper?: boolean }[] = [
-  { token: "--field", role: "Desk and house", use: "Page background" },
-  { token: "--field-raised", role: "Desk panel", use: "Where the agents sit" },
-  { token: "--field-inset", role: "Well", use: "Fields, the run track" },
-  { token: "--on-field", role: "Text on dark", use: "Everything read on the dark", ratio: "15.4 : 1" },
-  { token: "--on-field-2", role: "Secondary text", use: "Roles, owners, help", ratio: "8.6 : 1" },
-  { token: "--on-field-3", role: "Quiet text", use: "Ends of blocks, placeholders", ratio: "5.6 : 1" },
-  { token: "--gel", role: "Accent fill", use: "The main action only", ratio: "white 5.4 : 1" },
-  { token: "--gel-bright", role: "Accent on dark", use: "Working now, focus, links", ratio: "8.0 : 1" },
-  { token: "--tungsten", role: "Work light", use: "The line of now in a run" },
-  { token: "--hold", role: "Sent back", use: "A held figure, a break in the day", ratio: "6.6 : 1" },
-  { token: "--go", role: "Approved", use: "Adds up, fixed, done", ratio: "9.3 : 1" },
-  { token: "--standby", role: "Checking", use: "Under Devil's Advocate's eye", ratio: "9.8 : 1" },
-  { token: "--paper-white", role: "First draft", use: "Every part starts here", paper: true },
-  { token: "--paper-blue", role: "Revised once", use: "After one return", paper: true },
-  { token: "--paper-pink", role: "Revised twice", use: "After two returns", paper: true },
-  { token: "--paper-yellow", role: "Three times", use: "After three returns", paper: true },
-  { token: "--paper-green", role: "Four and more", use: "After four returns", paper: true },
+const COLORS: { token: string; role: string; use: string; ratio?: string }[] = [
+  { token: "--field", role: "The mat", use: "Page background" },
+  { token: "--field-raised", role: "A board", use: "Plan parts, the desk" },
+  { token: "--field-inset", role: "A well", use: "Inputs, the open check" },
+  { token: "--on-field", role: "Text", use: "Everything read", ratio: "15.6 : 1" },
+  { token: "--on-field-2", role: "Second text", use: "Roles, owners, help", ratio: "9.6 : 1" },
+  { token: "--on-field-3", role: "Quiet text", use: "Scale numerals, ends of blocks", ratio: "6.2 : 1" },
+  { token: "--tape", role: "The tape", use: "The measured length, the main action", ratio: "ink 12.0 : 1" },
+  { token: "--tape-bright", role: "Tape on text", use: "Links, focus, your decision", ratio: "12.4 : 1" },
+  { token: "--hold", role: "Past the limit", use: "Sent back, the day breaks here", ratio: "6.6 : 1" },
+  { token: "--go", role: "Fits", use: "Adds up, approved, fixed", ratio: "10.4 : 1" },
+  { token: "--standby", role: "Pencil", use: "Being checked now", ratio: "10.2 : 1" },
 ];
 
 const TYPE: { token: string; spec: string; sample: string; display?: boolean }[] = [
-  { token: "--t-hero", spec: "Anybody 700, 56 to 112", sample: "$18,000.00", display: true },
-  { token: "--t-figure", spec: "Anybody 700, 40 to 56", sample: "101 days to the wedding", display: true },
-  { token: "--t-title", spec: "Anybody 700, 32", sample: "Your sister's wedding", display: true },
-  { token: "--t-time", spec: "Anybody 700, 22", sample: "17:05", display: true },
+  { token: "--t-hero", spec: "Anybody 700, 56 to 120", sample: "$18,000.00", display: true },
+  { token: "--t-figure", spec: "Anybody 700, 40 to 60", sample: "101 days to go", display: true },
+  { token: "--t-title", spec: "Anybody 700, 34", sample: "Maya's wedding", display: true },
+  { token: "--t-time", spec: "Anybody 700, 22", sample: "17:10", display: true },
   { token: "--t-amount", spec: "Anybody 700, 19, tabular", sample: "$2,960.00", display: true },
   { token: "--t-heading", spec: "Schibsted 700, 20", sample: "Budget" },
   { token: "--t-body", spec: "Schibsted 400, 16 / 1.5", sample: "Food comes to $14 a guest, below what a seated dinner costs." },
@@ -145,270 +188,335 @@ const TYPE: { token: string; spec: string; sample: string; display?: boolean }[]
 
 const SPACE = [4, 8, 12, 16, 24, 32, 48, 64, 96];
 const CALLS: CallKind[] = ["queued", "drafting", "standby", "hold", "go", "yours"];
+const PAGE_STATES: { state: PageState; round: number; text: string }[] = [
+  { state: "queued", round: 1, text: "Starts when the budget is approved." },
+  { state: "drafting", round: 1, text: "Workhorse is laying out the dates." },
+  { state: "standby", round: 1, text: "Devil's Advocate is going over every line." },
+  { state: "hold", round: 1, text: "Catering is $21 a guest short." },
+  { state: "go", round: 2, text: "Adds up to the budget." },
+  { state: "yours", round: 3, text: "Raise the budget or keep it lean." },
+];
 
 export default function KitPage() {
   return (
     <main className="kit" id="main">
       <header className="kit__top">
         <Brand href="/kit" />
-        <h1 className="kit__title display">Design kit</h1>
         <p className="kit__lead">
-          Everything Dry Run is built from, on one wedding: 80 guests, $18,000, Saturday 20 March 2027. Values live in app/globals.css, decisions in
-          .vibemachina/DESIGN.md.
+          The parts Dry Run is built from, shown on one event: Maya&apos;s wedding, 80 guests, $18,000, Saturday 20 March 2027. Values live in app/globals.css,
+          reasons in .vibemachina/DESIGN.md.
         </p>
       </header>
 
-      {/* 1. The product object at work: the desk and the stage */}
+      {/* 1. The first screen: one object, the day measured against the venue */}
+      <section className="kit__hero" aria-labelledby="k-hero">
+        <div className="kit__heroText">
+          <h1 className="kit__heroH" id="k-hero">
+            Rehearse your event before the day
+          </h1>
+          <p className="kit__heroP">
+            Enter the date, the budget and the guests. Three agents write the budget, the day and a checklist, then run the day minute by minute and show
+            where it runs past what you have.
+          </p>
+          <Button>Plan my event</Button>
+        </div>
+        <div className="kit__heroObject">
+          <Measure
+            size="hero"
+            caption="Maya's wedding day, as Dry Run ran it"
+            parts={DAY_FIRST}
+            limit={540}
+            limitLabel="Venue until 23:00"
+            format={minutes}
+            scaleFormat={clock}
+            step={15}
+            majorEvery={4}
+          />
+        </div>
+      </section>
+
+      {/* 2. The working screen: the desk and the bench */}
       <section className="kit__section" aria-labelledby="k-act">
-        <h2 className="kit__h display" id="k-act">
+        <h2 className="kit__h" id="k-act">
           A plan under rehearsal
         </h2>
         <div className="scene">
           <aside className="desk scene__desk" aria-label="Agents">
             <ModePlate mode="offline" detail="no key needed" />
             <div className="scene__agents">
-              <Agent agent="mastermind" showRole={false} />
-              <Agent agent="workhorse" live showRole={false} />
-              <Agent agent="devil" showRole={false} />
+              <Agent agent="mastermind" />
+              <Agent agent="workhorse" live />
+              <Agent agent="devil" />
             </div>
-            <ol aria-live="polite" aria-label="What the agents did">
+            <ol aria-live="polite">
               <DeskLine agent="mastermind">Split the wedding into the budget, the day and a checklist from today.</DeskLine>
-              <DeskLine agent="workhorse" tool="the budget calculator">
+              <DeskLine agent="workhorse" tool="Budget allocator">
                 Drafted the budget for 80 guests.
               </DeskLine>
               <DeskLine agent="devil" hold>
                 Sent the budget back: food is $14 a guest.
               </DeskLine>
-              <DeskLine agent="workhorse">Revising the budget.</DeskLine>
+              <DeskLine agent="workhorse" tool="Budget allocator">
+                Redoing catering from $35 a guest.
+              </DeskLine>
             </ol>
           </aside>
-          <div className="stage scene__stage">
-            <div className="scene__main">
-              <Page title="Budget" state="hold" owner="workhorse" callWord="Sent back">
-                <Ledger lines={FIRST} budget={18000} currency="USD" />
-              </Page>
-            </div>
-            <div className="scene__side">
-              <Page title="Budget" state="go" round={2} owner="workhorse" callWord="Approved after 1 return" arrive>
-                <div role="table" aria-label="Changed lines">
-                  <PlanLine label="Catering" detail="$37 a guest" figure="$2,960.00" was="$1,120.00" />
-                  <PlanLine label="Contingency" detail="9% kept" figure="$1,600.00" was="$3,440.00" />
-                </div>
-              </Page>
-              <Page title="The day" state="standby" owner="devil">
-                <p className="kit__pagetext">Running 14:00 to 23:00 for 80 guests.</p>
-              </Page>
-              <Page title="Checklist" state="drafting" owner="workhorse">
-                <p className="kit__pagetext">Book the venue by Friday 11 December. Ask three caterers for a tasting quote.</p>
-              </Page>
+          <div className="stage">
+            <div className="scene__stage">
+              <div className="scene__main">
+                <Page title="Budget" state="hold" owner="workhorse" headingLevel={3}>
+                  <Ledger lines={FIRST} budget={18000} currency="USD" caption="Budget, first draft" />
+                </Page>
+              </div>
+              <div className="scene__side">
+                <Page title="The day" state="standby" owner="workhorse">
+                  <RunSheet rows={RUN_HOLD.slice(0, 3)} at="ceremony" label="The day, first draft" />
+                </Page>
+                <Page title="Checklist" state="drafting" owner="workhorse">
+                  <p className="kit__pagetext">Book the venue by Friday 11 December. Ask three caterers for a tasting quote.</p>
+                </Page>
+              </div>
             </div>
           </div>
         </div>
       </section>
 
-      {/* 2. Run the day */}
-      <section className="kit__section" aria-labelledby="k-run">
-        <h2 className="kit__h display" id="k-run">
-          The day, run by the clock
+      {/* 3. The day run, where it breaks and how it was fixed */}
+      <section className="kit__section" aria-labelledby="k-day">
+        <h2 className="kit__h" id="k-day">
+          Where the day runs past 23:00, and the fix
         </h2>
-        <div className="stage kit__runs">
+        <div className="kit__band">
+          <Measure
+            caption="After the fix"
+            parts={DAY_FIXED}
+            limit={540}
+            limitLabel="Venue until 23:00"
+            format={minutes}
+            scaleFormat={clock}
+            step={15}
+            was={564}
+            wasLabel="was 23:24"
+          />
+        </div>
+        <div className="kit__runs">
           <div>
-            <Call kind="hold" word="Stopped at 17:05" />
+            <div className="kit__runhead">
+              <Call kind="hold" word="Stopped at 17:10" />
+            </div>
             <RunSheet rows={RUN_HOLD} at="photos" label="First run of the day" />
           </div>
           <div>
-            <Call kind="go" word="Second run, no stops" />
+            <div className="kit__runhead">
+              <Call kind="go" word="Second run, ends 22:55" />
+            </div>
             <RunSheet rows={RUN_FIXED} label="Second run of the day" />
           </div>
         </div>
       </section>
 
-      {/* 3. Budget that adds up and one that does not */}
-      <section className="kit__section" aria-labelledby="k-ledger">
-        <h2 className="kit__h display" id="k-ledger">
-          The budget adds up, or says by how much it does not
-        </h2>
-        <div className="stage kit__pair">
-          <Page title="Budget" state="go" round={3} owner="workhorse">
-            <Ledger lines={REVISED} budget={18000} currency="USD" />
+      {/* 4. The result: the plan that fits */}
+      <section className="kit__section kit__result" aria-labelledby="k-res">
+        <div className="kit__resultHead">
+          <h2 className="kit__h" id="k-res">
+            The plan fits
+          </h2>
+          <p className="kit__resultTotal display">$18,000.00</p>
+          <p className="kit__resultSay">Every line adds up to the budget, and the day ends five minutes before the venue closes.</p>
+          <div className="kit__actions">
+            <Button>Add to my calendar</Button>
+            <Button variant="secondary">Copy the plan link</Button>
+            <Button variant="quiet">Print</Button>
+          </div>
+        </div>
+        <div className="kit__pair">
+          <Page title="Budget" round={2} state="go" owner="workhorse" callWord="Approved after 1 return">
+            <Ledger lines={REVISED} budget={18000} currency="USD" caption="Budget, revised" />
           </Page>
-          <Page title="Budget, with a live band" state="hold" owner="devil">
-            <Ledger lines={OVER} budget={18000} currency="USD" />
-          </Page>
+          <div className="kit__stack">
+            <Page title="Budget with a live band" round={3} state="yours" owner="devil" callWord="Your decision">
+              <Ledger lines={OVER} budget={18000} currency="USD" caption="Budget with a live band" />
+            </Page>
+            <Page title="Checklist" round={2} state="go" owner="workhorse">
+              <ul aria-label="This week">
+                <TaskItem
+                  title="Book the venue"
+                  who="You"
+                  due="Fri 11 Dec"
+                  left="in 2 days"
+                  rush
+                  why={{ agent: "workhorse", reason: "Halls book 12 months ahead; with 101 days left this goes first." }}
+                />
+                <TaskItem title="Ask three caterers for a tasting" who="You" due="Mon 14 Dec" left="in 5 days" done />
+                <TaskItem title="Book a second bartender" who="Venue" due="Fri 15 Jan" left="in 5 weeks" />
+              </ul>
+            </Page>
+          </div>
         </div>
       </section>
 
-      {/* 4. Tokens */}
-      <section className="kit__section" aria-labelledby="k-color">
-        <h2 className="kit__h display" id="k-color">
-          Colour
-        </h2>
-        <div className="kit__table" role="table" aria-label="Colour roles">
-          {COLORS.map((c) => (
-            <div className="kit__trow" role="row" key={c.token}>
-              <span role="cell" className="kit__chip" style={{ background: `var(${c.token})` }} />
-              <span role="cell" className="kit__role">
-                {c.role}
-                <small>{c.token}</small>
-              </span>
-              <span role="cell" className="kit__use">
-                {c.use}
-              </span>
-              <span role="cell" className="kit__ratio">
-                {c.ratio ?? (c.paper ? "ink 12.6 : 1 or more" : "")}
-              </span>
-            </div>
-          ))}
-        </div>
-      </section>
-
-      <section className="kit__section" aria-labelledby="k-type">
-        <h2 className="kit__h display" id="k-type">
-          Type
-        </h2>
-        <div className="kit__table" role="table" aria-label="Type roles">
-          {TYPE.map((t) => (
-            <div className="kit__trow kit__trow--type" role="row" key={t.token}>
-              <span role="cell" className="kit__role">
-                {t.token}
-                <small>{t.spec}</small>
-              </span>
-              <span
-                role="cell"
-                className={t.display ? "display" : undefined}
-                style={{ font: `var(${t.token})`, fontVariationSettings: t.token === "--t-amount" ? '"wdth" 88' : undefined }}
-              >
-                {t.sample}
-              </span>
-            </div>
-          ))}
-        </div>
-      </section>
-
-      <section className="kit__section" aria-labelledby="k-space">
-        <h2 className="kit__h display" id="k-space">
-          Space, corner, light
-        </h2>
-        <div className="kit__space">
-          {SPACE.map((s, i) => (
-            <div key={s} className="kit__spacerow">
-              <span className="kit__role">
-                --s-{i + 1}
-                <small>{s} px</small>
-              </span>
-              <span className="kit__bar" style={{ width: s }} />
-            </div>
-          ))}
-        </div>
-        <p className="kit__pagetext kit__note">
-          One corner, 3 px, on paper and controls; only lamps are round. One light from above and slightly left, so shadows fall down and to the right. Earlier
-          versions of a page lie under it, offset at the top.
-        </p>
-      </section>
-
-      {/* 5. Controls in every state */}
-      <section className="kit__section" aria-labelledby="k-controls">
-        <h2 className="kit__h display" id="k-controls">
-          Controls in every state
+      {/* 5. Parts in every state */}
+      <section className="kit__section" aria-labelledby="k-states">
+        <h2 className="kit__h" id="k-states">
+          A part of the plan in each state
         </h2>
         <div className="kit__states">
-          {(["primary", "secondary", "quiet"] as const).map((v) => (
-            <div className="kit__staterow" key={v}>
-              <span className="kit__role">{v}</span>
-              <Button variant={v}>{v === "primary" ? "Start the dry run" : v === "secondary" ? "Change the brief" : "Why?"}</Button>
-              <Button variant={v} className="is-hover" tabIndex={-1}>
-                Hover
-              </Button>
-              <Button variant={v} className="is-focus" tabIndex={-1}>
-                Focus
-              </Button>
-              <Button variant={v} className="is-press" tabIndex={-1}>
-                Pressed
-              </Button>
-              <Button variant={v} disabled>
-                Disabled
-              </Button>
-              <Button variant={v} pending>
-                Checking
-              </Button>
-            </div>
+          {PAGE_STATES.map((p) => (
+            <Page key={p.state} title="Checklist" round={p.round} state={p.state}>
+              <p className="kit__pagetext">{p.text}</p>
+            </Page>
           ))}
         </div>
-        <div className="kit__fields">
-          <TextField label="Budget" figure inputMode="numeric" defaultValue="18000" help="Everything you can spend, in one currency." />
-          <TextField label="City" placeholder="Almaty" className="kit__hover" />
-          <TextField label="Guests" figure inputMode="numeric" defaultValue="0" error="Add at least 2 guests to plan an event." />
-          <SelectField label="Currency" defaultValue="USD">
-            <option value="USD">US dollar</option>
-            <option value="EUR">Euro</option>
-            <option value="KZT">Tenge</option>
-          </SelectField>
-        </div>
-        <Choice
-          legend="What are you planning"
-          name="kit-type"
-          defaultValue="wedding"
-          options={[
-            { value: "wedding", label: "Wedding" },
-            { value: "birthday", label: "Birthday" },
-            { value: "corporate", label: "Team offsite" },
-            { value: "meetup", label: "Meetup" },
-          ]}
-        />
-      </section>
-
-      <section className="kit__section" aria-labelledby="k-calls">
-        <h2 className="kit__h display" id="k-calls">
-          Calls, agents, notes
-        </h2>
         <div className="kit__calls">
           {CALLS.map((c) => (
             <Call key={c} kind={c} />
           ))}
         </div>
-        <div className="kit__agents">
-          <Agent agent="mastermind" />
-          <Agent agent="workhorse" live />
-          <Agent agent="devil" />
-        </div>
-        <ol className="kit__notes" aria-label="Devil's Advocate's notes">
-          <Note
-            part="Budget"
-            evidence={
-              <>
-                Food comes to <strong>$14 a guest</strong>, at least <strong>$35</strong> is needed.
-              </>
-            }
-            fix="Move $1,840.00 from contingency to catering."
-          />
-          <Note part="The day" fixed evidence="One bartender for 80 guests at 17:05. A second one now works until 18:00." />
-        </ol>
       </section>
 
-      <section className="kit__section" aria-labelledby="k-pages">
-        <h2 className="kit__h display" id="k-pages">
-          A page in each state
+      {/* 6. Agents, notes and Why? */}
+      <section className="kit__section" aria-labelledby="k-agents">
+        <h2 className="kit__h" id="k-agents">
+          Three tools on the bench
         </h2>
-        <div className="stage kit__pages">
-          <Page title="Checklist" state="queued" />
-          <Page title="Checklist" state="drafting" owner="workhorse">
-            <p className="kit__pagetext">Book the venue by Friday. Ask three caterers for a quote.</p>
-          </Page>
-          <Page title="The day" state="standby" owner="devil">
-            <p className="kit__pagetext">Running 14:00 to 23:00.</p>
-          </Page>
-          <Page title="Budget" state="go" round={4} owner="workhorse" callWord="Approved after 3 returns">
-            <p className="kit__pagetext">Yellow pages. Three earlier versions lie under it.</p>
-          </Page>
+        <div className="kit__pair">
+          <div className="kit__agents">
+            <Agent agent="mastermind" />
+            <Agent agent="workhorse" live />
+            <Agent agent="devil" />
+          </div>
+          <div>
+            <ol>
+              <Note
+                part="Budget"
+                evidence={
+                  <>
+                    Food comes to <strong>$14 a guest</strong>; a seated dinner starts at <strong>$35</strong>.
+                  </>
+                }
+                fix="Move $1,840.00 from contingency to catering."
+              />
+              <Note part="Budget" fixed evidence={<>Catering is now $37 a guest.</>} />
+            </ol>
+            <div role="table" aria-label="A line with its reason">
+              <PlanLine
+                label="Photographer"
+                detail="8 hours with an assistant"
+                figure="$2,100.00"
+                why={{ agent: "mastermind", reason: "Weddings of 80 spend about 12% on photos; this keeps it under that." }}
+              />
+            </div>
+            <Reason why={{ agent: "devil", reason: "The bar norm is 1 bartender for 50 guests at peak, from the caterers' staffing guide." }} label="Why this check?" />
+          </div>
         </div>
-        <div className="stage kit__single">
-          <Page title="This week" state="go" owner="workhorse">
-            <ul>
-              <TaskItem title="Book the venue" who="You" due="Fri 11 Dec" left="in 2 days" rush />
-              <TaskItem title="Ask three caterers for a tasting quote" who="You" due="Tue 15 Dec" left="in 6 days" />
-              <TaskItem title="Send save-the-dates" who="Your sister" due="Mon 21 Dec" left="in 12 days" done />
-            </ul>
-          </Page>
+      </section>
+
+      {/* 7. Controls in every state */}
+      <section className="kit__section" aria-labelledby="k-ctrl">
+        <h2 className="kit__h" id="k-ctrl">
+          Buttons and fields
+        </h2>
+        <div className="kit__grid">
+          <div className="kit__col">
+            <Button>Plan my event</Button>
+            <Button className="is-hover">Hover</Button>
+            <Button className="is-press">Pressed</Button>
+            <Button pending>Planning</Button>
+            <Button disabled>Plan my event</Button>
+          </div>
+          <div className="kit__col">
+            <Button variant="secondary">Edit the brief</Button>
+            <Button variant="secondary" className="is-hover">
+              Hover
+            </Button>
+            <Button variant="quiet">Print</Button>
+            <Button variant="quiet" className="is-hover">
+              Hover
+            </Button>
+            <Button variant="secondary" disabled>
+              Edit the brief
+            </Button>
+          </div>
+          <div className="kit__col kit__col--wide">
+            <TextField label="Name it" placeholder="Maya turns 30" />
+            <TextField label="Guests" figure defaultValue="80" help="Count everyone who eats, children too." />
+            <TextField label="Budget" figure defaultValue="0" error="Enter a budget above zero, in USD." />
+            <TextField label="Date" type="date" figure defaultValue="2027-03-20" />
+          </div>
+          <div className="kit__col kit__col--wide">
+            <SelectField label="Currency" defaultValue="USD">
+              <option value="USD">US dollar</option>
+              <option value="EUR">Euro</option>
+              <option value="INR">Indian rupee</option>
+            </SelectField>
+            <TextField label="City" placeholder="Optional" disabled />
+            <Choice
+              legend="Start from"
+              name="kit-sample"
+              defaultValue="wedding"
+              options={[
+                { value: "wedding", label: "Wedding" },
+                { value: "conference", label: "Conference" },
+                { value: "birthday", label: "Birthday" },
+                { value: "meetup", label: "Meetup" },
+              ]}
+            />
+          </div>
+        </div>
+      </section>
+
+      {/* 8. Tokens */}
+      <section className="kit__section" aria-labelledby="k-tok">
+        <h2 className="kit__h" id="k-tok">
+          Colour, type, space
+        </h2>
+        <div className="kit__tokens">
+          <div role="table" aria-label="Colours" className="kit__table">
+            {COLORS.map((c) => (
+              <div role="row" key={c.token} className="kit__trow">
+                <span role="cell" className="kit__chip" style={{ background: `var(${c.token})` }} />
+                <span role="rowheader">
+                  <span className="kit__role">{c.role}</span>
+                  <small className="kit__use">
+                    {c.token}, {c.use.toLowerCase()}
+                  </small>
+                </span>
+                <span role="cell" className="kit__ratio display">
+                  {c.ratio ?? ""}
+                </span>
+              </div>
+            ))}
+          </div>
+          <div role="table" aria-label="Type roles" className="kit__table">
+            {TYPE.map((t) => (
+              <div role="row" key={t.token} className="kit__trow kit__trow--type">
+                <span role="cell" className={t.display ? "display" : undefined} style={{ font: `var(${t.token})` }}>
+                  {t.sample}
+                </span>
+                <small role="rowheader" className="kit__use">
+                  {t.token}, {t.spec}
+                </small>
+              </div>
+            ))}
+          </div>
+        </div>
+        <div className="kit__space" aria-label="Spacing scale">
+          {SPACE.map((s) => (
+            <span key={s} className="kit__spacerow">
+              <span className="kit__bar" style={{ width: s }} />
+              <span className="display">{s}</span>
+            </span>
+          ))}
+        </div>
+        <div className="kit__marks">
+          <Mark className="kit__mark kit__mark--l" title="Dry Run mark" />
+          <Mark className="kit__mark kit__mark--s" />
+          <span className="kit__markTile">
+            <Mark />
+          </span>
+          <AgentSign agent="mastermind" className="kit__mark kit__mark--s" />
+          <AgentSign agent="workhorse" className="kit__mark kit__mark--s" />
+          <AgentSign agent="devil" className="kit__mark kit__mark--s" />
         </div>
       </section>
     </main>

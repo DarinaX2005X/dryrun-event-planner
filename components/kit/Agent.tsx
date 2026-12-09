@@ -9,31 +9,33 @@ export const AGENT: Record<AgentId, { name: string; role: string }> = {
 };
 
 /**
- * Each agent has a shape of its own, drawn on one 2 px stroke:
- * Mastermind a board of three columns, Workhorse a ruler wheel, Devil's Advocate the hold diamond.
+ * Three tools on the fitter's bench, drawn on one 2 px stroke with the same small round:
+ * Mastermind the plan board split into three parts, Workhorse the tape measure that does the measuring,
+ * Devil's Advocate the set square that checks whether a cut is true.
  */
 export function AgentSign({ agent, className }: { agent: AgentId; className?: string }) {
   return (
-    <svg viewBox="0 0 36 36" className={className} aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="2">
+    <svg viewBox="0 0 36 36" className={className} aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
       {agent === "mastermind" && (
         <>
           <rect x="4" y="6" width="28" height="24" rx="2" />
           <path d="M13.5 6v24M22.5 6v24" />
-          <path d="M7 11h3.5M16.5 11h3M25.5 11h3.5M7 15h3.5M16.5 15h3" strokeLinecap="round" />
+          <path d="M7 11h3.5M16.5 11h3M25.5 11h3.5M7 15h3.5M16.5 15h3" />
         </>
       )}
       {agent === "workhorse" && (
         <>
-          <circle cx="18" cy="18" r="13" />
-          <circle cx="18" cy="18" r="4" />
-          <path d="M18 5v4M18 27v4M5 18h4M27 18h4M8.8 8.8l2.8 2.8M24.4 24.4l2.8 2.8M8.8 27.2l2.8-2.8M24.4 11.6l2.8-2.8" strokeLinecap="round" />
+          <rect x="3" y="8" width="20" height="20" rx="4" />
+          <circle cx="13" cy="18" r="4" />
+          <path d="M23 22h10v5H23" />
+          <path d="M27 22v2.5M30 22v2.5" />
         </>
       )}
       {agent === "devil" && (
         <>
-          <path d="M18 3.5 32.5 18 18 32.5 3.5 18Z" strokeLinejoin="round" />
-          <path d="M18 11v9" strokeLinecap="round" />
-          <circle cx="18" cy="24.5" r="1.6" fill="currentColor" stroke="none" />
+          <path d="M5 5v26h26Z" />
+          <path d="M11 17v8h8Z" />
+          <path d="M5 10h3M5 15h3M5 20h3M10 31v-3M15 31v-3" />
         </>
       )}
     </svg>

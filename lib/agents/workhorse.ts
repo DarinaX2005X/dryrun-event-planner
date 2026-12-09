@@ -5,15 +5,18 @@ import { allocate } from "../tools/allocator";
 import { FEE_SHARE } from "../checks";
 import { buildSchedule, type BlockSpec } from "../tools/scheduleBuilder";
 import { scheduleTasks, type TaskSpec } from "../tools/checklistBuilder";
-import { addDays, daysBetween, fromMinutes, toMinutes } from "../tools/dates";
+import { daysBetween, fromMinutes, toMinutes } from "../tools/dates";
 import { setupNeeded, withBuffers } from "../dayrun";
 import { assignRoles } from "./mastermind";
 
 /**
- * Workhorse, rules-engine executor. The first draft follows the event-type
- * template the way a junior planner would (template shares, the venue's usual
- * slot times, textbook lead times). Revisions run the real tools with the
- * Devil's Advocate feedback, which is what the review loop is for.
+ * Workhorse, rules-engine executor. Every draft is a reasonable plan by the
+ * usual norms and goes through the real tools: the budget is split by the
+ * event type's typical shares with a contingency and room for service charges,
+ * the run of show is laid end to end with buffers, and deadlines count back
+ * from today. What the first budget does not do yet is check the split against
+ * per-guest minimums; when the money per guest is thin, that is a real finding
+ * for Devil's Advocate, and the revision protects food and venue first.
  */
 
 export type DraftMode = "first" | "revise" | "tradeoff";
@@ -39,24 +42,13 @@ export function draftBudget(input: EventInput, brief: Brief, mode: DraftMode, is
   const ctx = brief.context;
   const total = input.budget;
   const weights = budgetWeights(input, mode);
-  const weightSum = Object.values(weights).reduce((s, v) => s + (v ?? 0), 0);
   const noun = PROFILES[input.eventType].noun;
-
-  if (mode === "first") {
-    // Template shares, each rounded on its own, contingency left for later.
-    const lines = (Object.keys(weights) as BudgetCategory[])
-      .filter((c) => c !== "contingency")
-      .map((c) => {
-        const share = (weights[c] ?? 0) / weightSum;
-        return line(c, Math.round((total * share) / 10) * 10, "", `Typical share for a ${noun}: ${Math.round(share * 100)}%.`);
-      });
-    return { kind: "budget", total, lines };
-  }
 
   const minContingency = input.cancelledVendor ? 0.1 : MIN_CONTINGENCY;
   const floors: Partial<Record<BudgetCategory, number>> = { contingency: Math.ceil(total * minContingency) };
   const essentialsFit = ctx.essentialsFit;
-  if (essentialsFit) {
+  // The first split follows the typical shares; revisions also hold food and venue at their per-guest minimums.
+  if (essentialsFit && mode !== "first") {
     floors.catering = Math.ceil(ctx.cateringBand.min * input.guests);
     if (weights.venue) floors.venue = Math.ceil(ctx.venueMinPerGuest * input.guests);
   }
@@ -80,7 +72,8 @@ export function draftBudget(input: EventInput, brief: Brief, mode: DraftMode, is
     .map((c) => {
       const amount = alloc.amounts[c] ?? 0;
       const share = Math.round((amount / total) * 1000) / 10;
-      let reason = `${share}% of the budget, set by the allocator from the ${noun} template.`;
+      let reason =
+        mode === "first" ? `${share}% of the budget, the usual share for a ${noun}.` : `${share}% of the budget, set by the allocator from the ${noun} template.`;
       let note = "";
       if (c === "catering") {
         note = `${money(amount / input.guests, input.currency)} per guest`;
@@ -121,56 +114,10 @@ function setupMinutes(input: EventInput): number {
   return setupNeeded(input);
 }
 
-export function draftSchedule(input: EventInput, brief: Brief, mode: DraftMode): ScheduleDraft {
-  const profile = PROFILES[input.eventType];
+/** Run of show by the usual practice: template blocks end to end from the start time, setup before doors, buffers after blocks that tend to overrun. */
+export function draftSchedule(input: EventInput): ScheduleDraft {
   const roles = assignRoles(input);
   const specs = programSpecs(input);
-
-  if (mode === "first") {
-    // Lays blocks end to end, but keeps the venue's usual slot times for anchored blocks.
-    const usualStart = toMinutes(profile.defaultStart);
-    let cursor = toMinutes(input.startTime);
-    const blocks: ScheduleBlock[] = [];
-    const setup = setupMinutes(input);
-    blocks.push({
-      id: "setup",
-      start: fromMinutes(cursor - setup),
-      end: fromMinutes(cursor),
-      title: "Setup and vendor arrival",
-      owner: roles.logistics,
-      note: "",
-      kind: "setup",
-      why: { agent: "workhorse", reason: "Vendors need time before doors open." },
-    });
-    profile.program.forEach((b, i) => {
-      const start = b.usualAt !== undefined ? usualStart + b.usualAt : cursor;
-      blocks.push({
-        id: `b${i + 1}`,
-        start: fromMinutes(start),
-        end: fromMinutes(start + b.minutes),
-        title: b.title,
-        owner: b.owner,
-        note: specs[i].note ?? "",
-        kind: b.kind,
-        why: {
-          agent: "workhorse",
-          reason: b.usualAt !== undefined ? `Kept the venue's usual slot at ${fromMinutes(usualStart + b.usualAt)}.` : `Standard ${b.minutes}-minute slot.`,
-        },
-      });
-      cursor = start + b.minutes;
-    });
-    blocks.push({
-      id: "wrap",
-      start: fromMinutes(cursor),
-      end: fromMinutes(cursor + 45),
-      title: "Wrap-up and load out",
-      owner: roles.logistics,
-      note: "",
-      kind: "wrap",
-      why: { agent: "workhorse", reason: "Leave time to settle with vendors." },
-    });
-    return { kind: "schedule", blocks };
-  }
 
   const built = buildSchedule(
     specs,
@@ -270,7 +217,7 @@ export function sortBlocks<T extends { start: string; kind: string }>(blocks: T[
     .map((x) => x.b);
 }
 
-export function taskSpecs(input: EventInput, budget: BudgetDraft | undefined, mode: DraftMode, today: string): TaskSpec[] {
+export function taskSpecs(input: EventInput, budget: BudgetDraft | undefined, today: string): TaskSpec[] {
   const profile = PROFILES[input.eventType];
   const roles = assignRoles(input);
   const paid = new Set((budget?.lines ?? []).filter((l) => l.amount > 0).map((l) => l.category));
@@ -280,7 +227,7 @@ export function taskSpecs(input: EventInput, budget: BudgetDraft | undefined, mo
     const needed =
       t.category === "general" ||
       t.category === "contingency" ||
-      (t.category === "dietary" ? mode !== "first" && input.constraints.dietary : paid.has(t.category as BudgetCategory));
+      (t.category === "dietary" ? input.constraints.dietary : paid.has(t.category as BudgetCategory));
     if (!needed) continue;
     const { lead, minLead } = scaledLead(t, profile);
     specs.push({
@@ -297,7 +244,7 @@ export function taskSpecs(input: EventInput, budget: BudgetDraft | undefined, mo
       },
     });
   }
-  if (mode !== "first" && input.constraints.outdoor) {
+  if (input.constraints.outdoor) {
     specs.push({
       title: "Check the forecast and make the weather call",
       category: "weather",
@@ -306,7 +253,7 @@ export function taskSpecs(input: EventInput, budget: BudgetDraft | undefined, mo
       why: { agent: "workhorse", reason: "Outdoor event: decide on the tent two days out." },
     });
   }
-  if (mode !== "first" && input.cancelledVendor) {
+  if (input.cancelledVendor) {
     const label = CATEGORY_LABEL[input.cancelledVendor].toLowerCase();
     specs.push({
       title: `Find and book a replacement for ${label}`,
@@ -319,25 +266,10 @@ export function taskSpecs(input: EventInput, budget: BudgetDraft | undefined, mo
   return specs;
 }
 
-export function draftChecklist(input: EventInput, brief: Brief, budget: BudgetDraft | undefined, mode: DraftMode): ChecklistDraft {
+/** Bookings for every paid line, with the usual lead times counted back from the date and compressed into the days that are left. */
+export function draftChecklist(input: EventInput, brief: Brief, budget: BudgetDraft | undefined): ChecklistDraft {
   const today = brief.context.today;
-  const specs = taskSpecs(input, budget, mode, today);
-  if (mode === "first") {
-    // Textbook lead times straight from the template, no matter how close the date is.
-    const tasks = specs
-      .map((s, i) => ({
-        id: `t${i + 1}`,
-        title: s.title,
-        due: addDays(input.date, -s.lead),
-        owner: s.owner,
-        category: s.category,
-        leadDays: s.lead,
-        rush: false,
-        why: s.why,
-      }))
-      .sort((a, b) => a.due.localeCompare(b.due));
-    return { kind: "checklist", tasks };
-  }
+  const specs = taskSpecs(input, budget, today);
   const tasks = scheduleTasks(specs, input.date, today).map((t) =>
     t.rush
       ? {

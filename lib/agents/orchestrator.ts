@@ -154,9 +154,23 @@ export async function* runPipeline(input: EventInput, opts: RunOptions): AsyncGe
     return { t: "item", id, state, round: r };
   };
 
+  // The checklist books every paid budget line, so it remembers which lines it was built from.
+  let checklistBuiltOn: string | undefined;
+
   while (settled.size < 3 && round < MAX_ROUNDS) {
     round++;
     for (const wave of waves(brief.items)) {
+      // A checklist approved against an older budget is redone when the revised budget pays for different lines.
+      if (wave.includes("checklist") && settled.has("checklist") && checklistBuiltOn !== undefined && checklistBuiltOn !== paidKey(snap.budget)) {
+        settled.delete("checklist");
+        yield {
+          t: "log",
+          agent: "mastermind",
+          round,
+          itemId: "checklist",
+          text: "The revised budget pays for different lines than the one the checklist was built on, so the checklist is redone against it.",
+        };
+      }
       const todo = wave.filter((id) => !settled.has(id));
       if (todo.length === 0) continue;
 
@@ -182,7 +196,7 @@ export async function* runPipeline(input: EventInput, opts: RunOptions): AsyncGe
           let fellBack = false;
           if (!draft) {
             fellBack = Boolean(model && item.executor === "llm");
-            draft = offlineDraft(id, input, brief, snap, mode);
+            draft = offlineDraft(id, input, brief, snap, mode, feedback[id] ?? []);
           }
           // Day-of staff booked by an earlier day run stays booked when the run of show is redrawn; the next day run re-checks it.
           const prevStaff = snap.schedule?.staffing;
@@ -193,6 +207,7 @@ export async function* runPipeline(input: EventInput, opts: RunOptions): AsyncGe
 
       for (const p of produced) {
         (snap as Record<ItemId, Draft>)[p.id] = p.draft;
+        if (p.id === "checklist") checklistBuiltOn = paidKey(snap.budget);
         if (!firstDrafts[p.id]) (firstDrafts as Record<ItemId, Draft>)[p.id] = p.draft;
         yield {
           t: "log",
@@ -447,15 +462,24 @@ export function dropRepeats(remarks: Issue[], run: DayRun): Issue[] {
   return remarks.filter((r) => !covered.some((re) => re.test(`${r.title} ${r.evidence}`)));
 }
 
-function offlineDraft(id: ItemId, input: EventInput, brief: Brief, snap: Snapshot, mode: DraftMode): Draft {
+function offlineDraft(id: ItemId, input: EventInput, brief: Brief, snap: Snapshot, mode: DraftMode, feedback: Issue[]): Draft {
   switch (id) {
     case "budget":
-      return draftBudget(input, brief, mode);
+      return draftBudget(input, brief, mode, feedback);
     case "schedule":
-      return draftSchedule(input, brief, mode === "tradeoff" ? "revise" : mode);
+      return draftSchedule(input);
     case "checklist":
-      return draftChecklist(input, brief, snap.budget, mode === "tradeoff" ? "revise" : mode);
+      return draftChecklist(input, brief, snap.budget);
   }
+}
+
+/** Budget categories with money on them: the checklist books exactly these. */
+function paidKey(budget: BudgetDraft | undefined): string {
+  return (budget?.lines ?? [])
+    .filter((l) => l.amount > 0)
+    .map((l) => l.category)
+    .sort()
+    .join(",");
 }
 
 function describeWork(d: Draft, mode: DraftMode, fixes: number, fellBack: boolean): string {

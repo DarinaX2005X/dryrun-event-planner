@@ -1,0 +1,152 @@
+import type { CSSProperties } from "react";
+
+/**
+ * The Measure is Dry Run's object: one part of the plan laid along a measuring tape against its hard limit.
+ * The budget's lines against the budget, the day's blocks against the end of the venue hire,
+ * the checklist's lead times against the event date. The blade is pulled out to the measured length;
+ * whatever runs past the red limit mark is the part of the plan that does not fit.
+ * An earlier measurement stays on the tape as a dashed pencil line, so a fix is seen as a change of length.
+ *
+ * Everything drawn comes from the numbers passed in: graduations are real steps of the scale.
+ * The same facts are in the DOM as text (figcaption and a list), so a reader of the markup gets them too.
+ */
+export interface MeasurePart {
+  key: string;
+  label: string;
+  /** Length of this part in the unit of the tape (money, minutes, days). */
+  value: number;
+  /** This part is the one Devil's Advocate held: its name turns red. */
+  hold?: boolean;
+}
+
+export interface MeasureProps {
+  parts: MeasurePart[];
+  /** The hard limit, in the same unit, measured from the start of the tape. */
+  limit: number;
+  /** What the limit is, said plainly: "Budget $18,000", "Venue until 23:00". */
+  limitLabel: string;
+  /** Formats an amount or a duration: money, "24 min". */
+  format: (n: number) => string;
+  /** Formats a position on the tape for the printed numerals, e.g. minutes since start to "18:00". Defaults to format. */
+  scaleFormat?: (n: number) => string;
+  /** One graduation every `step` units. Picked from the scale when omitted. */
+  step?: number;
+  /** A numeral on every n-th graduation. Default 4. */
+  majorEvery?: number;
+  /** An earlier measured length (before a fix), left on the tape as a pencil line. */
+  was?: number;
+  wasLabel?: string;
+  /** What is measured, e.g. "The budget, line by line". */
+  caption: string;
+  /** Override the verdict line; by default "Fits, $1,200 to spare" or "Runs $1,600 past the limit". */
+  verdict?: string;
+  /** "hero" is the large blade for the first screen and the result; "row" sits inside a part. */
+  size?: "hero" | "row";
+  /** Hide the part names above the blade (a narrow place). */
+  bare?: boolean;
+  className?: string;
+}
+
+function niceStep(raw: number) {
+  const p = Math.pow(10, Math.floor(Math.log10(raw)));
+  const m = raw / p;
+  return (m <= 1 ? 1 : m <= 2 ? 2 : m <= 2.5 ? 2.5 : m <= 5 ? 5 : 10) * p;
+}
+
+export function Measure({
+  parts,
+  limit,
+  limitLabel,
+  format,
+  scaleFormat,
+  step,
+  majorEvery = 4,
+  was,
+  wasLabel,
+  caption,
+  verdict,
+  size = "row",
+  bare,
+  className,
+}: MeasureProps) {
+  const total = parts.reduce((s, p) => s + p.value, 0);
+  const over = total - limit;
+  const fits = over <= 0;
+  const max = Math.max(limit, total, was ?? 0) * 1.08 || 1;
+  const pct = (n: number) => (Math.min(Math.max(n / max, 0), 1) * 100).toFixed(3) + "%";
+  const st = step ?? niceStep(max / 24);
+  const ticks: number[] = [];
+  for (let v = st; v < max; v += st) ticks.push(v);
+  const sf = scaleFormat ?? format;
+
+  let at = 0;
+  const segs = parts.map((p) => {
+    const s = { ...p, start: at };
+    at += p.value;
+    return s;
+  });
+
+  const said = verdict ?? (fits ? `Fits, ${format(-over)} to spare` : `Runs ${format(over)} past the limit`);
+  const style = {
+    "--m-len": pct(Math.min(total, limit)),
+    "--m-limit": pct(limit),
+    "--m-over": fits ? "0%" : pct(over),
+    "--m-was": was !== undefined ? pct(was) : "0%",
+  } as CSSProperties;
+
+  return (
+    <figure className={["measure", `measure--${size}`, fits ? "measure--fit" : "measure--over", was !== undefined && "measure--was", bare && "measure--bare", className].filter(Boolean).join(" ")}>
+      <figcaption className="measure__head">
+        <span className="measure__caption">{caption}</span>
+        <span className={`measure__verdict measure__verdict--${fits ? "fit" : "over"}`}>{said}</span>
+      </figcaption>
+      <div className="measure__rule" style={style} aria-hidden="true">
+        <div className="measure__track">
+          <span className="measure__blade" />
+          {!fits && <span className="measure__over" />}
+          {segs.slice(1).map((s) => (
+            <span key={s.key} className="measure__joint" style={{ left: pct(s.start) }} />
+          ))}
+          {ticks.map((v, i) => {
+            const major = (i + 1) % majorEvery === 0;
+            return (
+              <span key={v} className={`measure__tick${major ? " measure__tick--major" : ""}${v > total ? " measure__tick--off" : ""}`} style={{ left: pct(v) }}>
+                {major && <span className="measure__num">{sf(v)}</span>}
+              </span>
+            );
+          })}
+          {!bare &&
+            segs.map((s) =>
+              s.value / max > 0.07 ? (
+                <span key={s.key} className={`measure__seg${s.hold ? " measure__seg--hold" : ""}`} style={{ left: pct(s.start), maxWidth: pct(s.value) }}>
+                  {s.label}
+                </span>
+              ) : null,
+            )}
+          <span className="measure__limit">
+            <span className="measure__limitlab">{limitLabel}</span>
+          </span>
+          {was !== undefined && (
+            <>
+              <span className="measure__was" />
+              {wasLabel && <span className="measure__waslab">{wasLabel}</span>}
+            </>
+          )}
+          <span className="measure__end">{fits ? format(-over) + " left" : "+" + format(over)}</span>
+        </div>
+      </div>
+      <ul className="sr-only">
+        {parts.map((p) => (
+          <li key={p.key}>
+            {p.label}: {format(p.value)}
+            {p.hold ? ", sent back" : ""}
+          </li>
+        ))}
+        <li>
+          {limitLabel}. Total {format(total)}. {said}.
+        </li>
+        {was !== undefined && <li>Before the fix: {wasLabel ?? format(was)}</li>}
+      </ul>
+    </figure>
+  );
+}

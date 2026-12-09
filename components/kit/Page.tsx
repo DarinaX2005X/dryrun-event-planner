@@ -1,58 +1,67 @@
 import type { ReactNode } from "react";
 import { AgentSign, AGENT, type AgentId } from "./Agent";
 import { Call, type CallKind } from "./Call";
+import { Reason, type WhyLike } from "./Reason";
 
 /**
- * A page is one part of the plan (budget, day schedule, checklist) on paper stock.
- * Its stock follows the production order for revised script pages:
- * first draft White, then Blue, Pink, Yellow, Green. A revised page keeps the earlier ones
- * underneath, offset at the top edge, so the number of rounds is seen before it is read.
- * Nothing is ever laid over a page: its states are changes of the page itself.
+ * A part of the plan (budget, the day, checklist) is a board on the bench with a measuring tape
+ * along its top edge. The state is what the tape does, plus the word:
+ * queued: the tape is not pulled (dashed track), drafting: the blade runs out and back,
+ * standby: pulled to the limit while a pencil runs along it, hold: it runs past the limit and the
+ * overflow is red, go: it ends short of the limit, yours: it stops at the limit and waits.
+ * Earlier rounds are pencil marks at the head of the tape, one per earlier measurement.
+ * Nothing is ever laid over a part: its states are changes of the part itself.
  */
+
+/** Kept for screens built on the first kit. Every round now shares one surface. */
 export type Stock = "white" | "blue" | "pink" | "yellow" | "green";
 const ORDER: Stock[] = ["white", "blue", "pink", "yellow", "green"];
-const STOCK_NAME: Record<Stock, string> = { white: "White", blue: "Blue", pink: "Pink", yellow: "Yellow", green: "Green" };
 
 /** round 1 = first draft. */
 export function stockForRound(round: number): Stock {
   return ORDER[Math.min(Math.max(round, 1), ORDER.length) - 1];
 }
 
+/** How many times the part has been measured: "First draft", "Redone once after a check", ... */
 export function revisionLabel(round: number): string {
   if (round <= 1) return "First draft";
   const n = round - 1;
-  return `${STOCK_NAME[stockForRound(round)]} pages, revised ${n === 1 ? "once" : n === 2 ? "twice" : `${n} times`}`;
+  return `Redone ${n === 1 ? "once" : n === 2 ? "twice" : `${n} times`} after a check`;
 }
 
-export type PageState = "queued" | "drafting" | "standby" | "hold" | "go";
+export type PageState = "queued" | "drafting" | "standby" | "hold" | "go" | "yours";
 
 export interface PageProps {
   title: string;
-  /** 1 = first draft. Sets stock and the sheets underneath. */
+  /** 1 = first draft. Earlier rounds show as pencil marks on the tape. */
   round?: number;
   state: PageState;
   owner?: AgentId;
   /** Call word override, e.g. "Approved after 1 return". */
   callWord?: string;
   children?: ReactNode;
-  /** Play the arrival of a replaced page (a new revision) once. */
+  /** Play the arrival of a redone part once. */
   arrive?: boolean;
   headingLevel?: 2 | 3;
   className?: string;
 }
 
-const CALL: Record<PageState, CallKind> = { queued: "queued", drafting: "drafting", standby: "standby", hold: "hold", go: "go" };
+const CALL: Record<PageState, CallKind> = { queued: "queued", drafting: "drafting", standby: "standby", hold: "hold", go: "go", yours: "yours" };
 
 export function Page({ title, round = 1, state, owner, callWord, children, arrive, headingLevel = 3, className }: PageProps) {
-  const stock = stockForRound(round);
   const H = headingLevel === 2 ? "h2" : "h3";
-  const under = state === "queued" ? [] : ORDER.slice(0, Math.min(round, ORDER.length) - 1).slice(-2);
+  const marks = state === "queued" ? 0 : Math.min(Math.max(round - 1, 0), 6);
   return (
     <div className={["pagestack", `pagestack--${state}`, className].filter(Boolean).join(" ")}>
-      {under.map((s, i) => (
-        <span key={s} className={`page__under page__under--${under.length - i}`} style={{ background: `var(--paper-${s})` }} aria-hidden="true" />
-      ))}
-      <article className={["page", "paper", `page--${state}`, arrive && "page--arrive"].filter(Boolean).join(" ")} data-stock={stock}>
+      <article className={["page", `page--${state}`, arrive && "page--arrive"].filter(Boolean).join(" ")} data-stock={stockForRound(round)}>
+        <span className="page__tape" aria-hidden="true" />
+        {marks > 0 && (
+          <span className="page__marks" aria-hidden="true">
+            {Array.from({ length: marks }, (_, i) => (
+              <span key={i} />
+            ))}
+          </span>
+        )}
         <header className="page__head">
           <div>
             <H className="page__title">{title}</H>
@@ -89,10 +98,11 @@ export interface LineCheck {
 }
 
 /**
- * A plan line on a page: label left, figure right, the margin mark far right.
- * check: Devil's Advocate held this figure. The line opens in place and shows the check
- *   as a scale (your figure against the least that holds), the evidence and the fix.
- * was: the old figure after a revision, struck through above the new one, with the revision asterisk.
+ * A plan line: label at the left edge, figure at the right, the revision tick in the margin.
+ * check: Devil's Advocate held this figure. The line opens in place and shows a short tape
+ *   (your figure against the least that holds), the evidence and the fix.
+ * was: the old figure after a revision, struck through above the new one.
+ * why: "Why?" under the line, which agent decided it and why.
  * Put lines inside an element with role="table".
  */
 export function PlanLine({
@@ -102,6 +112,7 @@ export function PlanLine({
   was,
   check,
   total,
+  why,
 }: {
   label: ReactNode;
   detail?: ReactNode;
@@ -109,6 +120,7 @@ export function PlanLine({
   was?: ReactNode;
   check?: LineCheck;
   total?: boolean;
+  why?: WhyLike;
 }) {
   const cls = ["pline", check && "pline--held", total && "pline--total"].filter(Boolean).join(" ");
   return (
@@ -131,6 +143,11 @@ export function PlanLine({
         {was ? "*" : ""}
       </span>
       {check && <CheckRow check={check} />}
+      {why && (
+        <span className="pline__reason" role="cell">
+          <Reason why={why} about={typeof label === "string" ? label : undefined} />
+        </span>
+      )}
     </div>
   );
 }
@@ -140,15 +157,15 @@ function CheckRow({ check }: { check: LineCheck }) {
   const pct = (n: number) => `${Math.min(100, Math.max(0, (n / max) * 100))}%`;
   return (
     <div className="pline__check" role="cell">
-      <div className="scale" aria-hidden="true">
+      <div className="scale" aria-hidden="true" style={{ ["--mine" as string]: pct(check.mine) }}>
         <span className="scale__track" />
         <span className="scale__ok" style={{ left: pct(check.need) }} />
+        <span className="scale__mine" />
         <span className="scale__need" style={{ left: pct(check.need) }} />
         <span className="scale__lab scale__lab--need" style={{ left: pct(check.need) }}>
           at least {check.format(check.need)}
         </span>
-        <span className="scale__mine" style={{ left: pct(check.mine) }} />
-        <span className="scale__lab scale__lab--mine" style={{ left: `max(${pct(check.mine)}, 3.2em)` }}>
+        <span className="scale__lab scale__lab--mine" style={{ left: `max(${pct(check.mine)}, 5em)` }}>
           {check.format(check.mine)}
         </span>
       </div>
@@ -162,7 +179,7 @@ function CheckRow({ check }: { check: LineCheck }) {
   );
 }
 
-/** Kept for builders: a desk note with a title instead of a part name. Render inside <ol>. */
+/** A desk note with a title instead of a part name. Render inside <ol>. */
 export function NoteSlip({ title, evidence, fix }: { title: string; evidence: ReactNode; fix?: ReactNode; round?: number }) {
   return (
     <li className="note">

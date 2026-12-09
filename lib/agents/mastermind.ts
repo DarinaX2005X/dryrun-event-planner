@@ -77,6 +77,12 @@ export function planBrief(input: EventInput, today: string): Brief {
   }
   if (input.acceptLeanBudget)
     decisions.push({ id: "lean", topic: "Your decision", text: "You chose to keep the budget as it is. The plan goes lean and keeps the risks visible." });
+  if (input.acceptShortNotice)
+    decisions.push({
+      id: "shortNotice",
+      topic: "Your decision",
+      text: "You chose to keep the date. Bookings are squeezed into the days that are left and marked rush.",
+    });
   if (input.notes) decisions.push({ id: "notes", topic: "Your notes", text: input.notes });
 
   const minFood = Math.ceil(ctx.cateringBand.min * input.guests);
@@ -163,7 +169,7 @@ export type Curveball =
   | { kind: "rain" }
   | { kind: "dateEarlier"; days: number }
   | { kind: "vendorCancel"; category: "venue" | "catering" | "photo" | "entertainment" | "av" }
-  | { kind: "decision"; patch: Partial<Pick<EventInput, "budget" | "guests" | "date" | "acceptLeanBudget">>; label: string };
+  | { kind: "decision"; patch: Partial<Pick<EventInput, "budget" | "guests" | "date" | "acceptLeanBudget" | "acceptShortNotice">>; label: string };
 
 /** Which work items a change touches. Untouched items are carried over as they are. */
 export function affectedItems(c: Curveball): ItemId[] {
@@ -177,6 +183,6 @@ export function affectedItems(c: Curveball): ItemId[] {
     case "dateEarlier":
       return ["checklist"];
     case "decision":
-      return c.patch.date ? ["checklist"] : ["budget", "checklist"];
+      return c.patch.date || (c.patch.acceptShortNotice && Object.keys(c.patch).length === 1) ? ["checklist"] : ["budget", "checklist"];
   }
 }

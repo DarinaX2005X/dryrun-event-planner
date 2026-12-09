@@ -417,4 +417,10 @@
   .ws-decide__opts > * {
     width: 100%;
   }
+  .ws-top .mode__detail {
+    display: none;
+  }
+  .ws-top > .ws-actions {
+    justify-content: flex-end;
+  }
 }
