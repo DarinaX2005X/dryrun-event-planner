@@ -29,6 +29,9 @@ function wholeMoney(amount: number, currency: string) {
  * The budget: the total as the subject in the tape's numerals, the lines laid along a tape against
  * the budget (what runs past it is red), then label and amount on both edges, closed by the double rule.
  * `measure={false}` drops the tape where another Measure already shows it.
+ *
+ * On a board in hold (a line with `check`, or `held`), the disputed line is the subject: the total steps
+ * down to a quiet line under the table and stops saying "Adds up", because the sum is not settled yet.
  */
 export function Ledger({
   lines,
@@ -36,32 +39,44 @@ export function Ledger({
   currency,
   caption = "Budget lines",
   measure = true,
+  held,
 }: {
   lines: LedgerLine[];
   budget: number;
   currency: string;
   caption?: string;
   measure?: boolean;
+  /** The board is in hold. Implied when any line carries a `check`. */
+  held?: boolean;
 }) {
   const sum = Math.round(lines.reduce((s, l) => s + l.amount, 0) * 100) / 100;
   const diff = Math.round((budget - sum) * 100) / 100;
+  const hold = held ?? lines.some((l) => l.check);
   return (
-    <div className="ledger">
+    <div className={`ledger${hold ? " ledger--hold" : ""}`}>
       <div className="ledger__sum">
         <span className={`ledger__total display${diff === 0 ? "" : " ledger__total--off"}`}>{money(sum, currency)}</span>
         <span className={`ledger__check${diff === 0 ? "" : " ledger__check--off"}`}>
-          {diff === 0
-            ? `Adds up to your ${money(budget, currency)} budget`
-            : diff > 0
-              ? `${money(diff, currency)} of your ${money(budget, currency)} not assigned`
-              : `${money(-diff, currency)} over your ${money(budget, currency)} budget`}
+          {diff === 0 && hold
+            ? `Totals ${money(budget, currency)}, until the line sent back is settled`
+            : diff === 0
+              ? `Adds up to your ${money(budget, currency)} budget`
+              : diff > 0
+                ? `${money(diff, currency)} of your ${money(budget, currency)} not assigned`
+                : `${money(-diff, currency)} over your ${money(budget, currency)} budget`}
         </span>
       </div>
       {measure && (
         <Measure
           bare
           caption="Laid against the budget"
-          verdict={diff === 0 ? "Exactly to the budget" : undefined}
+          verdict={
+            hold
+              ? `${lines.filter((l) => l.check).length || 1} line${lines.filter((l) => l.check).length > 1 ? "s" : ""} sent back`
+              : diff === 0
+                ? "Exactly to the budget"
+                : undefined
+          }
           parts={lines.map((l) => ({ key: l.key, label: l.label, value: l.amount, hold: !!l.check }))}
           limit={budget}
           limitLabel={`Budget ${wholeMoney(budget, currency)}`}

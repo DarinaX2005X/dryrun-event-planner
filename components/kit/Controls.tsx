@@ -197,6 +197,7 @@ export function Choice({
   value,
   defaultValue,
   onChange,
+  error,
 }: {
   legend: string;
   name: string;
@@ -204,9 +205,12 @@ export function Choice({
   value?: string;
   defaultValue?: string;
   onChange?: (value: string) => void;
+  /** What is wrong with the choice, said beside it like a field's error; the options get the red contour. */
+  error?: string;
 }) {
+  const errId = `${useId()}-err`;
   return (
-    <fieldset className="choice">
+    <fieldset className={`choice${error ? " choice--error" : ""}`} aria-describedby={error ? errId : undefined}>
       <legend className="field__label" style={{ marginBottom: "var(--s-2)", width: "100%" }}>
         {legend}
       </legend>
@@ -227,6 +231,12 @@ export function Choice({
           </span>
         </label>
       ))}
+      {error && (
+        <p className="field__error choice__error" id={errId}>
+          <span aria-hidden="true">!</span>
+          {error}
+        </p>
+      )}
     </fieldset>
   );
 }

@@ -29,8 +29,19 @@ describe("needs your decision", () => {
         for (const opt of card.options) {
           options++;
           const { result: after } = await choose(result, opt.label, opt.patch);
-          if (PRINT) console.log(s.id, card.question, "→", opt.label, "→", after.escalations.map((e) => e.question));
-          expect(after.escalations.map((e) => e.question), `${s.id}: "${opt.label}"`).not.toContain(card.question);
+          if (PRINT)
+            console.log(
+              s.id,
+              card.question,
+              "→",
+              opt.label,
+              "→",
+              after.escalations.map((e) => e.question),
+            );
+          expect(
+            after.escalations.map((e) => e.question),
+            `${s.id}: "${opt.label}"`,
+          ).not.toContain(card.question);
         }
       }
     }

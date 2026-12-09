@@ -531,6 +531,14 @@ textarea.field__control {
   outline: 2px solid var(--tape-bright);
   outline-offset: 2px;
 }
+/* a choice that is missing or wrong: red contour on the options, the reason on its own line below them */
+.choice--error .choice__face {
+  border-color: var(--hold);
+}
+.choice__error {
+  flex-basis: 100%;
+  margin-top: var(--s-1);
+}
 
 /* ==========================================================================
    Calls: the state word with its mark (components/kit/Call.tsx)
@@ -1656,6 +1664,20 @@ textarea.field__control {
 }
 .ledger__check--off {
   color: var(--hold);
+}
+/* a board in hold: the disputed line leads; the total is only the Total row, with a quiet word under the table */
+.ledger--hold .ledger__sum {
+  order: 3;
+}
+.ledger--hold .ledger__total {
+  display: none;
+}
+.ledger--hold .measure__verdict {
+  color: var(--hold);
+}
+.ledger--hold .ledger__check:not(.ledger__check--off) {
+  font: var(--t-note);
+  color: var(--on-field-3);
 }
 
 /* ==========================================================================

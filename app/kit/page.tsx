@@ -497,6 +497,16 @@ export default function KitPage() {
                 { value: "meetup", label: "Meetup" },
               ]}
             />
+            <Choice
+              legend="What kind of event"
+              name="kit-type"
+              error="Pick the kind of event, so the agents know which norms apply."
+              options={[
+                { value: "wedding", label: "Wedding" },
+                { value: "birthday", label: "Birthday" },
+                { value: "meetup", label: "Meetup" },
+              ]}
+            />
           </div>
         </div>
       </section>
