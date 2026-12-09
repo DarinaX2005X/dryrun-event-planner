@@ -12,6 +12,7 @@ You enter the event type, the date, the budget and the number of guests. Masterm
 
 - **Plan from four fields.** Event type, date, budget with currency, guest count. City, notes and constraints (dietary needs, accessibility, kids, outdoors) are optional. Four sample briefs fill the form in one click.
 - **Watch the agents work.** The trace streams in live: Mastermind's task board with each item moving through *queued → drafting → in review → sent back → approved*, every message the agents exchange, the tool Workhorse used, and each verdict with the failed check, the numbers behind it and the fix it asks for.
+- **See the drafts under review.** While the loop runs, the plan sheet shows Workhorse's current drafts (budget lines and their total, the run of show with overlaps marked, the checklist with overdue tasks marked) next to Devil's Advocate's latest objections.
 - **See what the review changed.** The plan shows Devil's Advocate's corrections in red pen: the first-draft amount, time or deadline struck through next to the final one, and lines added in review.
 - **Ask "Why?" on any line.** Every budget line, schedule block and task records which agent decided it and why.
 - **Decide what the agents cannot.** When the money cannot cover food and a venue for everyone, or the date is too close for normal bookings, the plan stops and asks you: raise the budget, invite fewer people, move the date or keep it lean. One click re-plans with your choice.
