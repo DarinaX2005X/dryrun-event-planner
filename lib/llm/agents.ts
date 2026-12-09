@@ -102,7 +102,7 @@ function draftSummary(d: Draft | undefined): unknown {
   if (!d) return undefined;
   switch (d.kind) {
     case "budget":
-      return d.lines.map((l) => ({ category: l.category, amount: l.amount }));
+      return d.lines.map((l) => `${l.label} [${l.category}]: ${l.amount} (${((l.amount / d.total) * 100).toFixed(1)}%)`);
     case "schedule":
       return d.blocks.map((b) => `${b.start}-${b.end} ${b.title} (${b.kind})`);
     case "checklist":

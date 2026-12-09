@@ -1229,6 +1229,10 @@ button:disabled {
     position: static;
     max-height: none;
   }
+  /* On a single column the finished plan comes first and the agents' trace follows it. */
+  .has-plan .desk {
+    order: 2;
+  }
 }
 
 @media (max-width: 600px) {

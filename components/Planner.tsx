@@ -204,7 +204,7 @@ export function Planner({ initialMode }: { initialMode: "live" | "offline" }) {
           </div>
         </section>
 
-        <section ref={workspace} className="workspace wrap" aria-label="Planning workspace" hidden={run.status === "idle"}>
+        <section ref={workspace} className={`workspace wrap ${run.result ? "has-plan" : ""}`} aria-label="Planning workspace" hidden={run.status === "idle"}>
           <AgentDesk run={run} />
           <PlanSheet run={run} previous={previous} onCurveball={curveball} onShare={share} shareNote={shareNote} busy={busy} />
         </section>
