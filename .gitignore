@@ -24,3 +24,7 @@ playwright-report/
 .vercel
 
 .vercel
+
+# vibemachina: working media
+.work/
+*.log
