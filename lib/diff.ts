@@ -39,6 +39,21 @@ export function diffPlans(before: Plans, after: Plans, currency: string): Change
         out.push({ item: "schedule", kind: "changed", text: `${title}: ${o.start}–${o.end} to ${b.start}–${b.end}` });
     }
     for (const [title] of old) if (!now.has(title)) out.push({ item: "schedule", kind: "removed", text: `${title} removed` });
+    const a = before.schedule.staffing;
+    const b = after.schedule.staffing;
+    if (b) {
+      const roles: [keyof typeof b & ("bartenders" | "checkin" | "servers" | "buffetLines"), string][] = [
+        ["bartenders", "Bartenders"],
+        ["checkin", "Check-in stations"],
+        ["servers", "Servers"],
+        ["buffetLines", "Serving lines"],
+      ];
+      for (const [key, label] of roles) {
+        const was = a?.[key];
+        if (was === undefined) continue;
+        if (was !== b[key]) out.push({ item: "schedule", kind: "changed", text: `${label}: ${was} to ${b[key]}` });
+      }
+    }
   }
 
   if (before.checklist && after.checklist) {

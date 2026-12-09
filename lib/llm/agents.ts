@@ -12,7 +12,14 @@ import { assignRoles, type RoleKey } from "../agents/mastermind";
 import { addSideTracks } from "../agents/workhorse";
 import type { AgentModel } from "../agents/orchestrator";
 import type { Snapshot } from "../checks";
-import { DEVIL_PROMPT, MASTERMIND_PROMPT, WORKHORSE_BUDGET_PROMPT, WORKHORSE_CHECKLIST_PROMPT, WORKHORSE_SCHEDULE_PROMPT } from "../agents/prompts";
+import {
+  DEVIL_DAY_PROMPT,
+  DEVIL_PROMPT,
+  MASTERMIND_PROMPT,
+  WORKHORSE_BUDGET_PROMPT,
+  WORKHORSE_CHECKLIST_PROMPT,
+  WORKHORSE_SCHEDULE_PROMPT,
+} from "../agents/prompts";
 import { chatJson, type Fetcher, type LlmConfig } from "./openrouter";
 
 const text = (max: number) => z.string().transform((s) => s.replace(/\s+/g, " ").trim().slice(0, max));
@@ -346,6 +353,29 @@ export function createOpenRouterModel(cfg: LlmConfig, fetcher: Fetcher = fetch):
         checkId: `llm.${draft.kind}.${n + 1}`,
         itemId: draft.kind,
         severity: i.severity,
+        title: i.title,
+        evidence: i.evidence,
+        fix: i.fix,
+        source: "llm" as const,
+      }));
+    },
+
+    async critiqueDay(run, input, brief) {
+      const reply = await ask(
+        DEVIL_DAY_PROMPT,
+        JSON.stringify({
+          brief: briefFacts(input, brief),
+          staff: { bartenders: run.staffing.bartenders, checkinStations: run.staffing.checkin, servers: run.staffing.servers, service: run.staffing.service },
+          runOfShow: run.blocks.map((b) => `${b.plannedStart}-${b.plannedEnd} planned, ${b.actualStart}-${b.actualEnd} simulated: ${b.title} (${b.kind})`),
+          numbers: run.metrics,
+          simulatorFound: run.incidents.map((i) => `${i.severity}: ${i.title}`),
+        }),
+        CritiqueReply,
+      );
+      return reply.issues.slice(0, 2).map((i, n) => ({
+        checkId: `llm.day.${n + 1}`,
+        itemId: "schedule" as const,
+        severity: "warning" as const,
         title: i.title,
         evidence: i.evidence,
         fix: i.fix,

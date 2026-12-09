@@ -134,6 +134,22 @@ export interface BudgetDraft {
 export interface ScheduleDraft {
   kind: "schedule";
   blocks: ScheduleBlock[];
+  /** Who works the day. Missing on drafts that never went through the day run; the simulator then assumes the venue's basic package. */
+  staffing?: Staffing;
+}
+
+/** Day-of staff the run of show relies on. Counts are whole people. */
+export interface Staffing {
+  /** Bartenders (or baristas at a coffee station for daytime events). */
+  bartenders: number;
+  /** Check-in / registration stations, each with one person. 0 when guests are greeted informally. */
+  checkin: number;
+  /** Servers carrying plates (plated) or running and refilling the buffet. */
+  servers: number;
+  /** Double-sided buffet lines (buffet and grab service only). */
+  buffetLines: number;
+  service: "plated" | "buffet" | "grab";
+  why: Why;
 }
 export interface ChecklistDraft {
   kind: "checklist";
@@ -233,8 +249,102 @@ export interface Escalation {
 /* Trace + result                                                      */
 /* ------------------------------------------------------------------ */
 
+/* ------------------------------------------------------------------ */
+/* Run the day: minute-by-minute simulation of the event day           */
+/* ------------------------------------------------------------------ */
+
+/** One 5-minute frame of the simulated day. Counts are people unless said otherwise. */
+export interface DaySlice {
+  /** HH:MM at the start of the frame. */
+  at: string;
+  /** Title of the main-sequence block running at this time (as it actually runs, after slips). */
+  activity: string;
+  blockId?: string;
+  arrived: number;
+  left: number;
+  onSite: number;
+  /** Drink orders waiting at the bar at this moment. */
+  barQueue: number;
+  /** Minutes a guest joining the bar line now would wait. */
+  barWait: number;
+  /** People waiting at check-in. */
+  checkinQueue: number;
+  /** Minutes a guest arriving now waits to get in. */
+  checkinWait: number;
+}
+
+/** A block as planned and as it actually ran in the simulation. */
+export interface DayBlockRun {
+  id: string;
+  title: string;
+  kind: ScheduleBlock["kind"];
+  plannedStart: string;
+  plannedEnd: string;
+  actualStart: string;
+  actualEnd: string;
+  /** Minutes this block ended later than planned (0 when on time). */
+  slip: number;
+  /** Why it slipped, in words, when it did. */
+  cause?: string;
+  /** Time this block adds by itself (overrun, slow meal, door line), as opposed to being pushed by an earlier block. */
+  rootCause?: string;
+}
+
+export type DayIncidentKind = "bar" | "checkin" | "meal" | "slip" | "overtime" | "staffCost";
+
+/** A moment where the day breaks, with the numbers behind it. */
+export interface DayIncident {
+  id: string;
+  kind: DayIncidentKind;
+  /** HH:MM when it happens (peak moment). */
+  at: string;
+  severity: Severity;
+  title: string;
+  evidence: string;
+  fix: string;
+}
+
+export interface DayMetrics {
+  peakOnSite: number;
+  peakBarWait: number;
+  peakBarWaitAt: string;
+  peakCheckinWait: number;
+  peakCheckinWaitAt: string;
+  /** Minutes the meal really needs with this staffing, and minutes the schedule gives it. */
+  mealNeeded: number;
+  mealPlanned: number;
+  /** When the venue must be empty (planned end of wrap-up) and when it really empties. */
+  plannedFinish: string;
+  actualFinish: string;
+  overtimeMinutes: number;
+  /** Venue overtime charge in the plan currency (0 when on time). */
+  overtimeCost: number;
+  /** Cost of the day-of staff the run uses (bartenders + check-in), plan currency. */
+  staffCost: number;
+}
+
+export interface DayRun {
+  /** 1 = first run on the approved plan; each fix adds one. */
+  round: number;
+  staffing: Staffing;
+  slices: DaySlice[];
+  blocks: DayBlockRun[];
+  metrics: DayMetrics;
+  incidents: DayIncident[];
+  /** Norms the run used, each with where it comes from, so "Why?" can answer for the simulator too. */
+  norms: { label: string; value: string; source: string }[];
+}
+
+export interface DayVerdict {
+  round: number;
+  outcome: "approved" | "sent_back" | "escalated";
+  issues: Issue[];
+}
+
 export type TraceEvent =
   | { t: "mode"; mode: "live" | "offline"; model?: string }
+  | { t: "dayrun"; run: DayRun }
+  | { t: "dayverdict"; verdict: DayVerdict }
   | { t: "brief"; brief: Brief }
   | { t: "item"; id: ItemId; state: ItemState; round: number }
   | { t: "log"; agent: AgentName; round: number; itemId?: ItemId; text: string; tool?: string }
@@ -260,4 +370,6 @@ export interface PlanResult {
   rounds: number;
   health: number;
   changeNote?: string;
+  /** Run the day: the first simulation on the approved plan and the last one after fixes. */
+  dayRun: { first: DayRun; final: DayRun; verdicts: DayVerdict[] };
 }

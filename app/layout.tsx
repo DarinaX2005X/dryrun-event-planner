@@ -1,33 +1,31 @@
 import type { Metadata, Viewport } from "next";
-import { Archivo } from "next/font/google";
+import { fontVariables } from "./fonts";
 import "./globals.css";
 
-const archivo = Archivo({ subsets: ["latin"], axes: ["wdth"], display: "swap", variable: "--font-archivo" });
-
 export const metadata: Metadata = {
-  title: "Dry Run: event plans checked before your guests arrive",
+  title: "Dry Run: rehearse your event before it happens",
   description:
-    "Enter the event type, date, budget and guest count. Three AI agents write the schedule, budget split and checklist, and Devil's Advocate checks every number and sends mistakes back before you see the plan.",
+    "Enter the event type, date, budget and guest count. Three AI agents write the budget, the schedule of the day and a dated checklist, Devil's Advocate sends weak parts back with numbers, and the day is run hour by hour to find where it breaks.",
   applicationName: "Dry Run",
   openGraph: {
     title: "Dry Run",
-    description: "Three agents plan your event and argue about it until the numbers hold.",
+    description: "Rehearse your event before it happens: a plan that is checked, broken and fixed in front of you.",
     type: "website",
   },
   robots: { index: true, follow: true },
 };
 
 export const viewport: Viewport = {
-  themeColor: "#10201c",
+  themeColor: "#17161a",
   colorScheme: "dark",
 };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="en" className={archivo.variable}>
+    <html lang="en" className={fontVariables}>
       <body>
-        <a className="skip" href="#brief">
-          Skip to the event brief
+        <a className="skip" href="#main">
+          Skip to content
         </a>
         {children}
       </body>

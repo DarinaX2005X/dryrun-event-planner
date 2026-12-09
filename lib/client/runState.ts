@@ -1,4 +1,4 @@
-import type { AgentName, Brief, Draft, Escalation, ItemId, ItemState, PlanResult, TraceEvent, Verdict } from "../domain";
+import type { AgentName, Brief, DayRun, DayVerdict, Draft, Escalation, ItemId, ItemState, PlanResult, TraceEvent, Verdict } from "../domain";
 
 export interface LogLine {
   id: number;
@@ -8,6 +8,7 @@ export interface LogLine {
   text: string;
   tool?: string;
   verdict?: Verdict;
+  dayVerdict?: DayVerdict;
 }
 
 export interface RunState {
@@ -20,11 +21,14 @@ export interface RunState {
   escalations: Escalation[];
   /** Latest Workhorse draft per item, shown while the review is still running. */
   drafts: Partial<Record<ItemId, { round: number; draft: Draft }>>;
+  /** Every simulated day in order: [0] is the first run on the approved plan, the last is the current one. */
+  dayRuns: DayRun[];
+  dayVerdicts: DayVerdict[];
   result?: PlanResult;
   error?: string;
 }
 
-export const initialRun: RunState = { status: "idle", states: {}, lines: [], escalations: [], drafts: {} };
+export const initialRun: RunState = { status: "idle", states: {}, lines: [], escalations: [], drafts: {}, dayRuns: [], dayVerdicts: [] };
 
 /** Folds one streamed trace event into the UI state. Pure, so it is easy to test. */
 export function reduceRun(state: RunState, ev: TraceEvent): RunState {
@@ -55,6 +59,17 @@ export function reduceRun(state: RunState, ev: TraceEvent): RunState {
       return { ...state, drafts: { ...state.drafts, [ev.itemId]: { round: ev.round, draft: ev.draft } } };
     case "escalation":
       return { ...state, escalations: [...state.escalations, ev.escalation] };
+    case "dayrun":
+      return { ...state, dayRuns: [...state.dayRuns, ev.run] };
+    case "dayverdict":
+      return {
+        ...state,
+        dayVerdicts: [...state.dayVerdicts, ev.verdict],
+        lines: [
+          ...state.lines,
+          { id: state.lines.length, agent: "devil", round: ev.verdict.round, itemId: "schedule", text: dayVerdictText(ev.verdict), dayVerdict: ev.verdict },
+        ],
+      };
     case "result":
       return { ...state, status: "done", result: ev.result };
     case "error":
@@ -75,6 +90,16 @@ export function verdictText(v: Verdict): string {
   }
   if (v.outcome === "escalated") return `Cannot approve the ${name}. This needs your decision.`;
   return `Sent the ${name} back with ${blockers.length} fix request${blockers.length > 1 ? "s" : ""}.`;
+}
+
+export function dayVerdictText(v: DayVerdict): string {
+  const blockers = v.issues.filter((i) => i.severity === "blocker").length;
+  const warnings = v.issues.filter((i) => i.severity === "warning").length;
+  if (v.outcome === "approved") {
+    return warnings ? `The day holds, with ${warnings} risk${warnings > 1 ? "s" : ""} to watch.` : "The day holds from doors to load-out. Nothing breaks.";
+  }
+  if (v.outcome === "escalated") return `The day still breaks in ${blockers} place${blockers > 1 ? "s" : ""} after ${v.round} runs. This needs your decision.`;
+  return `The day breaks in ${blockers} place${blockers > 1 ? "s" : ""}. Sent the run of show back with the numbers.`;
 }
 
 /** Reads a newline-delimited JSON stream and yields parsed events. */

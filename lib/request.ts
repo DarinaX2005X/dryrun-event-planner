@@ -31,6 +31,16 @@ export const PreviousPlanSchema = z.object({
         }),
       )
       .max(24),
+    staffing: z
+      .object({
+        bartenders: z.number().int().min(0).max(200),
+        checkin: z.number().int().min(0).max(100),
+        servers: z.number().int().min(0).max(1000),
+        buffetLines: z.number().int().min(0).max(50),
+        service: z.enum(["plated", "buffet", "grab"]),
+        why,
+      })
+      .optional(),
   }),
   checklist: z.object({
     kind: z.literal("checklist"),

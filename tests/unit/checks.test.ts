@@ -16,10 +16,22 @@ describe("budget checks", () => {
     const d: BudgetDraft = {
       kind: "budget",
       total: 10000,
-      lines: [line("venue", 3000), line("catering", 4500), line("decor", 1500), line("contingency", 1000)],
+      lines: [line("venue", 3000), line("catering", 4000), line("decor", 1400), line("contingency", 1600)],
     };
     const hundred = brief({ budget: 10000, guests: 100, eventType: "birthday" });
     expect(checkBudget(d, hundred, buildContext(hundred, TODAY))).toEqual([]);
+  });
+  it("warns when contingency cannot absorb service charge and tax on food and venue", () => {
+    const d: BudgetDraft = {
+      kind: "budget",
+      total: 10000,
+      lines: [line("venue", 3000), line("catering", 4500), line("decor", 1500), line("contingency", 1000)],
+    };
+    const hundred = brief({ budget: 10000, guests: 100, eventType: "birthday" });
+    const fees = checkBudget(d, hundred, buildContext(hundred, TODAY)).find((i) => i.checkId === "budget.fees");
+    expect(fees?.severity).toBe("warning");
+    expect(fees?.evidence).toContain("USD 7,500");
+    expect(fees?.evidence).toContain("USD 1,500");
   });
   it("catches lines that do not add up, with the gap as evidence", () => {
     const d: BudgetDraft = { kind: "budget", total: 10000, lines: [line("venue", 3000), line("catering", 4500), line("contingency", 1000)] };

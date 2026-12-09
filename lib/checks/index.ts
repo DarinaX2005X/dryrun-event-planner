@@ -19,6 +19,9 @@ export interface Snapshot {
 /** Checks the Workhorse cannot fix; they go to the user as a decision. */
 export const USER_LEVEL_CHECKS = new Set(["budget.essentials"]);
 
+/** Service charge plus sales tax usually missing from food and venue quotes: 15–25% service and 5–8% tax, taken at the low end together. */
+export const FEE_SHARE = 0.2;
+
 const pct = (part: number, whole: number) => (whole === 0 ? 0 : Math.round((part / whole) * 1000) / 10);
 
 function issue(itemId: ItemId, checkId: string, severity: Issue["severity"], title: string, evidence: string, fix: string): Issue {
@@ -136,6 +139,23 @@ export function checkBudget(d: BudgetDraft, input: EventInput, ctx: PlanContext)
         "Venue money is tight for this crowd",
         `${money(venue / input.guests, cur)} of venue per guest; ${money(ctx.venueMinPerGuest, cur)} is a usual minimum.`,
         "Look at community halls, a host's home or a partner's office to stretch it.",
+      ),
+    );
+  }
+
+  // Quotes for food and venue rarely include the service charge (15–25%) and sales tax (5–8%);
+  // if contingency cannot absorb them, the bill arrives bigger than the budget.
+  const feeBase = catering + venue;
+  const fees = Math.round(feeBase * FEE_SHARE);
+  if (feeBase > 0 && contingency < fees && !essentialsShort) {
+    out.push(
+      issue(
+        "budget",
+        "budget.fees",
+        "warning",
+        "Service charges and tax are not covered",
+        `Food and venue come to ${money(feeBase, cur)}. A typical ${Math.round(FEE_SHARE * 100)}% on top for service charge and tax is about ${money(fees, cur)}, but contingency is ${money(contingency, cur)}.`,
+        `Ask every quote whether service and tax are included; if not, keep about ${money(fees, cur)} aside or lower the food line to leave room.`,
       ),
     );
   }

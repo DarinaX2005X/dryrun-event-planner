@@ -1,5 +1,24 @@
-import type { Brief, BudgetDraft, ChecklistDraft, Draft, EventInput, Issue, ItemId, PlanResult, ScheduleDraft, TraceEvent, Verdict } from "../domain";
+import type {
+  Brief,
+  BudgetDraft,
+  ChecklistDraft,
+  DayRun,
+  DayVerdict,
+  Draft,
+  EventInput,
+  Issue,
+  ItemId,
+  PlanResult,
+  ScheduleDraft,
+  TraceEvent,
+  Verdict,
+} from "../domain";
 import { healthScore, type Snapshot } from "../checks";
+import { fixDay, judgeDay, MAX_DAY_ROUNDS, simulateDay } from "../dayrun";
+import { PROFILES, TASK_TEMPLATES, scaledLead } from "../profiles";
+import { scheduleTasks } from "../tools/checklistBuilder";
+import { formatDay } from "../tools/dates";
+import { assignRoles } from "./mastermind";
 import { planBrief, waves } from "./mastermind";
 import { draftBudget, draftChecklist, draftSchedule, type DraftMode } from "./workhorse";
 import { escalationsFor, judge } from "./devilsAdvocate";
@@ -12,6 +31,8 @@ export interface AgentModel {
   enrichBrief(input: EventInput, brief: Brief): Promise<Partial<Pick<Brief, "summary" | "decisions">> | null>;
   work(itemId: ItemId, input: EventInput, brief: Brief, snap: Snapshot, previous: Draft | undefined, feedback: Issue[]): Promise<Draft | null>;
   critique(draft: Draft, input: EventInput, brief: Brief, ruleIssues: Issue[], round: number): Promise<Issue[] | null>;
+  /** Optional second opinion on the simulated day; its findings are always warnings so the fix loop stays deterministic. */
+  critiqueDay?(run: DayRun, input: EventInput, brief: Brief): Promise<Issue[] | null>;
 }
 
 export interface RunOptions {
@@ -120,6 +141,9 @@ export async function* runPipeline(input: EventInput, opts: RunOptions): AsyncGe
             fellBack = Boolean(model && item.executor === "llm");
             draft = offlineDraft(id, input, brief, snap, mode);
           }
+          // Day-of staff booked by an earlier day run stays booked when the run of show is redrawn; the next day run re-checks it.
+          const prevStaff = snap.schedule?.staffing;
+          if (draft.kind === "schedule" && !draft.staffing && prevStaff) draft = { ...draft, staffing: prevStaff };
           return { id, draft, used, mode, fellBack };
         }),
       );
@@ -188,6 +212,93 @@ export async function* runPipeline(input: EventInput, opts: RunOptions): AsyncGe
     }
   }
 
+  /* ---------------- Run the day ---------------- */
+  // The approved plan is lived through minute by minute; Devil's Advocate reads the result,
+  // and Workhorse's day-run fixer changes staff and timings until the day holds.
+  yield {
+    t: "log",
+    agent: "mastermind",
+    round,
+    itemId: "schedule",
+    text: `Running the day: ${input.guests} guests through the approved run of show, minute by minute, to see where it breaks.`,
+  };
+  let daySchedule = snap.schedule as ScheduleDraft;
+  const dayVerdicts: DayVerdict[] = [];
+  let firstRun: DayRun | undefined;
+  let dayRun: DayRun | undefined;
+  for (let dayRound = 1; dayRound <= MAX_DAY_ROUNDS; dayRound++) {
+    dayRun = simulateDay(input, daySchedule, snap.budget, { round: dayRound });
+    firstRun ??= dayRun;
+    yield { t: "dayrun", run: dayRun };
+    await step();
+    let extra: Issue[] = [];
+    if (model?.critiqueDay && dayRound === 1) {
+      try {
+        extra = dropRepeats(
+          ((await model.critiqueDay(dayRun, input, brief)) ?? []).map((i) => ({ ...i, severity: "warning" as const })),
+          dayRun,
+        );
+      } catch {
+        extra = [];
+      }
+    }
+    const verdict = judgeDay(dayRun, extra);
+    dayVerdicts.push(verdict);
+    yield { t: "dayverdict", verdict };
+    if (verdict.outcome !== "sent_back") break;
+    const fix = fixDay(input, daySchedule, dayRun);
+    daySchedule = fix.schedule;
+    yield {
+      t: "log",
+      agent: "workhorse",
+      round: dayRound,
+      itemId: "schedule",
+      tool: "Day-run fixer",
+      text: `Fixed the day: ${fix.changes.join("; ") || "no change possible"}.`,
+    };
+    yield { t: "draft", itemId: "schedule", round: round + dayRound, draft: daySchedule };
+    await step();
+  }
+  snap.schedule = daySchedule;
+  const finalDayRun = dayRun as DayRun;
+
+  // Extra day-of staff is a booking like any other: it goes on the checklist with a real due date.
+  const staff = daySchedule.staffing;
+  const list = snap.checklist;
+  if (staff && list && (staff.bartenders > 1 || staff.checkin > 1) && !list.tasks.some((t) => t.category === "staffing")) {
+    const template = TASK_TEMPLATES.find((t) => t.category === "staffing");
+    const lead = template ? scaledLead(template, PROFILES[input.eventType]).lead : 14;
+    const who = [`${staff.bartenders} ${staff.bartenders === 1 ? "bartender" : "bartenders"}`, staff.checkin > 1 ? `${staff.checkin} check-in staff` : ""]
+      .filter(Boolean)
+      .join(" and ");
+    const [task] = scheduleTasks(
+      [
+        {
+          title: `Book ${who} for the day`,
+          category: "staffing",
+          lead,
+          owner: assignRoles(input).logistics,
+          why: {
+            agent: "workhorse",
+            reason: `The day run showed the venue's basic package cannot serve ${input.guests} guests; these numbers come from its queue model.`,
+          },
+        },
+      ],
+      input.date,
+      opts.today,
+    );
+    snap.checklist = { ...list, tasks: [...list.tasks, { ...task, id: "t-staff" }].sort((a, b) => a.due.localeCompare(b.due)) };
+    yield {
+      t: "log",
+      agent: "workhorse",
+      round,
+      itemId: "checklist",
+      tool: "Lead-time calculator",
+      text: `Added "${task.title}" to the checklist, due ${formatDay(task.due)}.`,
+    };
+    yield { t: "draft", itemId: "checklist", round: round + 1, draft: snap.checklist };
+  }
+
   /* ---------------- Final pass ---------------- */
   const budget = snap.budget as BudgetDraft;
   const schedule = snap.schedule as ScheduleDraft;
@@ -198,6 +309,8 @@ export async function* runPipeline(input: EventInput, opts: RunOptions): AsyncGe
     const llmIssues = last?.issues.filter((i) => i.source === "llm").map((i) => ({ ...i, severity: "warning" as const })) ?? [];
     finalIssues.push(...judge(d, input, brief.context, snap, MAX_ROUNDS, MAX_ROUNDS, llmIssues).issues);
   }
+  const lastDayVerdict = dayVerdicts[dayVerdicts.length - 1];
+  finalIssues.push(...(lastDayVerdict?.issues ?? []));
   const escalations = escalationsFor(input, brief.context, finalIssues);
   for (const e of escalations) yield { t: "escalation", escalation: e };
   const health = healthScore(finalIssues);
@@ -226,8 +339,23 @@ export async function* runPipeline(input: EventInput, opts: RunOptions): AsyncGe
     rounds: round,
     health,
     changeNote: opts.changeNote,
+    dayRun: { first: firstRun ?? finalDayRun, final: finalDayRun, verdicts: dayVerdicts },
   };
   yield { t: "result", result };
+}
+
+/** Words that mark each simulator incident; a model remark about the same thing repeats the simulator and is dropped. */
+const INCIDENT_WORDS: Record<string, RegExp> = {
+  bar: /\bbar|bartender|drink/i,
+  checkin: /check-?in|registration|entrance line|door line/i,
+  meal: /dinner|lunch|meal|course|server|buffet/i,
+  overtime: /overtime|overrun|runs? (late|over)|past the venue/i,
+  staffCost: /staff cost|staffing line/i,
+};
+
+export function dropRepeats(remarks: Issue[], run: DayRun): Issue[] {
+  const covered = run.incidents.map((i) => INCIDENT_WORDS[i.kind]).filter(Boolean);
+  return remarks.filter((r) => !covered.some((re) => re.test(`${r.title} ${r.evidence}`)));
 }
 
 function offlineDraft(id: ItemId, input: EventInput, brief: Brief, snap: Snapshot, mode: DraftMode): Draft {
