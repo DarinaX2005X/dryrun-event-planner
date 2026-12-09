@@ -8,6 +8,8 @@ You enter the event type, the date, the budget and the number of guests. Masterm
 
 **Chosen vertical:** Event Manager AI.
 
+![Mastermind's task board and the agents' conversation on the left; on the right, Devil's Advocate's latest objections and Workhorse's drafts under review](docs/agents-at-work.png)
+
 ## What you can do with it
 
 - **Plan from four fields.** Event type, date, budget with currency, guest count. City, notes and constraints (dietary needs, accessibility, kids, outdoors) are optional. Four sample briefs fill the form in one click.
