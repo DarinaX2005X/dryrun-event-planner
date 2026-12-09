@@ -297,7 +297,6 @@
 }
 .ws-bench__main .ws-ask__q {
   font: var(--t-title);
-  font-family: var(--font-d);
   font-variation-settings: "wdth" var(--wdth-display);
 }
 .ws-ask__detail {
@@ -323,7 +322,7 @@
   display: grid;
   gap: var(--s-4);
   justify-items: start;
-  max-width: 720px;
+  max-width: var(--reading);
   padding: var(--s-6);
   border-radius: var(--corner);
   background: var(--board-light), var(--field-raised);

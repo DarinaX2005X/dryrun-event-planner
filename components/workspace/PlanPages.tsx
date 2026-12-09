@@ -140,14 +140,7 @@ export function PartPage({
           )}
           {held && onLines.size > 0 && !compact && <Call kind="hold" word={`Sent back after check ${returnedRound}`} />}
           {draft.draft.kind === "budget" && (
-            <BudgetBody
-              draft={draft.draft}
-              old={old as BudgetDraft | undefined}
-              budget={budget}
-              currency={currency}
-              compact={compact}
-              checks={lineChecks}
-            />
+            <BudgetBody draft={draft.draft} old={old as BudgetDraft | undefined} budget={budget} currency={currency} compact={compact} checks={lineChecks} />
           )}
           {draft.draft.kind === "schedule" && <ScheduleBody draft={draft.draft} old={old as ScheduleDraft | undefined} compact={compact} />}
           {draft.draft.kind === "checklist" && (

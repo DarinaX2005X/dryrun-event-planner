@@ -99,7 +99,7 @@
   padding: 0 var(--s-5);
 }
 .lp-hero__copy .lp-h1 {
-  max-width: 14ch;
+  max-width: 20ch;
 }
 .lp-lead {
   margin-top: var(--s-5);
@@ -151,12 +151,12 @@
   margin: 0 auto;
   padding: var(--s-9) var(--s-5);
   display: grid;
-  grid-template-columns: minmax(0, 5fr) minmax(0, 6fr);
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
   gap: var(--s-8);
   align-items: start;
 }
 .lp-pause .lp-h2 {
-  max-width: 18ch;
+  max-width: 24ch;
 }
 .lp-pause__text {
   display: grid;
@@ -196,7 +196,7 @@
   min-width: 0;
 }
 .lp-how__scene {
-  width: 1120px;
+  width: calc(var(--desk-width) + 2 * var(--s-7) + 400px + var(--s-6) + 300px);
   box-shadow:
     0 0 0 1px var(--field-line),
     var(--lie);
@@ -204,12 +204,17 @@
 .lp-calls {
   display: grid;
 }
-.lp-how__revised {
-  padding-top: var(--s-7);
+.lp-how__stage .scene__stage {
+  grid-template-columns: 400px 300px;
 }
-/* Played once on arrival: the check on the held line opens, then the revision is laid down beside it */
+/* The held board opens on its lines: the total does add up, the split does not, so the check is what the eye meets first */
+.lp-how__stage .page--hold .ledger__sum,
+.lp-how__stage .page--hold .ledger > .measure {
+  display: none;
+}
+/* Played once on arrival: the budget's tape runs past the board's edge, then the check on the held line opens and measures */
 .lp-how__stage[data-scene="armed"] .pline__check,
-.lp-how__stage[data-scene="armed"] .lp-how__revised .page {
+.lp-how__stage[data-scene="armed"] .page--hold .page__tape::after {
   animation: none;
   opacity: 0;
 }
@@ -217,14 +222,14 @@
   animation: none;
   transform: scaleX(0.02);
 }
+.lp-how__stage[data-scene="in"] .page--hold .page__tape::after {
+  animation: over-in var(--d-page) var(--ease-pull) var(--d-page) both;
+}
 .lp-how__stage[data-scene="in"] .pline__check {
-  animation: check-open var(--d-page) var(--ease-pull) var(--d-page) both;
+  animation: check-open var(--d-page) var(--ease-pull) calc(var(--d-page) * 2) both;
 }
 .lp-how__stage[data-scene="in"] .scale__mine {
-  animation: blade-pull var(--d-pull) var(--ease-pull) calc(var(--d-page) * 2) both;
-}
-.lp-how__stage[data-scene="in"] .lp-how__revised .page {
-  animation: board-in var(--d-page) var(--ease-pull) calc(var(--d-page) * 2 + var(--d-pull)) both;
+  animation: blade-pull var(--d-pull) var(--ease-pull) calc(var(--d-page) * 3) both;
 }
 
 /* ==========================================================================
@@ -268,6 +273,14 @@
 }
 .lp-day__sheet .run__break {
   font: var(--t-body);
+}
+.lp-day__sheet .run__head {
+  display: none;
+}
+/* the hours the blade has passed stay readable: they were played, not cancelled */
+.lp-day__sheet .run__row--past .run__time,
+.lp-day__sheet .run__row--past .run__what {
+  color: var(--on-field);
 }
 /* Played once on arrival: the blade is pulled down the hours, row by row, and stops red at the break */
 .lp-day__sheet .run__row:nth-child(1) {
@@ -326,9 +339,13 @@
   display: grid;
   margin-top: var(--s-4);
 }
+/* a check per row: what was checked at one edge, why it holds or not beside it */
 .lp-check {
   display: grid;
-  gap: var(--s-1);
+  grid-template-columns: 172px minmax(0, 1fr);
+  column-gap: var(--s-5);
+  row-gap: var(--s-1);
+  align-items: baseline;
   padding: var(--s-4) var(--s-3);
   margin: 0 calc(var(--s-3) * -1);
   border-radius: var(--corner);
@@ -341,6 +358,7 @@
   border-top: 1px solid var(--field-line);
 }
 .lp-check .call {
+  grid-row: span 2;
   font: var(--t-strong);
 }
 .lp-check__detail {
@@ -372,7 +390,7 @@
   align-items: end;
 }
 .lp-result__head .lp-h2 {
-  max-width: 16ch;
+  max-width: 22ch;
 }
 .lp-result__boards {
   display: grid;
@@ -413,6 +431,10 @@
   justify-self: stretch;
   margin-top: var(--s-6);
   text-align: left;
+}
+/* every amount is assigned: the verdict says so, so the tape does not print "$0 left" at its end */
+.lp-finale__tape--exact .measure__end {
+  display: none;
 }
 .lp-finale__go {
   justify-content: center;
@@ -542,11 +564,21 @@
     padding-top: var(--s-8);
     padding-bottom: var(--s-8);
   }
+  /* one subject per screenful: the board that was sent back, the quiet parts stay in the working screen */
   .lp-how__scene {
     width: 100%;
   }
-  .lp-how__revised {
-    padding-top: 0;
+  .lp-how__stage .scene__stage,
+  .lp-check {
+    grid-template-columns: 1fr;
+  }
+  .lp-check .call {
+    grid-row: auto;
+  }
+  .lp-how__side,
+  .lp-result__day,
+  .lp-check--ok .lp-check__src {
+    display: none;
   }
   .lp-day__sheet .run__time {
     font: var(--t-time);

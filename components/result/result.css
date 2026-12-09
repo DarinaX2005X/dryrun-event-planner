@@ -235,8 +235,10 @@
 }
 
 /* each budget line's share sits under its amount, so shares compare down the edge */
-.rs-share {
+.rs-pct {
   font: var(--t-note);
+  font-family: var(--font-d);
+  font-variation-settings: "wdth" var(--wdth-amount);
   font-variant-numeric: tabular-nums;
   color: var(--on-field-3);
 }
@@ -580,6 +582,7 @@
   .rs-tape__inner {
     width: auto;
     margin: 0;
+    padding-left: var(--s-5);
   }
   .rs-tape .measure__head {
     margin: 0;

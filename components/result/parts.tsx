@@ -99,7 +99,7 @@ export function BudgetPart({ r, change }: { r: PlanResult; change?: ChangeSet })
               figure={
                 <>
                   {money(l.amount, cur)}
-                  <span className="rs-share">{sharePct(l.amount, total)}</span>
+                  <span className="rs-pct">{sharePct(l.amount, total)}</span>
                 </>
               }
               was={was !== undefined ? money(was, cur) : undefined}

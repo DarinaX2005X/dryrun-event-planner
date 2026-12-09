@@ -219,14 +219,16 @@ export function Workspace({ sample: sampleParam }: { sample?: string }) {
 
   const pages =
     brief && shownInput ? (
-      <div className="ws-bench">
+      <div className="scene__stage ws-bench">
         {(() => {
           const order: ItemId[] = [bench.main, ...PARTS.filter((x) => x !== bench.main)];
           const props = { run, context: brief.context, budget: shownInput.budget, currency: shownInput.currency, guests: shownInput.guests };
           const items = order.map((id) => brief.items.find((i) => i.id === id)).filter((x) => !!x);
           return (
             <>
-              <div className="scene__main ws-bench__main">{items[0] && <PartPage key={items[0].id} item={items[0]} first={first[items[0].id]} {...props} />}</div>
+              <div className="scene__main ws-bench__main">
+                {items[0] && <PartPage key={items[0].id} item={items[0]} first={first[items[0].id]} {...props} />}
+              </div>
               <div className="scene__side ws-bench__side">
                 {items.slice(1).map((it) => (
                   <PartPage key={it.id} item={it} first={first[it.id]} compact {...props} />
@@ -276,46 +278,57 @@ export function Workspace({ sample: sampleParam }: { sample?: string }) {
 
       <div className="scene ws-scene">
         <aside className="desk scene__desk ws-desk" aria-label="The agents">
-          {view === "brief" ? (
-            <>
-              <p className="desk__title">Who works on your plan</p>
-              <div className="scene__agents">
-                <Agent agent="mastermind" />
-                <Agent agent="workhorse" />
-                <Agent agent="devil" />
-              </div>
-              <p className="ws-desk__lead">
-                Sums, dates and the run of the day are computed by code, so the numbers always add up.{" "}
-                {mode === "live" ? "A language model writes the parts and the criticism." : "The rules engine writes and checks every part."}
-              </p>
-            </>
-          ) : (
-            <>
-              <div className="scene__agents ws-desk__agents">
-                {(["mastermind", "workhorse", "devil"] as const).map((a) => (
-                  <Agent key={a} agent={a} live={workingAgent === a} showRole={false} />
-                ))}
-              </div>
-              {brief && <Board run={run} main={bench.main} onPick={bringForward} />}
-              <div className="ws-desk__log">
-                <ol aria-live="polite" aria-label="What the agents did" ref={deskEnd}>
-                  {run.lines.map((l) => (
-                    <DeskLine key={l.id} agent={l.agent} tool={l.tool} hold={l.verdict?.outcome === "sent_back" || l.dayVerdict?.outcome === "sent_back"}>
-                      {l.text}
-                    </DeskLine>
+          <div className="ws-desk__inner">
+            {view === "brief" ? (
+              <>
+                <p className="desk__title">Who works on your plan</p>
+                <div className="scene__agents">
+                  <Agent agent="mastermind" />
+                  <Agent agent="workhorse" />
+                  <Agent agent="devil" />
+                </div>
+                <p className="ws-desk__lead">
+                  Sums, dates and the run of the day are computed by code, so the numbers always add up.{" "}
+                  {mode === "live" ? "A language model writes the parts and the criticism." : "The rules engine writes and checks every part."}
+                </p>
+              </>
+            ) : (
+              <>
+                <div className="scene__agents ws-desk__agents">
+                  {(["mastermind", "workhorse", "devil"] as const).map((a) => (
+                    <Agent key={a} agent={a} live={workingAgent === a} showRole={false} />
                   ))}
-                  {running && run.lines.length === 0 && <DeskLine agent="mastermind">Reading the brief.</DeskLine>}
-                </ol>
-              </div>
-            </>
-          )}
+                </div>
+                {brief && <Board run={run} main={bench.main} onPick={bringForward} />}
+                <div className="ws-desk__log">
+                  <ol aria-live="polite" aria-label="What the agents did" ref={deskEnd}>
+                    {run.lines.map((l) => (
+                      <DeskLine key={l.id} agent={l.agent} tool={l.tool} hold={l.verdict?.outcome === "sent_back" || l.dayVerdict?.outcome === "sent_back"}>
+                        {l.text}
+                      </DeskLine>
+                    ))}
+                    {running && run.lines.length === 0 && <DeskLine agent="mastermind">Reading the brief.</DeskLine>}
+                  </ol>
+                </div>
+              </>
+            )}
+          </div>
         </aside>
 
         <div className="stage ws-stage">
           {view === "brief" ? (
-            <div className="ws-bench">
+            <div className="scene__stage ws-bench">
               <div className="scene__main ws-bench__main">
-                <BriefForm form={form} sample={sample} errors={errors} alert={alert} pending={running} onField={onField} onSample={onSample} onSubmit={submit} />
+                <BriefForm
+                  form={form}
+                  sample={sample}
+                  errors={errors}
+                  alert={alert}
+                  pending={running}
+                  onField={onField}
+                  onSample={onSample}
+                  onSubmit={submit}
+                />
               </div>
               <div className="scene__side ws-bench__side ws-bench__side--empty">
                 {PARTS.map((id) => (
@@ -426,7 +439,7 @@ function Board({ run, main, onPick }: { run: RunState; main: ItemId; onPick: (id
 /** Before Mastermind has split the brief: the bench with the three parts it will hold, the budget in front. */
 function Waiting() {
   return (
-    <div className="ws-bench">
+    <div className="scene__stage ws-bench">
       <div className="scene__main ws-bench__main">
         <WaitingPage id="budget" />
       </div>

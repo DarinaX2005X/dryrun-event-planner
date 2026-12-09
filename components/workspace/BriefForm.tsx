@@ -86,10 +86,7 @@ export function BriefForm({
         )}
       </div>
 
-      <div className="ws-grid">
-        <TextField label="Name it" placeholder="Maya turns 30" maxLength={80} autoComplete="off" {...text("title")} />
-        <TextField label="City" placeholder="Optional" maxLength={60} autoComplete="address-level2" {...text("city")} />
-      </div>
+      <TextField label="Name it" placeholder="Maya turns 30" maxLength={80} autoComplete="off" {...text("title")} />
 
       <div className="ws-figures">
         <div className="ws-money">
@@ -113,6 +110,7 @@ export function BriefForm({
         <TextField label="Guests" figure inputMode="numeric" autoComplete="off" required help="Count everyone who eats, children too." {...text("guests")} />
         <TextField label="Date" type="date" figure required {...text("date")} />
         <TextField label="Guests arrive at" type="time" figure required {...text("startTime")} />
+        <TextField label="City" placeholder="Optional" maxLength={60} autoComplete="address-level2" {...text("city")} />
       </div>
 
       <Toggles legend="Anything to plan around" name="constraints" options={CONSTRAINTS} values={picked} onChange={onToggles} />

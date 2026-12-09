@@ -27,7 +27,7 @@ export function Finale({ data }: { data: Landing }) {
         {money(total, cur)}
       </h2>
       <p className="lp-finale__say">{say}</p>
-      <Reveal className="lp-finale__tape">
+      <Reveal className={`lp-finale__tape${adds ? " lp-finale__tape--exact" : ""}`}>
         <Measure
           size="hero"
           housing

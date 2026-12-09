@@ -39,17 +39,17 @@ export function Result({ data }: { data: Landing }) {
           </Page>
         </div>
         <div className="lp-result__side">
-          <Page title="The day" round={rounds("schedule")} state="go" owner="workhorse" headingLevel={3} fill={dayFill}>
+          <Page title="The day" round={rounds("schedule")} state="go" owner="workhorse" headingLevel={3} fill={f.day} className="lp-result__day">
             <div role="table" aria-label="Schedule of the day">
               {blocks.map((b) => (
                 <PlanLine key={b.id} label={b.title} detail={`until ${b.end}`} figure={b.start} />
               ))}
             </div>
           </Page>
-          <Page title="Checklist" round={rounds("checklist")} state="go" owner="workhorse" headingLevel={3} fill={taskFill}>
+          <Page title="Checklist" round={rounds("checklist")} state="go" owner="workhorse" headingLevel={3} fill={f.checklist}>
             <p className="lp-note">Dates counted from today, {formatDay(today, false)}</p>
             <div role="table" aria-label="First tasks on the checklist">
-              {tasks.slice(0, TASKS_SHOWN).map((t) => (
+              {f.tasks.slice(0, TASKS_SHOWN).map((t) => (
                 <PlanLine key={t.id} label={t.title} detail={`${t.rush ? "Rush, " : ""}${fromToday(today, t.due)}`} figure={formatDay(t.due, false)} />
               ))}
             </div>

@@ -1,6 +1,8 @@
-import { Agent, DeskLine, Ledger, Page, type LedgerLine, type LineCheck } from "@/components/kit";
+import { Agent, DeskLine, Ledger, Page, PlanLine, type LedgerLine, type LineCheck } from "@/components/kit";
 import { Reveal } from "./Reveal";
-import { HELD_LINE, amountsIn, wholeMoney, type Landing } from "./story";
+import { HELD_LINE, amountsIn, fills, formatDay, wholeMoney, type Landing } from "./story";
+
+const SIDE_ROWS = 4;
 
 /**
  * How it works, shown as the work itself at the size of the working screen and cut by the frame's right edge:
@@ -46,6 +48,8 @@ export function How({ data }: { data: Landing }) {
     return { key: l.category, label: l.label, amount: l.amount, was: before !== l.amount ? before : undefined };
   });
   const returns = result.verdicts.filter((v) => v.itemId === "budget" && v.outcome === "sent_back").length;
+  const rounds = (id: string) => result.verdicts.filter((v) => v.itemId === id).length;
+  const f = fills(result, data.today);
 
   const brief = logs.find((l) => l.agent === "mastermind");
   const drafted = logs.find((l) => l.agent === "workhorse" && /budget lines/.test(l.text) && /^First draft/.test(l.text));
@@ -106,21 +110,22 @@ export function How({ data }: { data: Landing }) {
                   </Page>
                 )}
               </div>
-              {returns > 0 && (
-                <div className="scene__side lp-how__revised">
-                  <Page
-                    title="Budget"
-                    round={returns + 1}
-                    state="go"
-                    owner="workhorse"
-                    callWord={`Approved after ${returns === 1 ? "1 return" : `${returns} returns`}`}
-                    headingLevel={3}
-                    fill={result.budget.lines.reduce((sum, l) => sum + l.amount, 0) / input.budget}
-                  >
-                    <Ledger lines={finalLines} budget={input.budget} currency={cur} caption="Budget, revised" measure={false} />
-                  </Page>
-                </div>
-              )}
+              <div className="scene__side lp-how__side">
+                <Page title="The day" round={rounds("schedule")} state="go" owner="workhorse" headingLevel={3} fill={f.day}>
+                  <div role="table" aria-label="The sample's day, first blocks">
+                    {result.schedule.blocks.slice(0, SIDE_ROWS).map((b) => (
+                      <PlanLine key={b.id} label={b.title} figure={b.start} />
+                    ))}
+                  </div>
+                </Page>
+                <Page title="Checklist" round={rounds("checklist")} state="go" owner="workhorse" headingLevel={3} fill={f.checklist}>
+                  <div role="table" aria-label="The sample's first tasks">
+                    {f.tasks.slice(0, SIDE_ROWS - 1).map((t) => (
+                      <PlanLine key={t.id} label={t.title} figure={formatDay(t.due, false)} />
+                    ))}
+                  </div>
+                </Page>
+              </div>
             </div>
           </Reveal>
         </div>

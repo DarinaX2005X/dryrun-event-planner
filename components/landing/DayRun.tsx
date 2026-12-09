@@ -38,7 +38,7 @@ export function DayRun({ data }: { data: Landing }) {
     <section className="lp-day" aria-labelledby="lp-day-h">
       <Reveal className="lp-day__sheet">
         <p className="lp-note">
-          Sample: {day.label}, {run.metrics.peakOnSite} guests on site at the peak
+          Sample: {day.label}. The day as Dry Run played it, minute by minute
         </p>
         <RunSheet rows={rows} at={at} label={`The day of the sample, ${day.label}, as Dry Run played it`} />
       </Reveal>
