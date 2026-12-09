@@ -249,7 +249,7 @@ export function Workspace({ sample: sampleParam }: { sample?: string }) {
         <Brand href="/" />
         <div className="ws-top__event">
           <h1 className="ws-title display">{view === "work" && shownInput ? eventName(shownInput) : "Plan your event"}</h1>
-          {view === "work" && shownInput && (
+          {view === "work" && shownInput && !run.result && (
             <dl className="ws-facts">
               <div>
                 <dt>Date</dt>
@@ -277,7 +277,7 @@ export function Workspace({ sample: sampleParam }: { sample?: string }) {
       </header>
 
       <div className="scene ws-scene">
-        <aside className="desk scene__desk ws-desk" aria-label="The agents">
+        <aside className={`desk scene__desk ws-desk${view === "brief" ? " ws-desk--brief" : ""}`} aria-label="The agents">
           <div className="ws-desk__inner">
             {view === "brief" ? (
               <>
@@ -410,7 +410,7 @@ function Board({ run, main, onPick }: { run: RunState; main: ItemId; onPick: (id
           Mastermind&apos;s board
         </h2>
       </div>
-      <ol className="ws-board__rows">
+      <ul className="ws-board__rows">
         {brief.items.map((item) => {
           const st = run.states[item.id] ?? { state: "queued" as const, round: 0 };
           const asked = !run.result && run.escalations.some((e) => e.itemId === item.id);
@@ -431,7 +431,7 @@ function Board({ run, main, onPick }: { run: RunState; main: ItemId; onPick: (id
             </li>
           );
         })}
-      </ol>
+      </ul>
     </section>
   );
 }

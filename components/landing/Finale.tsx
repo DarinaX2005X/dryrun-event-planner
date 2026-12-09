@@ -16,9 +16,14 @@ export function Finale({ data }: { data: Landing }) {
   const adds = total === input.budget;
   const onTime = m.overtimeMinutes === 0 && m.actualFinish === m.plannedFinish;
   const say = [
-    adds ? `Every line adds up to your ${wholeMoney(input.budget, cur)} budget` : `${wholeMoney(total, cur)} of your ${wholeMoney(input.budget, cur)} is assigned`,
+    adds
+      ? `Every line adds up to your ${wholeMoney(input.budget, cur)} budget`
+      : `${wholeMoney(total, cur)} of your ${wholeMoney(input.budget, cur)} is assigned`,
     onTime ? `and the day ends at ${m.actualFinish}, when the venue closes.` : `and the day ends at ${m.actualFinish}.`,
   ].join(", ");
+  // Numerals every few graduations, never on the blade's very end, where the hook hangs.
+  const step = niceStep(input.budget / 24);
+  const every = Math.round(total / step) % 4 === 0 ? 5 : 4;
 
   return (
     <section className="lp-finale" aria-labelledby="lp-finale-h">
@@ -37,8 +42,8 @@ export function Finale({ data }: { data: Landing }) {
           limit={input.budget}
           limitLabel={`Budget ${wholeMoney(input.budget, cur)}`}
           format={(n) => wholeMoney(Math.abs(n), cur)}
-          step={niceStep(input.budget / 24)}
-          majorEvery={4}
+          step={step}
+          majorEvery={every}
         />
       </Reveal>
       <Actions sampleId={day.sampleId} className="lp-actions lp-finale__go" />

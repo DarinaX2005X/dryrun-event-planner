@@ -60,8 +60,7 @@ async function build(today: string): Promise<Landing> {
     const { result, trace } = await runToResult(input, { today });
     runs.push({ sampleId: s.id, label: s.label, input, result, logs: trace.filter((e): e is Log => e.t === "log") });
   }
-  const day =
-    runs.find((r) => timed(r).some((i) => i.severity === "blocker")) ?? runs.find((r) => timed(r).length > 0) ?? runs[0];
+  const day = runs.find((r) => timed(r).some((i) => i.severity === "blocker")) ?? runs.find((r) => timed(r).length > 0) ?? runs[0];
   const sentBack = (r: SampleRun) => {
     const v = r.result.verdicts.filter((x) => x.itemId === "budget");
     return v.length > 1 && v[0].outcome === "sent_back" && v[v.length - 1].outcome === "approved";
@@ -71,9 +70,7 @@ async function build(today: string): Promise<Landing> {
     today,
     day,
     incidents: timed(day),
-    back: back
-      ? { ...back, issues: back.result.verdicts.find((v) => v.itemId === "budget" && v.outcome === "sent_back")?.issues ?? [] }
-      : undefined,
+    back: back ? { ...back, issues: back.result.verdicts.find((v) => v.itemId === "budget" && v.outcome === "sent_back")?.issues ?? [] } : undefined,
   };
 }
 

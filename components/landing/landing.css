@@ -146,22 +146,20 @@
 /* ==========================================================================
    2. Recognition: one passage on the open mat, a pause on either side
    ========================================================================== */
+/* One column in the middle of the open mat, read like a short letter; the silence around it is the pause */
 .lp-pause {
-  max-width: var(--content);
+  max-width: calc(var(--reading) + 2 * var(--s-5));
   margin: 0 auto;
   padding: var(--s-9) var(--s-5);
   display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-  gap: var(--s-8);
-  align-items: start;
+  gap: var(--s-5);
 }
 .lp-pause .lp-h2 {
-  max-width: 24ch;
+  max-width: 26ch;
 }
 .lp-pause__text {
   display: grid;
   gap: var(--s-5);
-  max-width: 60ch;
   color: var(--on-field-2);
 }
 .lp-pause__text strong {
@@ -398,6 +396,10 @@
   gap: var(--s-6);
   align-items: start;
 }
+/* the total is the ending's subject right below, so the boards close on their Total row instead of opening on it */
+.lp-result .ledger__sum {
+  display: none;
+}
 .lp-result__side {
   display: grid;
   gap: var(--s-6);
@@ -559,8 +561,6 @@
     padding-right: var(--s-4);
   }
   .lp-pause {
-    grid-template-columns: 1fr;
-    gap: var(--s-5);
     padding-top: var(--s-8);
     padding-bottom: var(--s-8);
   }

@@ -278,6 +278,9 @@
 .ws-held--standby .ws-held__title {
   color: var(--standby);
 }
+.ws-held--yours .ws-held__title {
+  color: var(--tape-bright);
+}
 .ws-held--go .ws-held__title {
   color: var(--go);
 }
@@ -363,8 +366,15 @@
 .ws-daytape--hero {
   margin-right: calc(var(--s-7) * -1);
 }
+.ws-daytape--hero .measure__head {
+  padding-right: var(--s-7);
+}
 .ws-daytape--flush .measure__end {
   display: none;
+}
+/* while the run walks, the head of the section says where it is; the verdict waits for the end of the day */
+.ws-daytape--walking .measure__verdict {
+  visibility: hidden;
 }
 /* while the run walks the day, the blade is pulled block by block and the hook rides its end */
 .ws-daytape .measure__blade {
@@ -477,6 +487,10 @@
   .ws-desk__inner {
     padding: var(--s-4);
     gap: var(--s-3);
+  }
+  /* Before the run the phone opens straight on the brief; its lead already says who does the work */
+  .ws .ws-desk--brief {
+    display: none;
   }
   /* On a phone the desk is the board's three rows and the agents' last line; the parts follow, the main one first */
   .ws-job__meta {

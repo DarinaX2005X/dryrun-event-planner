@@ -128,6 +128,10 @@ export function PartPage({
       ))}
       {draft ? (
         <>
+          {/* Until the question itself arrives, the check that passed this part to the person says why. */}
+          {st.state === "escalated" && !asks.length && !run.result && (
+            <Held issues={compact ? [] : lastIssues(run, item.id, st.round)} round={st.round} kind="yours" word={`Check ${st.round} leaves this one to you`} />
+          )}
           {inHeld.length > 0 && !compact && (
             <Held
               issues={inHeld}
@@ -194,7 +198,7 @@ function Ask({ ask, compact }: { ask: Escalation; compact?: boolean }) {
 }
 
 /** Devil's Advocate's check, opened inside the page above the lines it is about. */
-function Held({ issues, round, kind, word }: { issues: Issue[]; round: number; kind: "hold" | "go" | "standby"; word: string }) {
+function Held({ issues, round, kind, word }: { issues: Issue[]; round: number; kind: "hold" | "go" | "standby" | "yours"; word: string }) {
   return (
     <div className={`ws-held ws-held--${kind}`}>
       <Call kind={kind} word={word} />

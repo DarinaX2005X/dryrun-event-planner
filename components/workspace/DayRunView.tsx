@@ -179,7 +179,7 @@ export function DayRunView({ runs, fixer, finished, big }: { runs: DayRun[]; fix
             ? `Ends at ${clockAfter(shown.origin, shown.total)}, the hour the venue must be empty`
             : `Ends at ${clockAfter(shown.origin, shown.total)}, ${shown.spare} min before the venue must be empty`;
     tape = (
-      <div className={`ws-daytape${hero ? " ws-daytape--hero" : ""}${shown.spare === 0 || walking ? " ws-daytape--flush" : ""}`}>
+      <div className={`ws-daytape${hero ? " ws-daytape--hero" : ""}${shown.spare === 0 || walking ? " ws-daytape--flush" : ""}${walking ? " ws-daytape--walking" : ""}`}>
         <Measure
           size={hero ? "hero" : "row"}
           housing={hero}
