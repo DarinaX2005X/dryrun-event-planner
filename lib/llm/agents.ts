@@ -93,6 +93,14 @@ function briefFacts(input: EventInput, brief: Brief) {
   };
 }
 
+/** On a re-plan the model keeps what the change does not touch, so the diff shows only real changes. */
+function changeText(brief: Brief, previous: Draft | undefined): string {
+  if (!brief.change || !previous) return "";
+  return `
+
+This is a re-plan after a change: ${brief.change} Start from previousDraft. Keep every line, block or task the change does not affect, with the same titles, categories and proportions; change or add only what the change requires.`;
+}
+
 function feedbackText(feedback: Issue[]): string {
   const blockers = feedback.filter((i) => i.severity === "blocker");
   if (blockers.length === 0) return "";
@@ -105,9 +113,11 @@ function draftSummary(d: Draft | undefined): unknown {
     case "budget":
       return d.lines.map((l) => `${l.label} [${l.category}]: ${l.amount} (${((l.amount / d.total) * 100).toFixed(1)}%)`);
     case "schedule":
-      return d.blocks.map((b) => `${b.start}-${b.end} ${b.title} (${b.kind})`);
+      return d.blocks
+        .filter((b) => b.kind !== "setup" && b.kind !== "wrap")
+        .map((b) => `${b.start}-${b.end} ${b.title} | kind ${b.kind} | ${toMinutes(b.end) - toMinutes(b.start)} min | ${b.owner}`);
     case "checklist":
-      return d.tasks.map((t) => `${t.due} ${t.title} [${t.category}] ${t.owner}`);
+      return d.tasks.map((t) => `${t.due} ${t.title} | category ${t.category} | ${t.leadDays} days before | ${t.owner}`);
   }
 }
 
@@ -135,7 +145,7 @@ export function createOpenRouterModel(cfg: LlmConfig, fetcher: Fetcher = fetch):
       const roles = assignRoles(input);
 
       if (itemId === "budget") {
-        const reply = await ask(WORKHORSE_BUDGET_PROMPT, facts + feedbackText(feedback), BudgetReply);
+        const reply = await ask(WORKHORSE_BUDGET_PROMPT, facts + changeText(brief, previous) + feedbackText(feedback), BudgetReply);
         const weights: Partial<Record<BudgetCategory, number>> = {};
         const meta = new Map<BudgetCategory, { note: string; reason: string }>();
         for (const l of reply.lines) {
@@ -161,7 +171,7 @@ export function createOpenRouterModel(cfg: LlmConfig, fetcher: Fetcher = fetch):
       }
 
       if (itemId === "schedule") {
-        const reply = await ask(WORKHORSE_SCHEDULE_PROMPT, facts + feedbackText(feedback), ScheduleReply);
+        const reply = await ask(WORKHORSE_SCHEDULE_PROMPT, facts + changeText(brief, previous) + feedbackText(feedback), ScheduleReply);
         const main = reply.blocks.filter((b) => b.kind !== "kids" && b.kind !== "weather");
         const setup = input.guests > 150 ? 150 : input.guests > 60 ? 120 : 60;
         const built = buildSchedule(
@@ -186,7 +196,7 @@ export function createOpenRouterModel(cfg: LlmConfig, fetcher: Fetcher = fetch):
 
       const reply = await ask(
         WORKHORSE_CHECKLIST_PROMPT,
-        JSON.stringify({ brief: briefFacts(input, brief), budgetLines: draftSummary(snap.budget), previousDraft: draftSummary(previous) }) + feedbackText(feedback),
+        JSON.stringify({ brief: briefFacts(input, brief), budgetLines: draftSummary(snap.budget), previousDraft: draftSummary(previous) }) + changeText(brief, previous) + feedbackText(feedback),
         ChecklistReply,
       );
       const tasks = scheduleTasks(

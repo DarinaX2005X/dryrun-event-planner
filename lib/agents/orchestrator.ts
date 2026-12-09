@@ -51,6 +51,7 @@ export async function* runPipeline(input: EventInput, opts: RunOptions): AsyncGe
 
   /* ---------------- Mastermind ---------------- */
   const brief = planBrief(input, opts.today);
+  if (opts.changeNote) brief.change = opts.changeNote;
   if (model) {
     try {
       const extra = await model.enrichBrief(input, brief);

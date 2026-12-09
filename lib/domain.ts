@@ -179,6 +179,8 @@ export interface Decision {
 
 export interface Brief {
   summary: string;
+  /** Set when re-planning after a curveball or a decision. */
+  change?: string;
   roles: string[];
   decisions: Decision[];
   items: WorkItem[];
