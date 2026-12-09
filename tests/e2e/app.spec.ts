@@ -12,7 +12,7 @@ test("plans a sample event, shows the review loop and passes an accessibility sc
 
   const log = page.getByRole("log");
   await expect(log).toContainText("Sent the budget split back", { timeout: 30_000 });
-  await expect(page.getByRole("heading", { name: "Run of show" })).toBeVisible({ timeout: 30_000 });
+  await expect(page.getByRole("heading", { name: "Run of show", level: 3 })).toBeVisible({ timeout: 30_000 });
   await expect(page.getByRole("table")).toContainText("Total");
   await expect(page.getByText(/Plan health after 2 review rounds/)).toBeVisible();
 
