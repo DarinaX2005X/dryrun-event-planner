@@ -126,3 +126,23 @@ describe("content security policy", async () => {
     expect(API_CSP).toBe("default-src 'none'; frame-ancestors 'none'");
   });
 });
+
+describe("samples and configuration", async () => {
+  const { SAMPLES } = await import("@/lib/samples");
+  const { EventInputSchema } = await import("@/lib/domain");
+  const { llmConfigFromEnv } = await import("@/lib/llm/openrouter");
+  it("every one-click sample is a valid brief that plans cleanly or asks the user", async () => {
+    for (const s of SAMPLES) {
+      const input = EventInputSchema.parse(s.build(TODAY));
+      const { result } = await runToResult(input, { today: TODAY });
+      expect(result.budget.lines.reduce((sum, l) => sum + l.amount, 0)).toBe(input.budget);
+      expect(result.openIssues.filter((i) => i.severity === "blocker").every((i) => i.checkId === "budget.essentials")).toBe(true);
+    }
+  });
+  it("reads the model settings from the environment, with safe defaults", () => {
+    expect(llmConfigFromEnv({})).toBeNull();
+    expect(llmConfigFromEnv({ OPENROUTER_API_KEY: "  " })).toBeNull();
+    const cfg = llmConfigFromEnv({ OPENROUTER_API_KEY: "k", OPENROUTER_MODEL: "a/b", LLM_TIMEOUT_MS: "5000" });
+    expect(cfg).toEqual({ apiKey: "k", model: "a/b", timeoutMs: 5000, maxTokens: 1800 });
+  });
+});

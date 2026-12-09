@@ -178,7 +178,7 @@ tests/e2e/               Playwright: full flow and axe accessibility scan, deskt
 
 ## Quality
 
-**Testing.** `npm test` runs the unit tests, including property tests over 150 random briefs and 40 random curveballs: the allocator always sums exactly, deadlines are never in the past or after the event, each check fires with the right evidence, the loop sends first drafts back and converges, items fail over from the model to the tools, unchanged items survive a curveball untouched, the API validates, rate-limits, caps body size and replays from cache. `npm run test:e2e` drives the real app on desktop and mobile and runs an axe WCAG 2 A/AA scan before and after a plan is built. CI (`.github/workflows/ci.yml`) runs lint, typecheck, unit tests, build and the end-to-end suite.
+**Testing.** `npm test` runs the unit tests (`npm run test:coverage` adds coverage with enforced thresholds; currently about 98% of lines in `lib/`), including property tests over 150 random briefs and 40 random curveballs: the allocator always sums exactly, deadlines are never in the past or after the event, each check fires with the right evidence, the loop sends first drafts back and converges, items fail over from the model to the tools, unchanged items survive a curveball untouched, the API validates, rate-limits, caps body size and replays from cache. `npm run test:e2e` drives the real app on desktop and mobile and runs an axe WCAG 2 A/AA scan before and after a plan is built. CI (`.github/workflows/ci.yml`) runs lint, typecheck, unit tests, build and the end-to-end suite.
 
 **Security.**
 - Every request body is parsed with strict zod schemas (unknown keys rejected, lengths capped, control characters stripped); dates are validated against today.
