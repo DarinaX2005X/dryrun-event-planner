@@ -92,7 +92,15 @@ describe("run the day", () => {
   it("drops a model remark that only repeats a simulator incident", () => {
     const input = brief({ guests: 120 });
     const run = simulateDay(input, { ...dinnerDay, staffing: { ...proposeStaffing(input, dinnerDay), bartenders: 1 } }, undefined);
-    const remark = (title: string) => ({ checkId: "llm.day.1", itemId: "schedule" as const, severity: "warning" as const, title, evidence: "", fix: "", source: "llm" as const });
+    const remark = (title: string) => ({
+      checkId: "llm.day.1",
+      itemId: "schedule" as const,
+      severity: "warning" as const,
+      title,
+      evidence: "",
+      fix: "",
+      source: "llm" as const,
+    });
     const kept = dropRepeats([remark("Single bartender overwhelmed at arrival"), remark("Nobody guides guests from the garden to the hall")], run);
     expect(kept.map((r) => r.title)).toEqual(["Nobody guides guests from the garden to the hall"]);
   });

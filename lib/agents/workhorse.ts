@@ -2,6 +2,7 @@ import type { BudgetCategory, BudgetDraft, BudgetLine, Brief, ChecklistDraft, Ev
 import { money } from "../context";
 import { CATEGORY_CAP, CATEGORY_LABEL, DEFAULT_CAP, MIN_CONTINGENCY, OPTIONAL_CATEGORIES, PROFILES, TASK_TEMPLATES, scaledLead } from "../profiles";
 import { allocate } from "../tools/allocator";
+import { FEE_SHARE } from "../checks";
 import { buildSchedule, type BlockSpec } from "../tools/scheduleBuilder";
 import { scheduleTasks, type TaskSpec } from "../tools/checklistBuilder";
 import { addDays, daysBetween, fromMinutes, toMinutes } from "../tools/dates";
@@ -62,7 +63,17 @@ export function draftBudget(input: EventInput, brief: Brief, mode: DraftMode, is
   const caps: Partial<Record<BudgetCategory, number>> = {};
   for (const c of Object.keys(weights) as BudgetCategory[]) caps[c] = CATEGORY_CAP[c] ?? DEFAULT_CAP;
 
-  const alloc = allocate({ total, weights, floors, caps });
+  let alloc = allocate({ total, weights, floors, caps });
+  // Quotes for food and venue rarely include service charge and tax: reserve them in contingency when the money allows.
+  const feesFor = (a: typeof alloc) => Math.ceil(((a.amounts.catering ?? 0) + (a.amounts.venue ?? 0)) * FEE_SHARE);
+  let feesReserved = false;
+  if (essentialsFit && (alloc.amounts.contingency ?? 0) < feesFor(alloc)) {
+    const withFees = allocate({ total, weights, floors: { ...floors, contingency: Math.max(floors.contingency ?? 0, feesFor(alloc)) }, caps });
+    if (withFees.feasible) {
+      alloc = withFees;
+      feesReserved = true;
+    }
+  }
   const feedback = new Set(issues.map((i) => i.checkId));
   const lines = (Object.keys(alloc.amounts) as BudgetCategory[])
     .filter((c) => (alloc.amounts[c] ?? 0) > 0)
@@ -77,7 +88,8 @@ export function draftBudget(input: EventInput, brief: Brief, mode: DraftMode, is
           reason = `Raised to at least ${money(ctx.cateringBand.min, input.currency)} per guest so nobody goes hungry.`;
       }
       if (c === "venue") note = `${money(amount / input.guests, input.currency)} per guest`;
-      if (c === "contingency") reason = `Kept at ${share}% for surprises${input.cancelledVendor ? " and rush fees after the cancellation" : ""}.`;
+      if (c === "contingency")
+        reason = `Kept at ${share}% for surprises${input.cancelledVendor ? " and rush fees after the cancellation" : ""}${feesReserved ? `, including about ${Math.round(FEE_SHARE * 100)}% service charge and tax on food and venue quotes` : ""}.`;
       if (c === "kids") reason = "The brief says kids are coming.";
       if (c === "accessibility") reason = "The brief asks for accessibility support.";
       if (c === "weather") reason = "Outdoor events need a rain plan.";

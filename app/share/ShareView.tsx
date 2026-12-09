@@ -9,10 +9,7 @@ import { EventInputSchema, type AgentName, type PlanResult } from "@/lib/domain"
 import "@/components/result/result.css";
 
 type View =
-  | { kind: "reading" }
-  | { kind: "running"; agent: AgentName; line: string }
-  | { kind: "done"; result: PlanResult }
-  | { kind: "broken"; message: string };
+  { kind: "reading" } | { kind: "running"; agent: AgentName; line: string } | { kind: "done"; result: PlanResult } | { kind: "broken"; message: string };
 
 /** Reads the brief from the link's fragment (it never reaches a server log) and rehearses the plan again. */
 function readBrief(hash: string) {

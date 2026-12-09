@@ -587,9 +587,7 @@
 /* ---- The share page around the sheet ---- */
 .rs-share {
   min-height: 100vh;
-  background:
-    radial-gradient(60% 50% at 55% -10%, rgba(255, 207, 138, 0.14), rgba(255, 207, 138, 0.04) 50%, transparent 78%),
-    var(--field);
+  background: radial-gradient(60% 50% at 55% -10%, rgba(255, 207, 138, 0.14), rgba(255, 207, 138, 0.04) 50%, transparent 78%), var(--field);
 }
 .rs-share__bar {
   max-width: var(--content);

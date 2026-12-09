@@ -110,7 +110,13 @@ export function fixDay(input: EventInput, schedule: ScheduleDraft, run: DayRun):
       if (start < toMinutes(setup.start)) {
         changes.push(`Setup ${have} → ${toMinutes(setup.end) - start} min (from ${fromMinutes(start)})`);
         blocks = blocks.map((b) =>
-          b === setup ? { ...b, start: fromMinutes(start), why: { agent: "workhorse" as const, reason: `Lengthened after the day run: ${need} minutes of setup for ${input.guests} guests.` } } : b,
+          b === setup
+            ? {
+                ...b,
+                start: fromMinutes(start),
+                why: { agent: "workhorse" as const, reason: `Lengthened after the day run: ${need} minutes of setup for ${input.guests} guests.` },
+              }
+            : b,
         );
       }
     }

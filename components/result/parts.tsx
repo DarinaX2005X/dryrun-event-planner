@@ -20,7 +20,15 @@ export function BudgetPart({ r, change }: { r: PlanResult; change?: ChangeSet })
   const rounds = roundsFor(r, "budget", change);
   const top = lines[0]?.amount || 1;
   return (
-    <Page title="Budget" round={rounds} state="go" owner="workhorse" callWord={change?.touched.has("budget") ? "Revised for the change" : returnsWord(rounds)} headingLevel={3} className="rs-budget">
+    <Page
+      title="Budget"
+      round={rounds}
+      state="go"
+      owner="workhorse"
+      callWord={change?.touched.has("budget") ? "Revised for the change" : returnsWord(rounds)}
+      headingLevel={3}
+      className="rs-budget"
+    >
       <div role="table" aria-label="Budget by category, largest first, with each share of the budget" className="rs-ledger">
         <div role="row" className="rs-ledger__head">
           <span role="columnheader">Where the money goes, with its share</span>
@@ -263,7 +271,15 @@ export function ChecklistPart({ r, change }: { r: PlanResult; change?: ChangeSet
   );
 
   return (
-    <Page title="Checklist" round={rounds} state="go" owner="workhorse" callWord={change?.touched.has("checklist") ? "Revised for the change" : returnsWord(rounds)} headingLevel={3} className="rs-check">
+    <Page
+      title="Checklist"
+      round={rounds}
+      state="go"
+      owner="workhorse"
+      callWord={change?.touched.has("checklist") ? "Revised for the change" : returnsWord(rounds)}
+      headingLevel={3}
+      className="rs-check"
+    >
       <p className="rs-check__left">
         <span className="rs-check__days display">{daysLeft}</span>
         <span>
@@ -371,10 +387,10 @@ export function RisksPart({ r }: { r: PlanResult }) {
               {money((r.budget.lines.find((l) => l.category === "catering")?.amount ?? 0) / r.input.guests, r.input.currency)} a guest.
             </li>
             <li>
-              The day ran from {r.schedule.blocks[0]?.start} to {m.actualFinish} with {r.input.guests} guests: the longest bar wait was {m.peakBarWait}{" "}
-              minutes{m.mealPlanned > 0 ? `, and the meal needs ${m.mealNeeded} of its ${m.mealPlanned} minutes` : ""}.
+              The day ran from {r.schedule.blocks[0]?.start} to {m.actualFinish} with {r.input.guests} guests: the longest bar wait was {m.peakBarWait} minutes
+              {m.mealPlanned > 0 ? `, and the meal needs ${m.mealNeeded} of its ${m.mealPlanned} minutes` : ""}.
             </li>
-            <li>Every checklist deadline falls between today and the event, with time for each vendor to say yes.</li>
+            <li>Every checklist deadline falls between today and the event day.</li>
           </ul>
         </div>
       )}

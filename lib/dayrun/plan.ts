@@ -219,7 +219,10 @@ export function proposeLogistics(input: EventInput, schedule: ScheduleDraft, sta
     crewShifts,
     specialMeals: input.constraints.dietary ? Math.ceil(input.guests * DIETARY_SHARE) : 0,
     kidsHosts,
-    why: { agent: "workhorse", reason: parts.length ? `Arranged from the plan: ${parts.join(", ")}.` : "Nothing extra to arrange: an indoor venue's own facilities cover this crowd." },
+    why: {
+      agent: "workhorse",
+      reason: parts.length ? `Arranged from the plan: ${parts.join(", ")}.` : "Nothing extra to arrange: an indoor venue's own facilities cover this crowd.",
+    },
   };
 }
 

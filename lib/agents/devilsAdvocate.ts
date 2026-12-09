@@ -57,7 +57,7 @@ export function escalationsFor(input: EventInput, ctx: PlanContext, openIssues: 
     });
   }
 
-  const leadWarnings =openIssues.filter((i) => i.checkId.startsWith("checklist.lead."));
+  const leadWarnings = openIssues.filter((i) => i.checkId.startsWith("checklist.lead."));
   if ((ctx.pace === "rushed" || ctx.pace === "last-minute") && leadWarnings.length > 0) {
     const comfortable = addDays(ctx.today, Math.max(venueLeadDays(input), 14));
     out.push({

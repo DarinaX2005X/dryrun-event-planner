@@ -140,7 +140,9 @@ describe("samples and configuration", async () => {
       const { result } = await runToResult(input, { today: TODAY });
       expect(result.budget.lines.reduce((sum, l) => sum + l.amount, 0)).toBe(input.budget);
       // Only blockers the user has to settle (money) may stay open.
-      expect(result.openIssues.filter((i) => i.severity === "blocker").every((i) => i.checkId === "budget.essentials" || i.checkId === "day.staffCost")).toBe(true);
+      expect(result.openIssues.filter((i) => i.severity === "blocker").every((i) => i.checkId === "budget.essentials" || i.checkId === "day.staffCost")).toBe(
+        true,
+      );
     }
   });
   it("reads the model settings from the environment, with safe defaults", () => {

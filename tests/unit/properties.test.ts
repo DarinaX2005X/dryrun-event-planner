@@ -51,7 +51,13 @@ describe("run the day: properties", () => {
   it("a generous, unhurried indoor brief gives a clean day", async () => {
     for (const eventType of EVENT_TYPES) {
       for (const guests of [10, 60, 250, 800]) {
-        const input = brief({ eventType, guests, budget: guests * 400, date: addDays(TODAY, 200), startTime: eventType === "conference" || eventType === "workshop" ? "10:00" : "17:00" });
+        const input = brief({
+          eventType,
+          guests,
+          budget: guests * 400,
+          date: addDays(TODAY, 200),
+          startTime: eventType === "conference" || eventType === "workshop" ? "10:00" : "17:00",
+        });
         const { result } = await runToResult(input, { today: TODAY });
         const first = result.dayRun.first;
         expect(
@@ -64,7 +70,13 @@ describe("run the day: properties", () => {
 
   it("cutting a resource below its norm gives a finding about that resource, and the fix removes it without moving the venue end", async () => {
     const wedding = brief({ guests: 240, budget: 120000, date: "2027-01-20", constraints: { dietary: true, accessibility: true, kids: true, outdoor: false } });
-    const outdoor = brief({ eventType: "conference", guests: 400, budget: 200000, startTime: "10:00", constraints: { dietary: false, accessibility: true, kids: false, outdoor: true } });
+    const outdoor = brief({
+      eventType: "conference",
+      guests: 400,
+      budget: 200000,
+      startTime: "10:00",
+      constraints: { dietary: false, accessibility: true, kids: false, outdoor: true },
+    });
     const conference = brief({ eventType: "conference", guests: 600, budget: 200000, startTime: "10:00" });
     type Cut = { name: string; input: EventInput; kind: DayIncidentKind; cut: (s: ScheduleDraft) => ScheduleDraft };
     const cuts: Cut[] = [

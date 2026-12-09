@@ -1,4 +1,16 @@
-import type { BudgetDraft, DayBlockRun, DayCheck, DayIncident, DayIncidentKind, DayLogistics, DayRun, DaySlice, EventInput, ScheduleDraft, Staffing } from "../domain";
+import type {
+  BudgetDraft,
+  DayBlockRun,
+  DayCheck,
+  DayIncident,
+  DayIncidentKind,
+  DayLogistics,
+  DayRun,
+  DaySlice,
+  EventInput,
+  ScheduleDraft,
+  Staffing,
+} from "../domain";
 import { money } from "../context";
 import { toLocal } from "../profiles";
 import { toMinutes } from "../tools/dates";
@@ -194,9 +206,7 @@ function simulateCore(input: EventInput, schedule: ScheduleDraft, budget: Budget
 
   const allStart = Math.min(...schedule.blocks.map((b) => toMinutes(b.start)), arrivals.doors - ARRIVAL.earlyMinutes);
   const plannedEnd = Math.max(...main.map((b) => toMinutes(b.end)));
-  const checkin = checkinOn
-    ? runQueue(allStart, plannedEnd + 240, (t) => arrivals.perMinute.get(t) ?? 0, staffing.checkin * CHECKIN_PER_MINUTE)
-    : undefined;
+  const checkin = checkinOn ? runQueue(allStart, plannedEnd + 240, (t) => arrivals.perMinute.get(t) ?? 0, staffing.checkin * CHECKIN_PER_MINUTE) : undefined;
 
   // Blocks as they really run: overruns, the meal at the speed the staff allows, check-in spilling into the program.
   const meal = mealMinutes(input.guests, staffing);
@@ -340,7 +350,19 @@ function simulateCore(input: EventInput, schedule: ScheduleDraft, budget: Budget
     incidents: [],
     norms: [],
   };
-  const ctx: CheckContext = { input, schedule, budget, run, tl, bar, checkin, coats, meal, mealId: mealBlock?.id, peaks: { bar: barPeak.at, checkin: checkinPeak.at } };
+  const ctx: CheckContext = {
+    input,
+    schedule,
+    budget,
+    run,
+    tl,
+    bar,
+    checkin,
+    coats,
+    meal,
+    mealId: mealBlock?.id,
+    peaks: { bar: barPeak.at, checkin: checkinPeak.at },
+  };
   const results = CHECKS.map((c) => c(ctx)).filter((r): r is CheckResult => r !== null);
   run.checks = results.map((r) => r.check);
   run.incidents = results.flatMap((r) => (r.incident ? [r.incident] : []));
@@ -414,7 +436,7 @@ const barCheck: Check = ({ input, run, tl, bar, peaks }) => {
       "bar",
       label,
       "ok",
-      `${plural(s.bartenders, who)} keep${s.bartenders === 1 ? "s" : ""} the longest wait at ${m.peakBarWait} min${m.peakBarWaitAt ? ` (${m.peakBarWaitAt})` : ""}, under the ${BAR_WAIT_WARN}-minute limit, with up to ${m.peakOnSite} guests on site.`,
+      `${plural(s.bartenders, who)} keep${s.bartenders === 1 ? "s" : ""} the longest wait at ${m.peakBarWait} min${m.peakBarWait > 0 && m.peakBarWaitAt ? ` (${m.peakBarWaitAt})` : ""}, under the ${BAR_WAIT_WARN}-minute limit, with up to ${m.peakOnSite} guests on site.`,
     );
   }
   const at = peaks.bar;
@@ -470,7 +492,9 @@ const mealCheck: Check = ({ input, run, meal, mealId }) => {
       : `${input.guests} guests through ${plural(s.buffetLines, s.service === "grab" ? "serving line" : "buffet line")} take ${meal.serve} minutes to get food, plus time to eat: ${meal.total} minutes`;
   if (m.mealNeeded <= m.mealPlanned) return result("meal", "Meal service", "ok", `${what}; the block gives ${m.mealPlanned}.`);
   const fixStaff: Staffing =
-    s.service === "plated" ? { ...s, servers: Math.max(s.servers + 1, Math.ceil(input.guests / GUESTS_PER_SERVER.plated)) } : { ...s, buffetLines: s.buffetLines + 1 };
+    s.service === "plated"
+      ? { ...s, servers: Math.max(s.servers + 1, Math.ceil(input.guests / GUESTS_PER_SERVER.plated)) }
+      : { ...s, buffetLines: s.buffetLines + 1 };
   const better = mealMinutes(input.guests, fixStaff);
   return result("meal", "Meal service", m.mealNeeded > m.mealPlanned + 5 ? "blocker" : "warning", "", {
     at: mealRun?.actualStart ?? "",
@@ -525,7 +549,12 @@ const staffCostCheck: Check = ({ input, run, budget }) => {
     .join(", ");
   if (!who) return null;
   if (m.staffCost <= staffLine) {
-    return result("staffCost", "Day-of staff cost", "ok", `${who} cost about ${money(m.staffCost, cur)}; the staffing line (${money(staffLine, cur)}) covers it.`);
+    return result(
+      "staffCost",
+      "Day-of staff cost",
+      "ok",
+      `${who} cost about ${money(m.staffCost, cur)}; the staffing line (${money(staffLine, cur)}) covers it.`,
+    );
   }
   const gap = m.staffCost - staffLine;
   // Contingency is there for costs like this; it becomes a risk once staff eats more than half of it (rule of thumb).
@@ -701,7 +730,11 @@ const weatherCheck: Check = ({ input, schedule, budget, run }) => {
       `Plan B is ${planB === "tent" ? "a tent" : "an indoor space"} for ${input.guests} guests, decided at the ${call.start} weather call before vendors unload${budget ? `, paid from the ${money(line, input.currency)} weather line` : ""}.`,
     );
   }
-  const missing = [planB === "none" ? "no tent or indoor space" : "", call ? "" : "no weather call before setup", budget && line <= 0 ? "no money set aside" : ""].filter(Boolean);
+  const missing = [
+    planB === "none" ? "no tent or indoor space" : "",
+    call ? "" : "no weather call before setup",
+    budget && line <= 0 ? "no money set aside" : "",
+  ].filter(Boolean);
   return result("weather", "Rain plan", "blocker", "", {
     at: call?.start ?? run.slices[0]?.at ?? "",
     title: "Rain would stop this outdoor day",
@@ -717,7 +750,12 @@ const kidsCheck: Check = ({ input, schedule, run }) => {
   const track = schedule.blocks.find((b) => b.kind === "kids");
   const have = run.logistics.kidsHosts;
   if (track && have >= need) {
-    return result("kids", "Kids' corner", "ok", `About ${kids} kids get a corner ${track.start}–${track.end} with ${plural(have, "host")} (1 per ${KIDS_PER_HOST}).`);
+    return result(
+      "kids",
+      "Kids' corner",
+      "ok",
+      `About ${kids} kids get a corner ${track.start}–${track.end} with ${plural(have, "host")} (1 per ${KIDS_PER_HOST}).`,
+    );
   }
   return result("kids", "Kids' corner", "blocker", "", {
     at: track?.start ?? run.slices[0]?.at ?? "",
@@ -735,7 +773,9 @@ const dietaryCheck: Check = ({ input, run }) => {
   const have = run.logistics.specialMeals;
   const s = run.staffing;
   const where =
-    s.service === "plated" ? "served in the first wave of each course" : `a vegetarian and an allergen-free main on each of the ${plural(s.buffetLines, "line")}`;
+    s.service === "plated"
+      ? "served in the first wave of each course"
+      : `a vegetarian and an allergen-free main on each of the ${plural(s.buffetLines, "line")}`;
   if (have >= need) return result("dietary", "Dietary plates", "ok", `${have} dietary plates ordered for about ${need} guests who need them, ${where}.`);
   return result("dietary", "Dietary plates", "blocker", "", {
     at: run.metrics.mealPlanned > 0 ? (run.blocks.find((b) => b.kind === "meal")?.actualStart ?? "") : "",
@@ -778,4 +818,3 @@ export function staffingNeeds(
     coatCheck: needsCoatCheck(input) ? coatCheckNeeded(tl) : 0,
   };
 }
-

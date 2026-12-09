@@ -199,7 +199,12 @@ export function PlanSheet({ result, before, onCurveball, changing, onRestore }: 
               <p className="rs-decide__d">{e.detail}</p>
               <div className="rs-whatif__opts">
                 {e.options.map((o) => (
-                  <Button key={o.label} variant="secondary" aria-disabled={busy || undefined} onClick={() => applyChange({ kind: "decision", label: o.label, patch: o.patch }, o.label)}>
+                  <Button
+                    key={o.label}
+                    variant="secondary"
+                    aria-disabled={busy || undefined}
+                    onClick={() => applyChange({ kind: "decision", label: o.label, patch: o.patch }, o.label)}
+                  >
                     {o.label}
                   </Button>
                 ))}

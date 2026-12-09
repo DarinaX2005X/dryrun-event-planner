@@ -154,7 +154,11 @@ export const NORMS: Record<string, Norm[]> = {
       source: "Standard caterer and liquor-calculator rule for open bars",
     },
     { label: "Bartender speed", value: "about 60 drinks an hour", source: "Bar staffing guidance for mixed drinks, beer and wine" },
-    { label: "Bartenders", value: "1 per 50 guests (coffee station: 1 barista per 100)", source: "Common caterer staffing ratio for a full bar; barista ratio is a rule of thumb" },
+    {
+      label: "Bartenders",
+      value: "1 per 50 guests (coffee station: 1 barista per 100)",
+      source: "Common caterer staffing ratio for a full bar; barista ratio is a rule of thumb",
+    },
   ],
   checkin: [
     {
@@ -197,7 +201,13 @@ export const NORMS: Record<string, Norm[]> = {
       source: RULE,
     },
   ],
-  curfew: [{ label: "Quiet hours", value: "amplified sound outdoors ends by 22:00", source: "Rule of thumb: many local noise rules start at 22:00; check the city's own" }],
+  curfew: [
+    {
+      label: "Quiet hours",
+      value: "amplified sound outdoors ends by 22:00",
+      source: "Rule of thumb: many local noise rules start at 22:00; check the city's own",
+    },
+  ],
   crew: [
     {
       label: "Crew breaks",
@@ -210,7 +220,13 @@ export const NORMS: Record<string, Norm[]> = {
       source: "Here Comes the Guide on vendor meals and overtime; r/weddingplanning vendor-meal threads",
     },
   ],
-  weather: [{ label: "Rain plan", value: "a tent or indoor space for every guest, decided before vendors unload", source: "Here Comes the Guide on outdoor Plan B costs" }],
+  weather: [
+    {
+      label: "Rain plan",
+      value: "a tent or indoor space for every guest, decided before vendors unload",
+      source: "Here Comes the Guide on outdoor Plan B costs",
+    },
+  ],
   accessibility: [
     {
       label: "Accessible units",
@@ -234,4 +250,3 @@ export const NORMS: Record<string, Norm[]> = {
     },
   ],
 };
-
