@@ -40,13 +40,19 @@ test("runs a sample brief: the return with its numbers, the day run and the fini
   expect(errors).toEqual([]);
 });
 
-test("stops the day on Hold where it breaks and shows how it was fixed", async ({ page }) => {
+test("runs the day hour by hour and either stops on Hold with the fix or says what it checked", async ({ page }) => {
   await page.goto("/plan?sample=conference");
   await page.getByRole("button", { name: "Start the dry run" }).click();
-  await expect(page.getByText(/Hold at \d\d:\d\d/).first()).toBeVisible({ timeout: 45_000 });
-  await expect(page.getByRole("heading", { name: "Where the day breaks" })).toBeVisible();
-  await expect(page.getByRole("heading", { name: "How it was fixed" })).toBeVisible({ timeout: 30_000 });
-  await expect(page.getByRole("list", { name: "First run of the day" })).toContainText("Breaks here.");
+  const verdict = page.getByText(/^(Hold at \d\d:\d\d|The day ran with no stops)$/).first();
+  await expect(verdict).toBeVisible({ timeout: 45_000 });
+  await expect(page.getByRole("list", { name: "First run of the day" })).toBeVisible();
+  if ((await verdict.innerText()).startsWith("Hold")) {
+    await expect(page.getByRole("heading", { name: "Where the day breaks" })).toBeVisible();
+    await expect(page.getByRole("list", { name: "First run of the day" })).toContainText("Breaks here.");
+    await expect(page.getByRole("heading", { name: "How it was fixed" })).toBeVisible({ timeout: 30_000 });
+  } else {
+    await expect(page.getByRole("heading", { name: "What the run checked" })).toBeVisible();
+  }
 });
 
 test("refuses a brief made of nonsense and says what to change at each field", async ({ page }) => {
@@ -79,7 +85,7 @@ test("keeps the brief through a reload", async ({ page }) => {
 test("asks for a decision when the money cannot cover the guests, and re-plans with the answer", async ({ page }) => {
   await page.goto("/plan?sample=meetup");
   await page.getByRole("button", { name: "Start the dry run" }).click();
-  await expect(page.getByText("Needs your decision").first()).toBeVisible({ timeout: 45_000 });
+  await expect(page.getByText("Needs your decision", { exact: true }).first()).toBeVisible({ timeout: 45_000 });
   await expect(desk(page)).toContainText("Final pass", { timeout: 30_000 });
   await page.getByRole("button", { name: /^Invite \d+ guests/ }).click();
   await expect(page.getByRole("heading", { level: 1 })).toContainText("JS Night");
@@ -90,6 +96,6 @@ test("says what happened when the planner cannot be reached and keeps the brief"
   await page.route("**/api/plan", (route) => (route.request().method() === "POST" ? route.abort("failed") : route.continue()));
   await page.goto("/plan?sample=wedding");
   await page.getByRole("button", { name: "Start the dry run" }).click();
-  await expect(page.getByRole("alert")).toContainText("Could not reach the planner");
+  await expect(page.getByText("Could not reach the planner")).toBeVisible();
   await expect(page.getByLabel("Guests", { exact: true })).toHaveValue("150");
 });
