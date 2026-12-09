@@ -1,4 +1,4 @@
-import type { AgentName, Brief, Escalation, ItemId, ItemState, PlanResult, TraceEvent, Verdict } from "../domain";
+import type { AgentName, Brief, Draft, Escalation, ItemId, ItemState, PlanResult, TraceEvent, Verdict } from "../domain";
 
 export interface LogLine {
   id: number;
@@ -18,11 +18,13 @@ export interface RunState {
   states: Partial<Record<ItemId, { state: ItemState; round: number }>>;
   lines: LogLine[];
   escalations: Escalation[];
+  /** Latest Workhorse draft per item, shown while the review is still running. */
+  drafts: Partial<Record<ItemId, { round: number; draft: Draft }>>;
   result?: PlanResult;
   error?: string;
 }
 
-export const initialRun: RunState = { status: "idle", states: {}, lines: [], escalations: [] };
+export const initialRun: RunState = { status: "idle", states: {}, lines: [], escalations: [], drafts: {} };
 
 /** Folds one streamed trace event into the UI state. Pure, so it is easy to test. */
 export function reduceRun(state: RunState, ev: TraceEvent): RunState {
@@ -49,6 +51,8 @@ export function reduceRun(state: RunState, ev: TraceEvent): RunState {
           { id: state.lines.length, agent: "devil", round: ev.verdict.round, itemId: ev.verdict.itemId, text: verdictText(ev.verdict), verdict: ev.verdict },
         ],
       };
+    case "draft":
+      return { ...state, drafts: { ...state.drafts, [ev.itemId]: { round: ev.round, draft: ev.draft } } };
     case "escalation":
       return { ...state, escalations: [...state.escalations, ev.escalation] };
     case "result":

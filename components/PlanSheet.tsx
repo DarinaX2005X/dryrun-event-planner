@@ -11,6 +11,7 @@ import { money } from "@/lib/context";
 import { PROFILES } from "@/lib/profiles";
 import { daysBetween, formatDay, toMinutes } from "@/lib/tools/dates";
 import { AGENT_NAME } from "./AgentMark";
+import { DraftPreview } from "./DraftPreview";
 
 interface Props {
   run: RunState;
@@ -84,7 +85,6 @@ export function PlanSheet({ run, previous, onCurveball, onShare, shareNote, busy
         <div className="clip" aria-hidden="true" />
         <h2 id="sheet-title">The plan</h2>
         <p className="sheet-wait">{run.status === "error" ? run.error : "The plan lands here once Devil's Advocate has checked every piece."}</p>
-        {reading}
         {latest?.verdict ? (
           <div className="redpen">
             <p className="redpen-head">
@@ -101,6 +101,8 @@ export function PlanSheet({ run, previous, onCurveball, onShare, shareNote, busy
             </ul>
           </div>
         ) : null}
+        <DraftPreview run={run} />
+        {reading}
       </section>
     );
   }

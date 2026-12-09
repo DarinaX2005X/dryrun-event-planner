@@ -36,6 +36,7 @@ export function buildContext(input: EventInput, today: string): PlanContext {
 
   return {
     today,
+    currency: input.currency,
     daysLeft,
     pace,
     perGuest,

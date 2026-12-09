@@ -419,6 +419,7 @@ fieldset.f legend {
   align-items: start;
   padding-block: 2rem 4rem;
   scroll-margin-top: 1rem;
+  min-height: 100vh;
 }
 .workspace[hidden] {
   display: none;
@@ -1172,6 +1173,71 @@ button:disabled {
   font-size: 0.9rem;
   color: var(--ink-soft);
   min-height: 1.3em;
+}
+
+.drafts {
+  margin-top: 1.5rem;
+}
+.drafts h3 {
+  font-size: 1.05rem;
+  margin-bottom: 0.7rem;
+}
+.draft-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: 0.75rem;
+}
+.draft {
+  background: #fbf7ee;
+  border: 1px solid var(--paper-rule);
+  border-radius: 10px;
+  padding: 0.8rem 0.9rem;
+  font-size: 0.88rem;
+  transition: border-color 0.25s;
+}
+.draft-sent_back {
+  border-color: var(--pen);
+}
+.draft-approved {
+  border-color: #1f6f63;
+}
+.draft h4 {
+  display: flex;
+  justify-content: space-between;
+  gap: 0.5rem;
+  font-size: 0.95rem;
+  margin-bottom: 0.45rem;
+}
+.draft h4 span {
+  font-weight: 600;
+  color: var(--ink-soft);
+  font-size: 0.82rem;
+}
+.draft-rows {
+  list-style: none;
+  margin: 0.35rem 0 0;
+  padding: 0;
+  display: grid;
+  gap: 0.15rem;
+}
+.draft-rows li {
+  display: flex;
+  justify-content: space-between;
+  gap: 0.75rem;
+}
+.draft-rows li span:first-child {
+  white-space: nowrap;
+}
+.draft-rows li span:last-child {
+  text-align: right;
+}
+.draft-flag {
+  color: var(--pen-ink);
+  font-weight: 700;
+}
+.draft-ok {
+  color: #1d5e54;
+  font-weight: 700;
 }
 
 /* ---------------- Footer ---------------- */

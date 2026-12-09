@@ -188,6 +188,7 @@ export interface Brief {
 
 export interface PlanContext {
   today: string;
+  currency: Currency;
   daysLeft: number;
   pace: "comfortable" | "tight" | "rushed" | "last-minute";
   perGuest: number;
@@ -244,6 +245,7 @@ export type TraceEvent =
   | { t: "brief"; brief: Brief }
   | { t: "item"; id: ItemId; state: ItemState; round: number }
   | { t: "log"; agent: AgentName; round: number; itemId?: ItemId; text: string; tool?: string }
+  | { t: "draft"; itemId: ItemId; round: number; draft: Draft }
   | { t: "verdict"; verdict: Verdict }
   | { t: "escalation"; escalation: Escalation }
   | { t: "result"; result: PlanResult }

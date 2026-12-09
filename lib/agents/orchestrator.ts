@@ -144,6 +144,7 @@ export async function* runPipeline(input: EventInput, opts: RunOptions): AsyncGe
           tool: p.used,
           text: describeWork(p.draft, p.mode, feedback[p.id]?.filter((i) => i.severity === "blocker").length ?? 0, p.fellBack),
         };
+        yield { t: "draft", itemId: p.id, round, draft: p.draft };
         yield setState(p.id, "in_review", round);
       }
       await step();
