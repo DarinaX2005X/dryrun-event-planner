@@ -158,7 +158,9 @@ Each user message is a compact JSON brief (event, dates, days left, pace, budget
 app/
   api/plan/route.ts      POST: streams the agents' trace as NDJSON
   layout.tsx, page.tsx   page shell, metadata
-components/              BriefForm, AgentDesk (task board + conversation), PlanSheet (plan, decisions, curveballs, export)
+components/              BriefForm, AgentDesk (task board + conversation), DraftPreview, PlanSheet
+  plan/                  ScheduleView, BudgetView, ChecklistView, decisions, risks, curveballs, export
+proxy.ts                 per-request CSP nonce
 lib/
   domain.ts              types and zod schemas for the brief and every artefact
   context.ts             shared numbers derived from the brief
