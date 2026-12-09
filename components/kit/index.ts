@@ -1,4 +1,4 @@
-export { Button, TextField, SelectField, Choice } from "./Controls";
+export { Button, TextField, TextArea, SelectField, Choice, Toggles } from "./Controls";
 export type { ButtonProps, ChoiceOption } from "./Controls";
 export { Call, callFor, CALL_WORD } from "./Call";
 export type { CallKind, ItemStateLike } from "./Call";

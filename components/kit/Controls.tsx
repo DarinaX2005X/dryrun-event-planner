@@ -1,6 +1,6 @@
 "use client";
 
-import type { ButtonHTMLAttributes, InputHTMLAttributes, ReactNode, SelectHTMLAttributes } from "react";
+import type { ButtonHTMLAttributes, InputHTMLAttributes, ReactNode, SelectHTMLAttributes, TextareaHTMLAttributes } from "react";
 import { useId } from "react";
 
 type Variant = "primary" | "secondary" | "quiet";
@@ -102,6 +102,89 @@ export function SelectField({ label, help, error, id, className, children, ...re
         </p>
       )}
     </div>
+  );
+}
+
+/** Several lines of free text (notes to the brief). Same shell as TextField; keeps what was typed. */
+export function TextArea({ label, help, error, id, className, rows = 4, ...rest }: FieldShell & TextareaHTMLAttributes<HTMLTextAreaElement>) {
+  const auto = useId();
+  const fid = id ?? auto;
+  const helpId = help ? `${fid}-help` : undefined;
+  const errId = error ? `${fid}-err` : undefined;
+  return (
+    <div className={["field", className].filter(Boolean).join(" ")}>
+      <label className="field__label" htmlFor={fid}>
+        {label}
+      </label>
+      <textarea
+        id={fid}
+        rows={rows}
+        className="field__control"
+        aria-invalid={error ? true : undefined}
+        aria-describedby={[errId, helpId].filter(Boolean).join(" ") || undefined}
+        {...rest}
+      />
+      {error && (
+        <p className="field__error" id={errId}>
+          <span aria-hidden="true">!</span>
+          {error}
+        </p>
+      )}
+      {help && (
+        <p className="field__help" id={helpId}>
+          {help}
+        </p>
+      )}
+    </div>
+  );
+}
+
+/**
+ * Any-of-many on the dark: the event's constraints (diet, access, children, outdoors).
+ * Native checkboxes styled as the Choice faces; a picked one gets the blade under it and a tick.
+ */
+export function Toggles({
+  legend,
+  name,
+  options,
+  values,
+  defaultValues,
+  onChange,
+}: {
+  legend: string;
+  name: string;
+  options: ChoiceOption[];
+  values?: string[];
+  defaultValues?: string[];
+  onChange?: (values: string[]) => void;
+}) {
+  return (
+    <fieldset className="choice choice--many">
+      <legend className="field__label" style={{ marginBottom: "var(--s-2)", width: "100%" }}>
+        {legend}
+      </legend>
+      {options.map((o) => (
+        <label key={o.value} className="choice__opt">
+          <input
+            type="checkbox"
+            name={name}
+            value={o.value}
+            checked={values === undefined ? undefined : values.includes(o.value)}
+            defaultChecked={defaultValues === undefined ? undefined : defaultValues.includes(o.value)}
+            onChange={
+              onChange && values
+                ? (e) => onChange(e.target.checked ? [...values, o.value] : values.filter((v) => v !== o.value))
+                : undefined
+            }
+            readOnly={!onChange && values !== undefined}
+          />
+          <span className="choice__face">
+            <span className="choice__mark" aria-hidden="true" />
+            {o.label}
+          </span>
+        </label>
+      ))}
+    </fieldset>
   );
 }
 

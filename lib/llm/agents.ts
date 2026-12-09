@@ -399,7 +399,8 @@ export function createOpenRouterModel(cfg: LlmConfig, fetcher: Fetcher = fetch):
         }),
         DayReply,
       );
-      const drop = <T extends Record<string, number | undefined>>(o: T) => Object.fromEntries(Object.entries(o).filter(([, v]) => v !== undefined)) as Partial<T>;
+      const drop = <T extends Record<string, number | undefined>>(o: T) =>
+        Object.fromEntries(Object.entries(o).filter(([, v]) => v !== undefined)) as Partial<T>;
       return { staffing: drop(reply.staffing), logistics: drop(reply.logistics), reason: reply.reason || undefined };
     },
 

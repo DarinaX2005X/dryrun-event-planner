@@ -39,8 +39,10 @@
   color: var(--on-field);
   border-color: var(--on-field-2);
 }
+.lp a.btn--primary,
 .lp a.btn--primary:hover {
-  color: #fff;
+  color: var(--on-tape);
+  text-decoration: none;
 }
 
 /* Shared text roles of the landing */
@@ -65,18 +67,40 @@
   position: relative;
   overflow: hidden;
   isolation: isolate;
-  min-height: min(100svh, 960px);
+  min-height: min(100svh, 980px);
   display: grid;
-  align-items: center;
-  padding: calc(var(--s-9) + var(--s-5)) var(--s-5) var(--s-8);
-  background:
-    radial-gradient(
-      48% 70% at 74% 0%,
-      color-mix(in srgb, var(--tungsten) 20%, transparent),
-      color-mix(in srgb, var(--tungsten) 4%, transparent) 55%,
-      transparent 80%
-    ),
-    linear-gradient(180deg, var(--field-raised) 0%, var(--field) 72%, var(--field-inset) 100%);
+  grid-template-rows: 1fr auto;
+  align-items: end;
+  gap: var(--s-7);
+  padding: calc(var(--s-9) + var(--s-4)) 0 var(--s-6);
+  background: var(--lamp-light), var(--field);
+}
+/* The copy stands centred in the lamp's light, the tape crosses the whole frame under it */
+.lp-hero__copy {
+  position: relative;
+  z-index: 1;
+  display: grid;
+  justify-items: center;
+  text-align: center;
+  padding: 0 var(--s-5);
+}
+.lp-hero__copy .lp-h1 {
+  max-width: 15ch;
+}
+.lp-hero__copy .lp-lead {
+  max-width: 58ch;
+}
+.lp-hero__copy .lp-actions {
+  justify-content: center;
+}
+.lp-hero__tape {
+  position: relative;
+  z-index: 1;
+  /* starts on the content edge and runs off the right edge of the screen */
+  margin-left: max(var(--s-5), calc((100vw - var(--content)) / 2));
+}
+.lp-hero__tape .measure__head {
+  padding-right: max(var(--s-5), calc((100vw - var(--content)) / 2));
 }
 /* The follow spot: the stage's own light, drifting after the pointer */
 .lp-spot {
@@ -621,7 +645,22 @@
   }
   .lp-hero {
     min-height: 0;
-    padding: calc(var(--s-8) + var(--s-5)) var(--s-4) var(--s-8);
+    padding: calc(var(--s-8) + var(--s-5)) 0 var(--s-6);
+  }
+  .lp-hero__copy {
+    padding: 0 var(--s-4);
+  }
+  /* on a phone the tape keeps its size and is cut by the left edge, so the end of the day and the limit stay in frame */
+  .lp-hero__tape {
+    margin-left: 0;
+    overflow: hidden;
+  }
+  .lp-hero__tape .measure__rule {
+    width: 860px;
+    margin-left: calc(100% - 860px - var(--s-2));
+  }
+  .lp-hero__tape .measure__head {
+    padding: 0 var(--s-4);
   }
   .lp-hero__body,
   .lp-how__head,

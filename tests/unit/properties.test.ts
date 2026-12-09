@@ -7,6 +7,8 @@ import { USER_LEVEL_CHECKS } from "@/lib/checks";
 import { TODAY, brief } from "../support/fixtures";
 import { CURVEBALL_MENU, applyCurveball } from "@/lib/curveballs";
 import { affectedItems } from "@/lib/agents/mastermind";
+import { buildContext } from "@/lib/context";
+import { PROFILES } from "@/lib/profiles";
 
 /** Small deterministic PRNG so the property run is reproducible. */
 function rng(seed: number) {
@@ -175,6 +177,99 @@ describe("properties over 150 random briefs", () => {
       expect(result.budget.lines.reduce((s, l) => s + l.amount, 0)).toBe(next.input.budget);
       for (const t of result.checklist.tasks) expect(t.due >= TODAY && t.due < next.input.date).toBe(true);
       expect(result.openIssues.filter((x) => x.severity === "blocker" && !USER_LEVEL_CHECKS.has(x.checkId))).toEqual([]);
+    }
+  });
+});
+
+describe("honest review: the agents send work back only for a real problem in the brief", () => {
+  const reviewReturns = async (input: EventInput) => {
+    const { result } = await runToResult(input, { today: TODAY });
+    const returned = result.verdicts.filter((v) => v.outcome !== "approved");
+    return { result, returned, blockers: returned.flatMap((v) => v.issues.filter((i) => i.severity === "blocker").map((i) => i.checkId)) };
+  };
+
+  it("approves every first draft of a sound brief: typical money per guest, months to go", async () => {
+    const r = rng(11);
+    const pick = <T>(xs: readonly T[]) => xs[Math.floor(r() * xs.length)];
+    for (let i = 0; i < 80; i++) {
+      const eventType = pick(EVENT_TYPES);
+      const currency = pick(CURRENCIES);
+      const guests = 10 + Math.floor(r() * 400);
+      // Between the typical budget per guest for this event type and 1.5 times it.
+      const ctx = buildContext(brief({ eventType, currency, guests }), TODAY);
+      const typical = ctx.cateringBand.typical / ((PROFILES[eventType].shares.catering ?? 35) / 100);
+      const input = brief({
+        eventType,
+        currency,
+        guests,
+        budget: Math.round(guests * typical * (1 + r() * 0.5)),
+        date: addDays(TODAY, 160 + Math.floor(r() * 200)),
+        startTime: eventType === "conference" || eventType === "workshop" ? "09:30" : pick(["12:00", "16:00", "18:00"]),
+        constraints: { dietary: r() > 0.5, accessibility: r() > 0.7, kids: r() > 0.7, outdoor: r() > 0.7 },
+      });
+      const { result, returned } = await reviewReturns(input);
+      expect(returned, JSON.stringify(input)).toEqual([]);
+      expect(result.rounds, JSON.stringify(input)).toBe(1);
+      expect(result.firstDrafts.budget, JSON.stringify(input)).toEqual(result.budget);
+    }
+  });
+
+  it("thin money per guest: the budget comes back for food, and only for food", async () => {
+    let cases = 0;
+    for (const eventType of EVENT_TYPES) {
+      for (const guests of [30, 120, 400]) {
+        const ctx = buildContext(brief({ eventType, guests }), TODAY);
+        // Enough for food and a venue, but the usual share for food falls under the per-guest minimum.
+        const share = (PROFILES[eventType].shares.catering ?? 35) / 100;
+        const perGuest = Math.max(ctx.essentialPerGuest / 0.85 + 1, (ctx.cateringBand.min / share) * 0.85);
+        if ((perGuest * share) / 1.05 >= ctx.cateringBand.min) continue;
+        const input = brief({ eventType, guests, budget: Math.ceil(perGuest * guests), date: addDays(TODAY, 200) });
+        cases++;
+        const { result, blockers } = await reviewReturns(input);
+        const tag = `${eventType} × ${guests}`;
+        expect(blockers, tag).toEqual(["budget.cateringFloor"]);
+        expect(result.verdicts.find((v) => v.itemId === "budget")?.outcome, tag).toBe("sent_back");
+        const food = result.budget.lines.find((l) => l.category === "catering")!.amount;
+        expect(food / guests, tag).toBeGreaterThanOrEqual(ctx.cateringBand.min - 0.01);
+        // The plan itself passes; a thin budget may still leave the day-of staff unpaid, which the day run hands to the user.
+        expect(
+          result.openIssues.filter((i) => i.severity === "blocker" && i.checkId !== "day.staffCost"),
+          tag,
+        ).toEqual([]);
+      }
+    }
+    expect(cases).toBeGreaterThanOrEqual(EVENT_TYPES.length * 2);
+  });
+
+  it("a date a week away: the checklist goes to the user about the date, nothing else comes back", async () => {
+    for (const eventType of EVENT_TYPES) {
+      const input = brief({ eventType, guests: 60, budget: 60 * 400, date: addDays(TODAY, 7) });
+      const { result, blockers } = await reviewReturns(input);
+      expect(blockers, eventType).toEqual(["checklist.tooSoon"]);
+      expect(result.verdicts.find((v) => v.itemId === "checklist")?.outcome, eventType).toBe("escalated");
+      const card = result.escalations.find((e) => e.itemId === "checklist");
+      expect(
+        card?.options.map((o) => Object.keys(o.patch)[0]),
+        eventType,
+      ).toEqual(["date", "acceptShortNotice"]);
+      // Keeping the date is a real answer: the plan goes ahead with the risk shown as a warning.
+      const kept = await reviewReturns({ ...input, acceptShortNotice: true });
+      expect(kept.returned, eventType).toEqual([]);
+      expect(kept.result.openIssues.find((i) => i.checkId === "checklist.tooSoon")?.severity, eventType).toBe("warning");
+    }
+  });
+
+  it("too many guests for the budget: the budget goes to the user, nothing is sent back for the agents to fake", async () => {
+    for (const eventType of EVENT_TYPES) {
+      const ctx = buildContext(brief({ eventType, guests: 200 }), TODAY);
+      const input = brief({ eventType, guests: 200, budget: Math.floor(200 * ctx.essentialPerGuest * 0.6), date: addDays(TODAY, 200) });
+      const { result, blockers } = await reviewReturns(input);
+      expect(blockers, eventType).toEqual(["budget.essentials"]);
+      expect(result.verdicts.find((v) => v.itemId === "budget")?.outcome, eventType).toBe("escalated");
+      expect(
+        result.escalations.find((e) => e.itemId === "budget")?.options.map((o) => Object.keys(o.patch)[0]),
+        eventType,
+      ).toEqual(["budget", "guests", "acceptLeanBudget"]);
     }
   });
 });

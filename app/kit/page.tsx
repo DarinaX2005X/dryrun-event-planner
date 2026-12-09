@@ -18,7 +18,9 @@ import {
   RunSheet,
   SelectField,
   TaskItem,
+  TextArea,
   TextField,
+  Toggles,
   type CallKind,
   type LedgerLine,
   type MeasurePart,
@@ -450,6 +452,18 @@ export default function KitPage() {
               <option value="INR">Indian rupee</option>
             </SelectField>
             <TextField label="City" placeholder="Optional" disabled />
+            <Toggles
+              legend="Anything to plan around"
+              name="kit-needs"
+              defaultValues={["diet", "kids"]}
+              options={[
+                { value: "diet", label: "Dietary needs" },
+                { value: "access", label: "Step-free access" },
+                { value: "kids", label: "Children" },
+                { value: "outdoor", label: "Outdoors" },
+              ]}
+            />
+            <TextArea label="Notes for the agents" placeholder="The couple wants a short ceremony and a late dinner." />
             <Choice
               legend="Start from"
               name="kit-sample"

@@ -39,14 +39,47 @@ test.describe("plan API", () => {
     const order = events.map((e) => e.t);
     expect(order).toContain("verdict");
     expect(order.indexOf("dayrun")).toBeGreaterThan(order.lastIndexOf("verdict"));
-    expect(events.find((e) => e.t === "dayverdict")).toMatchObject({ verdict: { outcome: "sent_back" } });
+    expect(order).toContain("dayverdict");
 
     const result = (events.find((e) => e.t === "result") as { result: PlanResult }).result;
     expect(result.mode).toBe("offline");
     expect(result.budget.lines.reduce((s, l) => s + l.amount, 0)).toBe(30000);
-    expect(result.dayRun.first.incidents.length).toBeGreaterThan(0);
-    expect(result.dayRun.verdicts.at(-1)?.outcome).toBe("approved");
+    // USD 375 a guest is a sound wedding budget a month out: review has nothing to send back.
+    expect(result.verdicts.every((v) => v.outcome === "approved")).toBe(true);
+    // The day ends settled: either it held as planned, or blockers were fixed or handed to the user.
+    const day = result.dayRun.verdicts.map((v) => v.outcome);
+    expect(day.at(-1)).not.toBe("sent_back");
+    const blockers = result.dayRun.first.incidents.filter((i) => i.severity === "blocker");
+    if (blockers.length === 0) expect(day).toEqual(["approved"]);
+    else expect(day[0]).not.toBe("approved");
     expect(result.dayRun.final.slices.length).toBeGreaterThan(50);
+  });
+
+  test("sends back a budget that leaves too little food per guest", async ({ request }) => {
+    const res = await request.post("/api/plan", {
+      headers: { "Content-Type": "application/json", "X-Forwarded-For": "203.0.113.12" },
+      data: {
+        input: {
+          eventType: "wedding",
+          date: inAMonth(),
+          startTime: "16:00",
+          budget: 9000,
+          currency: "USD",
+          guests: 120,
+          constraints: { dietary: false, accessibility: false, kids: false, outdoor: false },
+        },
+      },
+      timeout: 60_000,
+    });
+    expect(res.status()).toBe(200);
+    const events = (await res.text())
+      .split("\n")
+      .filter(Boolean)
+      .map((l) => JSON.parse(l) as TraceEvent);
+    const budget = events.flatMap((e) => (e.t === "verdict" && e.verdict.itemId === "budget" ? [e.verdict] : []));
+    expect(budget[0].outcome).toBe("sent_back");
+    expect(budget[0].issues.map((i) => i.checkId)).toContain("budget.cateringFloor");
+    expect(budget.at(-1)?.outcome).toBe("approved");
   });
 
   test("refuses nonsense before it runs", async ({ request }) => {

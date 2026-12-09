@@ -501,6 +501,16 @@ textarea.field__control {
   border-color: var(--tape);
   transform: rotate(45deg) scale(0.9);
 }
+/* any-of-many: the mark stays square and gets a cut tick */
+.choice--many .choice__opt input:checked + .choice__face .choice__mark {
+  transform: none;
+  width: 12px;
+  height: 12px;
+  border-radius: 2px;
+  background:
+    linear-gradient(135deg, transparent 0 45%, var(--on-tape) 45% 58%, transparent 58%) no-repeat 0 0 / 100% 100%,
+    var(--tape);
+}
 .choice__opt input:focus-visible + .choice__face {
   outline: 2px solid var(--tape-bright);
   outline-offset: 2px;
@@ -940,6 +950,66 @@ textarea.field__control {
   color: var(--on-field-3);
   white-space: nowrap;
   text-decoration: line-through;
+}
+
+/* The hero tape: the blade is the subject of the first screen and the result.
+   Numerals are printed on the blade itself, as on a real tape, and the limit reaches up into the page. */
+.measure--hero {
+  --m-blade: clamp(72px, 9vw, 112px);
+  --m-reach: 96px;
+}
+.measure--hero .measure__rule {
+  padding-top: calc(var(--m-reach) + 8px);
+  padding-bottom: var(--s-5);
+}
+.measure--hero .measure__blade {
+  border-radius: 4px 0 0 4px;
+}
+.measure--hero .measure__tick::before {
+  height: 22%;
+}
+.measure--hero .measure__tick--major::before {
+  height: 40%;
+  width: 3px;
+}
+.measure--hero .measure__num {
+  top: auto;
+  bottom: 12%;
+  transform: translateX(6px);
+  font: var(--t-time);
+  font-size: clamp(16px, 1.8vw, 26px);
+  font-variation-settings: "wdth" var(--wdth-display);
+  color: var(--on-tape);
+}
+.measure--hero .measure__tick--off .measure__num {
+  color: var(--on-field-3);
+}
+.measure--hero .measure__over .measure__num,
+.measure--hero .measure__seg {
+  font: var(--t-label);
+  font-size: 15px;
+}
+.measure--hero .measure__seg {
+  bottom: calc(100% + 12px);
+  color: var(--on-field);
+}
+.measure--hero .measure__limit {
+  top: calc(var(--m-reach) * -1);
+  bottom: -14px;
+  width: 3px;
+}
+.measure--hero .measure__limitlab {
+  top: 0;
+  font-size: 16px;
+}
+.measure--hero .measure__head {
+  order: 2;
+}
+.measure--hero .measure__caption {
+  font: var(--t-note);
+}
+.measure--hero .measure__verdict {
+  font-size: 16px;
 }
 
 /* ==========================================================================

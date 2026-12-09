@@ -14,12 +14,12 @@ function fakeOpenRouter(replies: Record<string, unknown[]>) {
       : system.includes("day-of staff and logistics")
         ? "day"
         : system.includes("budget split")
-        ? "budget"
-        : system.includes("run of show")
-          ? "schedule"
-          : system.includes("checklist")
-            ? "checklist"
-            : "devil";
+          ? "budget"
+          : system.includes("run of show")
+            ? "schedule"
+            : system.includes("checklist")
+              ? "checklist"
+              : "devil";
     asked.push({ agent, user: body.messages[1].content });
     const queue = replies[agent] ?? [];
     const reply = queue.length > 1 ? queue.shift() : queue[0];
@@ -97,7 +97,11 @@ describe("model-backed agents", () => {
     const input = brief({ guests: 120, budget: 30000 });
     const rules = await runToResult(input, { today: TODAY });
 
-    const more = replies({ staffing: { bartenders: 5 }, logistics: { coatCheck: 4 }, reason: "Winter wedding with an open bar: one more bartender and coat staff." });
+    const more = replies({
+      staffing: { bartenders: 5 },
+      logistics: { coatCheck: 4 },
+      reason: "Winter wedding with an open bar: one more bartender and coat staff.",
+    });
     const { result, trace } = await runToResult(input, { today: TODAY, model: createOpenRouterModel(cfg, more.fetcher) });
     const asked = more.asked.find((a) => a.agent === "day")!.user;
     expect(asked).toContain(`"bartenders":${rules.result.dayRun.first.staffing.bartenders}`);

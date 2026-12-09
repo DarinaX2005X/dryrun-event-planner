@@ -149,7 +149,10 @@ describe("checklist checks", () => {
     expect(lead?.severity).toBe("warning");
   });
   it("hands a date closer than the venue's minimum lead time to the user, and only then", () => {
-    const d: ChecklistDraft = { kind: "checklist", tasks: [task("Book the venue", "2026-12-18", "venue", "Host", 2, true), task("Collect diets", "2026-12-15", "dietary")] };
+    const d: ChecklistDraft = {
+      kind: "checklist",
+      tasks: [task("Book the venue", "2026-12-18", "venue", "Host", 2, true), task("Collect diets", "2026-12-15", "dietary")],
+    };
     // Eleven days before a wedding: the venue needs at least 14.
     const soon = checkChecklist(d, input, ctx, {}).find((i) => i.checkId === "checklist.tooSoon");
     expect(soon?.severity).toBe("blocker");

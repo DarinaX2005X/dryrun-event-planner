@@ -73,7 +73,9 @@ export function draftBudget(input: EventInput, brief: Brief, mode: DraftMode, is
       const amount = alloc.amounts[c] ?? 0;
       const share = Math.round((amount / total) * 1000) / 10;
       let reason =
-        mode === "first" ? `${share}% of the budget, the usual share for a ${noun}.` : `${share}% of the budget, set by the allocator from the ${noun} template.`;
+        mode === "first"
+          ? `${share}% of the budget, the usual share for a ${noun}.`
+          : `${share}% of the budget, set by the allocator from the ${noun} template.`;
       let note = "";
       if (c === "catering") {
         note = `${money(amount / input.guests, input.currency)} per guest`;

@@ -77,7 +77,11 @@ describe("review loop (rules engine)", () => {
       note: "",
       why: { agent: "workhorse" as const, reason: "" },
     });
-    const overVenue: Draft = { kind: "budget", total: 20000, lines: [line("venue", 15000), line("catering", 3000), line("photo", 1000), line("contingency", 1000)] };
+    const overVenue: Draft = {
+      kind: "budget",
+      total: 20000,
+      lines: [line("venue", 15000), line("catering", 3000), line("photo", 1000), line("contingency", 1000)],
+    };
     const model: AgentModel = {
       name: "fake-model",
       enrichBrief: async () => null,
