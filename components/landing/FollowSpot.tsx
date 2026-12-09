@@ -3,7 +3,7 @@
 import { useEffect, useRef } from "react";
 
 /**
- * A follow spot over the first screen: a soft pool of the stage's tungsten light that drifts after the pointer.
+ * The lamp over the first screen: a soft pool of its warm light on the mat that drifts after the pointer.
  * Fine pointers only, still under reduced motion. Decorative, so it never takes pointer events.
  */
 export function FollowSpot() {

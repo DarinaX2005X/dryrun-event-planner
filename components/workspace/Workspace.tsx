@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
-import { Agent, AgentSign, Brand, Button, Call, DeskLine, ModePlate, Page, callFor, money } from "@/components/kit";
+import { Agent, AgentSign, Brand, Button, Call, DeskLine, ModePlate, callFor, money } from "@/components/kit";
 import { changeRequest, localToday, streamPlan, type PlanRequestBody } from "@/lib/client/api";
 import { initialRun, reduceRun, type RunState } from "@/lib/client/runState";
 import type { AgentName, Draft, EventInputDraft, ItemId, PlanResult, TraceEvent } from "@/lib/domain";
@@ -9,14 +9,49 @@ import { formatDay } from "@/lib/tools/dates";
 import { BriefForm } from "./BriefForm";
 import { EVENT_LABEL, formFromDraft, parseStoredForm, sampleForm, serverErrors, validateBrief, type BriefForm as Form, type FieldErrors } from "./brief";
 import { DayRunView } from "./DayRunView";
-import { PART_NAME, PartPage } from "./PlanPages";
+import { PART_NAME, PartPage, WaitingPage } from "./PlanPages";
 import { PlanSheet } from "@/components/result";
 import type { Curveball } from "@/lib/agents/mastermind";
 import "./workspace.css";
 
 const STORE = "dryrun.brief";
+const PARTS: ItemId[] = ["budget", "schedule", "checklist"];
 const noSubscribe = () => () => undefined;
-type Focus = ItemId | "day" | "result";
+
+/** The run and which part lies large on the bench move together, so the main part follows every event. */
+interface Bench {
+  run: RunState;
+  main: ItemId;
+  /** The person brought this part forward from Mastermind's board; only a new return takes its place. */
+  pinned: boolean;
+}
+
+/**
+ * How much a part asks for the eye now: a return (sent back, waiting on you, or being redone after one)
+ * comes first, then the part being checked, then the part being drafted.
+ */
+function urgency(run: RunState, id: ItemId): number {
+  const st = run.states[id];
+  if (!st) return 0;
+  if (!run.result && run.escalations.some((e) => e.itemId === id)) return 3;
+  if (st.state === "sent_back" || st.state === "escalated") return 3;
+  if ((st.state === "in_progress" || st.state === "in_review") && st.round > 1) return 3;
+  if (st.state === "in_review") return 2;
+  if (st.state === "in_progress") return 1;
+  return 0;
+}
+
+/** Keeps the main part unless another one asks for the eye more; a new return always comes forward. */
+function pickMain(bench: Bench, run: RunState): Pick<Bench, "main" | "pinned"> {
+  const best = PARTS.reduce((a, b) => (urgency(run, b) > urgency(run, a) ? b : a), bench.main);
+  const now = urgency(run, bench.main);
+  const top = urgency(run, best);
+  if (bench.pinned) {
+    const newReturn = top === 3 && best !== bench.main && urgency(run, best) > now;
+    return newReturn ? { main: best, pinned: false } : { main: bench.main, pinned: true };
+  }
+  return { main: top > now ? best : bench.main, pinned: false };
+}
 
 export function Workspace({ sample: sampleParam }: { sample?: string }) {
   const [today] = useState(localToday);
@@ -34,10 +69,10 @@ export function Workspace({ sample: sampleParam }: { sample?: string }) {
   const sample = picked ?? (storedForm ? "" : initialSample);
   const [errors, setErrors] = useState<FieldErrors>({});
   const [alert, setAlert] = useState<string>();
-  const [run, setRun] = useState<RunState>(initialRun);
+  const [bench, setBench] = useState<Bench>({ run: initialRun, main: "budget", pinned: false });
+  const run = bench.run;
   const [input, setInput] = useState<EventInputDraft>();
   const [first, setFirst] = useState<Partial<Record<ItemId, Draft>>>({});
-  const [focus, setFocus] = useState<Focus>("budget");
   const [serverMode, setServerMode] = useState<"live" | "offline">();
   const [view, setView] = useState<"brief" | "work">("brief");
   const [before, setBefore] = useState<PlanResult>();
@@ -45,6 +80,13 @@ export function Workspace({ sample: sampleParam }: { sample?: string }) {
   const busy = useRef(false);
   const ctrl = useRef<AbortController | null>(null);
   const deskEnd = useRef<HTMLOListElement>(null);
+
+  const setRun = useCallback((next: RunState | ((s: RunState) => RunState)) => {
+    setBench((b) => {
+      const r = typeof next === "function" ? next(b.run) : next;
+      return { run: r, ...pickMain(b, r) };
+    });
+  }, []);
 
   useEffect(() => {
     let live = true;
@@ -84,14 +126,13 @@ export function Workspace({ sample: sampleParam }: { sample?: string }) {
     [today],
   );
 
-  const onEvent = useCallback((ev: TraceEvent) => {
-    setRun((s) => reduceRun(s, ev));
-    if (ev.t === "draft") setFirst((f) => (f[ev.itemId] ? f : { ...f, [ev.itemId]: ev.draft }));
-    // The page in front is the one the last check sent back, so the return stays in view while it is fixed.
-    if (ev.t === "item" && (ev.state === "sent_back" || ev.state === "escalated")) setFocus(ev.id);
-    if (ev.t === "dayrun") setFocus("day");
-    if (ev.t === "result") setFocus("result");
-  }, []);
+  const onEvent = useCallback(
+    (ev: TraceEvent) => {
+      setRun((s) => reduceRun(s, ev));
+      if (ev.t === "draft") setFirst((f) => (f[ev.itemId] ? f : { ...f, [ev.itemId]: ev.draft }));
+    },
+    [setRun],
+  );
 
   const start = useCallback(
     async (body: PlanRequestBody, previous?: PlanResult) => {
@@ -104,8 +145,7 @@ export function Workspace({ sample: sampleParam }: { sample?: string }) {
       setChangeError(undefined);
       setInput(body.input);
       setFirst({});
-      setFocus("budget");
-      setRun({ ...initialRun, status: "running" });
+      setBench({ run: { ...initialRun, status: "running" }, main: "budget", pinned: false });
       setView("work");
       window.scrollTo({ top: 0 });
       const out = await streamPlan(body, onEvent, c.signal);
@@ -123,7 +163,7 @@ export function Workspace({ sample: sampleParam }: { sample?: string }) {
       setErrors(serverErrors(out.fields));
       setAlert(out.error);
     },
-    [onEvent],
+    [onEvent, setRun],
   );
 
   const submit = () => {
@@ -166,12 +206,40 @@ export function Workspace({ sample: sampleParam }: { sample?: string }) {
     setRun(initialRun);
   };
 
+  const bringForward = (id: ItemId) => setBench((b) => ({ ...b, main: id, pinned: true }));
+
   const running = run.status === "running";
   const mode = run.mode ?? serverMode;
   const brief = run.brief;
   const shownInput = run.result?.input ?? input;
   const workingAgent = running ? lastAgent(run) : undefined;
   const fixer = run.lines.filter((l) => l.tool === "Day-run fixer").map((l) => l.text);
+  const asking = !run.result && run.escalations.length > 0;
+  const hasDay = run.dayRuns.length > 0;
+
+  const pages =
+    brief && shownInput ? (
+      <div className="ws-bench">
+        {(() => {
+          const order: ItemId[] = [bench.main, ...PARTS.filter((x) => x !== bench.main)];
+          const props = { run, context: brief.context, budget: shownInput.budget, currency: shownInput.currency, guests: shownInput.guests };
+          const items = order.map((id) => brief.items.find((i) => i.id === id)).filter((x) => !!x);
+          return (
+            <>
+              <div className="scene__main ws-bench__main">{items[0] && <PartPage key={items[0].id} item={items[0]} first={first[items[0].id]} {...props} />}</div>
+              <div className="scene__side ws-bench__side">
+                {items.slice(1).map((it) => (
+                  <PartPage key={it.id} item={it} first={first[it.id]} compact {...props} />
+                ))}
+              </div>
+            </>
+          );
+        })()}
+      </div>
+    ) : (
+      <Waiting />
+    );
+  const day = hasDay ? <DayRunView runs={run.dayRuns} fixer={fixer} finished={!running} big={!run.result} /> : null;
 
   return (
     <main className="ws" id="main">
@@ -196,7 +264,7 @@ export function Workspace({ sample: sampleParam }: { sample?: string }) {
             </dl>
           )}
         </div>
-        <div className="ws-actions">
+        <div className="ws-top__actions">
           {view === "work" && (
             <Button variant="secondary" onClick={editBrief}>
               Change the brief
@@ -206,11 +274,11 @@ export function Workspace({ sample: sampleParam }: { sample?: string }) {
         </div>
       </header>
 
-      <div className="scene">
+      <div className="scene ws-scene">
         <aside className="desk scene__desk ws-desk" aria-label="The agents">
           {view === "brief" ? (
             <>
-              <p className="ws-desk__title">Who works on your plan</p>
+              <p className="desk__title">Who works on your plan</p>
               <div className="scene__agents">
                 <Agent agent="mastermind" />
                 <Agent agent="workhorse" />
@@ -223,62 +291,52 @@ export function Workspace({ sample: sampleParam }: { sample?: string }) {
             </>
           ) : (
             <>
-              <div className="scene__agents">
+              <div className="scene__agents ws-desk__agents">
                 {(["mastermind", "workhorse", "devil"] as const).map((a) => (
                   <Agent key={a} agent={a} live={workingAgent === a} showRole={false} />
                 ))}
               </div>
-              <ol aria-live="polite" aria-label="What the agents did" ref={deskEnd}>
-                {run.lines.map((l) => (
-                  <DeskLine key={l.id} agent={l.agent} tool={l.tool} hold={l.verdict?.outcome === "sent_back" || l.dayVerdict?.outcome === "sent_back"}>
-                    {l.text}
-                  </DeskLine>
-                ))}
-                {running && run.lines.length === 0 && <DeskLine agent="mastermind">Reading the brief.</DeskLine>}
-              </ol>
+              {brief && <Board run={run} main={bench.main} onPick={bringForward} />}
+              <div className="ws-desk__log">
+                <ol aria-live="polite" aria-label="What the agents did" ref={deskEnd}>
+                  {run.lines.map((l) => (
+                    <DeskLine key={l.id} agent={l.agent} tool={l.tool} hold={l.verdict?.outcome === "sent_back" || l.dayVerdict?.outcome === "sent_back"}>
+                      {l.text}
+                    </DeskLine>
+                  ))}
+                  {running && run.lines.length === 0 && <DeskLine agent="mastermind">Reading the brief.</DeskLine>}
+                </ol>
+              </div>
             </>
           )}
         </aside>
 
         <div className="stage ws-stage">
           {view === "brief" ? (
-            <div className="ws-brief">
-              <BriefForm form={form} sample={sample} errors={errors} alert={alert} pending={running} onField={onField} onSample={onSample} onSubmit={submit} />
-              <WaitingPages />
+            <div className="ws-bench">
+              <div className="scene__main ws-bench__main">
+                <BriefForm form={form} sample={sample} errors={errors} alert={alert} pending={running} onField={onField} onSample={onSample} onSubmit={submit} />
+              </div>
+              <div className="scene__side ws-bench__side ws-bench__side--empty">
+                {PARTS.map((id) => (
+                  <WaitingPage key={id} id={id} />
+                ))}
+              </div>
             </div>
           ) : (
             <>
               {run.status === "error" && (
-                <div className="ws-decide" role="alert">
+                <section className="ws-stop" role="alert" aria-label="The run stopped">
                   <Call kind="hold" word="The run stopped" />
-                  <p>{run.error}</p>
-                  <div className="ws-actions">
+                  <p className="ws-stop__text">{run.error}</p>
+                  <div className="ws-stop__actions">
                     <Button onClick={() => input && void start({ input })}>Run it again</Button>
                     <Button variant="secondary" onClick={editBrief}>
                       Change the brief
                     </Button>
                   </div>
-                </div>
+                </section>
               )}
-
-              {/* While the run finishes the question shows here; the finished plan carries it with its options. */}
-              {!run.result &&
-                run.escalations.map((e) => (
-                  <section className="ws-decide" key={e.question} aria-labelledby={`decide-${e.itemId}`}>
-                    <Call kind="yours" word="Needs your decision" />
-                    <h2 className="ws-decide__q display" id={`decide-${e.itemId}`}>
-                      {e.question}
-                    </h2>
-                    <p className="ws-lead">{e.detail}</p>
-                    <ul className="ws-decide__opts" aria-label="Your options">
-                      {e.options.map((o) => (
-                        <li className="ws-job__meta" key={o.label}>
-                          {o.label}
-                        </li>
-                      ))}
-                    </ul>
-                  </section>
-                ))}
 
               {changeError && (
                 <p className="ws-alert" role="alert">
@@ -291,35 +349,20 @@ export function Workspace({ sample: sampleParam }: { sample?: string }) {
                 <PlanSheet result={run.result} before={before} onCurveball={onCurveball} changing={running} onRestore={before ? onRestore : undefined} />
               )}
 
-              {(run.lines.length > 0 || running) && (
-                <div className={run.result ? "ws-record" : "ws-stage"}>
-                  {run.result && <h2 className="ws-title display">How the agents checked it</h2>}
-                  {brief ? <Board run={run} /> : <p className="ws-lead">Mastermind is reading the brief and splitting it into parts.</p>}
-
-                  {run.dayRuns.length > 0 && <DayRunView runs={run.dayRuns} fixer={fixer} finished={!running} />}
-
-                  {brief && shownInput && (
-                    <div className="ws-pages">
-                      {(() => {
-                        const main: ItemId = focus === "budget" || focus === "schedule" || focus === "checklist" ? focus : "budget";
-                        const order: ItemId[] = [main, ...(["budget", "schedule", "checklist"] as ItemId[]).filter((x) => x !== main)];
-                        const props = { run, today: brief.context.today, budget: shownInput.budget, currency: shownInput.currency };
-                        const items = order.map((id) => brief.items.find((i) => i.id === id)).filter((x) => !!x);
-                        return (
-                          <>
-                            <div className="scene__main">{items[0] && <PartPage item={items[0]} first={first[items[0].id]} {...props} />}</div>
-                            <div className="scene__side">
-                              {items.slice(1).map((it) => (
-                                <PartPage key={it.id} item={it} first={first[it.id]} compact {...props} />
-                              ))}
-                            </div>
-                          </>
-                        );
-                      })()}
-                    </div>
-                  )}
-                </div>
-              )}
+              <div className={run.result ? "ws-record" : "ws-work"}>
+                {run.result && <h2 className="ws-title display">How the agents checked it</h2>}
+                {asking ? (
+                  <>
+                    {pages}
+                    {day}
+                  </>
+                ) : (
+                  <>
+                    {day}
+                    {pages}
+                  </>
+                )}
+              </div>
             </>
           )}
         </div>
@@ -340,30 +383,38 @@ function lastAgent(run: RunState): AgentName {
   return run.lines[run.lines.length - 1]?.agent ?? "mastermind";
 }
 
-/** Mastermind's board: each part with who does it, with what, what it waits for and where it stands. */
-function Board({ run }: { run: RunState }) {
+/**
+ * Mastermind's board on the desk: each part with who does it, with what, what it waits for and where it stands.
+ * A row brings its part forward onto the bench.
+ */
+function Board({ run, main, onPick }: { run: RunState; main: ItemId; onPick: (id: ItemId) => void }) {
   const brief = run.brief!;
   return (
     <section className="ws-board" aria-labelledby="board-title">
       <div className="ws-board__head">
         <AgentSign agent="mastermind" />
-        <h2 className="ws-h2" id="board-title">
+        <h2 className="ws-board__title" id="board-title">
           Mastermind&apos;s board
         </h2>
       </div>
       <ol className="ws-board__rows">
         {brief.items.map((item) => {
           const st = run.states[item.id] ?? { state: "queued" as const, round: 0 };
-          const live = st.state === "in_progress" || st.state === "in_review";
+          const asked = !run.result && run.escalations.some((e) => e.itemId === item.id);
           return (
-            <li className={`ws-job${live ? " ws-job--live" : ""}`} key={item.id}>
-              <span className="ws-job__title">{PART_NAME[item.id]}</span>
-              <Call kind={callFor(st.state)} word={st.state === "sent_back" ? `Sent back in round ${st.round}` : undefined} />
-              <span className="ws-job__meta">Workhorse with the {item.tool.toLowerCase()}</span>
-              <span className="ws-job__meta ws-job__meta--quiet">
-                {item.dependsOn.length ? `Waits for the ${item.dependsOn.map((d) => PART_NAME[d].toLowerCase()).join(" and ")}` : "Starts right away"}
-                {st.round > 0 ? `, round ${st.round}` : ""}
-              </span>
+            <li key={item.id}>
+              <button type="button" className="ws-job" aria-pressed={main === item.id} onClick={() => onPick(item.id)}>
+                <span className="ws-job__title">{PART_NAME[item.id]}</span>
+                <Call
+                  kind={asked ? "yours" : callFor(st.state)}
+                  word={asked ? "Your decision" : st.state === "sent_back" ? `Sent back in round ${st.round}` : undefined}
+                />
+                <span className="ws-job__meta">
+                  Workhorse with the {item.tool.toLowerCase()}.{" "}
+                  {item.dependsOn.length ? `Waits for the ${item.dependsOn.map((d) => PART_NAME[d].toLowerCase()).join(" and ")}.` : "Starts right away."}
+                  {st.round > 1 ? ` Round ${st.round}.` : ""}
+                </span>
+              </button>
             </li>
           );
         })}
@@ -372,13 +423,17 @@ function Board({ run }: { run: RunState }) {
   );
 }
 
-/** Before a run: the three pages the agents will fill, as empty places on the stage. */
-function WaitingPages() {
+/** Before Mastermind has split the brief: the bench with the three parts it will hold, the budget in front. */
+function Waiting() {
   return (
-    <div className="ws-waiting" aria-hidden="true">
-      {(["budget", "schedule", "checklist"] as ItemId[]).map((id) => (
-        <Page key={id} title={PART_NAME[id]} state="queued" />
-      ))}
+    <div className="ws-bench">
+      <div className="scene__main ws-bench__main">
+        <WaitingPage id="budget" />
+      </div>
+      <div className="scene__side ws-bench__side">
+        <WaitingPage id="schedule" />
+        <WaitingPage id="checklist" />
+      </div>
     </div>
   );
 }

@@ -1,18 +1,24 @@
 "use client";
 
 import type { FormEvent } from "react";
-import { Button, Choice, SelectField, TextField } from "@/components/kit";
+import { Button, Choice, SelectField, TextArea, TextField, Toggles } from "@/components/kit";
 import { CURRENCIES, EVENT_TYPES, type Currency, type EventType } from "@/lib/domain";
 import { SAMPLES } from "@/lib/samples";
 import { CURRENCY_LABEL, EVENT_LABEL, type BriefForm as Form, type FieldErrors, type FieldKey } from "./brief";
 
-const CONSTRAINTS: { key: "dietary" | "accessibility" | "kids" | "outdoor"; label: string }[] = [
-  { key: "dietary", label: "Dietary needs" },
-  { key: "accessibility", label: "Step-free access" },
-  { key: "kids", label: "Children coming" },
-  { key: "outdoor", label: "Outdoors" },
+type ConstraintKey = "dietary" | "accessibility" | "kids" | "outdoor";
+
+const CONSTRAINTS: { value: ConstraintKey; label: string }[] = [
+  { value: "dietary", label: "Dietary needs" },
+  { value: "accessibility", label: "Step-free access" },
+  { value: "kids", label: "Children coming" },
+  { value: "outdoor", label: "Outdoors" },
 ];
 
+/**
+ * The brief stands where the main part will lie once the run starts: what the event is, the three figures
+ * every part is measured against (money, guests, date), what to plan around, and the one action that starts it.
+ */
 export function BriefForm({
   form,
   sample,
@@ -42,6 +48,12 @@ export function BriefForm({
     error: errors[key],
     onChange: (e: { target: { value: string } }) => onField(key, e.target.value),
   });
+  const picked = CONSTRAINTS.filter((c) => form[c.value]).map((c) => c.value);
+  const onToggles = (next: string[]) => {
+    // One box changes per click: find it and pass it on, so the stored draft follows every click.
+    const changed = CONSTRAINTS.find((c) => next.includes(c.value) !== form[c.value]);
+    if (changed) onField(changed.value, next.includes(changed.value));
+  };
 
   return (
     <form className="ws-form" onSubmit={submit} noValidate aria-labelledby="brief-title">
@@ -50,33 +62,36 @@ export function BriefForm({
           Your event
         </h2>
         <p className="ws-lead">
-          Tell the agents what you are planning. They will split it into a budget, the schedule of the day and a checklist from today, check every number and
-          then run the day hour by hour.
+          Three agents split it into a budget, the schedule of the day and a checklist from today, check every number and then run the day minute by minute.
         </p>
       </div>
 
       <Choice legend="Start from an example" name="sample" value={sample} onChange={onSample} options={SAMPLES.map((s) => ({ value: s.id, label: s.label }))} />
 
-      <div className="ws-grid">
-        <SelectField
-          label="What are you planning"
+      <div className="ws-form__rule" aria-hidden="true" />
+
+      <div className="ws-type">
+        <Choice
+          legend="What are you planning"
           name="eventType"
           value={form.eventType}
-          error={errors.eventType}
-          onChange={(e) => onField("eventType", e.target.value as EventType)}
-        >
-          <option value="">Choose a kind of event</option>
-          {EVENT_TYPES.map((t) => (
-            <option key={t} value={t}>
-              {EVENT_LABEL[t]}
-            </option>
-          ))}
-        </SelectField>
+          onChange={(v) => onField("eventType", v as EventType)}
+          options={EVENT_TYPES.map((t) => ({ value: t, label: EVENT_LABEL[t] }))}
+        />
+        {errors.eventType && (
+          <p className="field__error" role="alert">
+            <span aria-hidden="true">!</span>
+            {errors.eventType}
+          </p>
+        )}
+      </div>
+
+      <div className="ws-grid">
         <TextField label="Name it" placeholder="Maya turns 30" maxLength={80} autoComplete="off" {...text("title")} />
+        <TextField label="City" placeholder="Optional" maxLength={60} autoComplete="address-level2" {...text("city")} />
+      </div>
 
-        <TextField label="Date" type="date" figure required {...text("date")} />
-        <TextField label="Guests arrive at" type="time" figure required {...text("startTime")} />
-
+      <div className="ws-figures">
         <div className="ws-money">
           <TextField
             label="Budget"
@@ -96,35 +111,21 @@ export function BriefForm({
           </SelectField>
         </div>
         <TextField label="Guests" figure inputMode="numeric" autoComplete="off" required help="Count everyone who eats, children too." {...text("guests")} />
-
-        <TextField label="City" placeholder="Optional" maxLength={60} autoComplete="address-level2" {...text("city")} />
-        <fieldset className="ws-checks">
-          <legend className="field__label" style={{ marginBottom: "var(--s-2)", width: "100%" }}>
-            Anything to plan around
-          </legend>
-          {CONSTRAINTS.map((c) => (
-            <label className="ws-check" key={c.key}>
-              <input type="checkbox" checked={form[c.key]} onChange={(e) => onField(c.key, e.target.checked)} />
-              {c.label}
-            </label>
-          ))}
-        </fieldset>
-
-        <div className="field ws-span">
-          <label className="field__label" htmlFor="brief-notes">
-            Notes for the agents
-          </label>
-          <textarea
-            id="brief-notes"
-            className="field__control ws-textarea"
-            name="notes"
-            maxLength={400}
-            placeholder="Optional. For example: ceremony in the garden, dinner inside."
-            value={form.notes}
-            onChange={(e) => onField("notes", e.target.value)}
-          />
-        </div>
+        <TextField label="Date" type="date" figure required {...text("date")} />
+        <TextField label="Guests arrive at" type="time" figure required {...text("startTime")} />
       </div>
+
+      <Toggles legend="Anything to plan around" name="constraints" options={CONSTRAINTS} values={picked} onChange={onToggles} />
+
+      <TextArea
+        label="Notes for the agents"
+        name="notes"
+        maxLength={400}
+        rows={3}
+        placeholder="Optional. For example: ceremony in the garden, dinner inside."
+        value={form.notes}
+        onChange={(e) => onField("notes", e.target.value)}
+      />
 
       <div className="ws-form__foot">
         {alert && (

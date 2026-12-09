@@ -1,64 +1,109 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { AgentSign, Call, Page, PlanLine, RunSheet, TaskItem, money, type RunRow } from "@/components/kit";
-import type { Issue, ItemId, PlanResult } from "@/lib/domain";
+import { AgentSign, Measure, NoteSlip, Page, PlanLine, Reason, RunSheet, TaskItem, money, type PageState, type RunRow } from "@/components/kit";
+import type { ItemId, PlanResult } from "@/lib/domain";
 import { CATEGORY_LABEL } from "@/lib/profiles";
 import { daysBetween } from "@/lib/tools/dates";
-import { Why } from "./Why";
-import { blockAt, fixedIncidents, leftWords, returnsWord, roundsFor, sharePct, shortDay, type ChangeSet } from "./model";
+import { blockAt, clockAfter, fixedIncidents, leftWords, returnsWord, roundsFor, sharePct, shortDay, span, type ChangeSet, type DayTape } from "./model";
+
+/** The state of a part on the finished sheet: waiting on the person, still failing a check, or approved. */
+export function partState(r: PlanResult, item: ItemId): PageState {
+  if (r.escalations.some((e) => e.itemId === item)) return "yours";
+  if (r.openIssues.some((i) => i.itemId === item && i.severity === "blocker")) return "hold";
+  if (item === "schedule" && r.dayRun.verdicts.at(-1)?.outcome === "sent_back") return "hold";
+  return "go";
+}
+
+function callWord(state: PageState, rounds: number, revised: boolean) {
+  if (state === "yours") return "Your decision";
+  if (state === "hold") return "Still fails a check";
+  return revised ? "Revised for the change" : returnsWord(rounds);
+}
 
 /* ------------------------------------------------------------------ */
-/* Budget: the chart of shares and the table that says the same       */
+/* The day along the venue's hours: the sheet's main object            */
+/* ------------------------------------------------------------------ */
+
+export function DayTapePart({ tape }: { tape: DayTape }) {
+  return (
+    <div className={`rs-tape${tape.spare === 0 && !tape.marks.length ? " rs-tape--flush" : ""}`}>
+      <div className="rs-tape__inner">
+        <Measure
+          size="hero"
+          housing
+          caption="The day by the clock, as the last run lived it"
+          parts={tape.parts}
+          limit={tape.limit}
+          limitLabel={`Venue until ${tape.closes}`}
+          format={(n) => `${Math.round(Math.abs(n))} min`}
+          scaleFormat={(n) => clockAfter(tape.origin, n)}
+          step={15}
+          majorEvery={4}
+          was={tape.was}
+          wasLabel={tape.wasLabel}
+          marks={tape.marks}
+          verdict={tape.verdict}
+        />
+      </div>
+    </div>
+  );
+}
+
+/* ------------------------------------------------------------------ */
+/* Budget: lines laid against the budget, each with its share          */
 /* ------------------------------------------------------------------ */
 
 export function BudgetPart({ r, change }: { r: PlanResult; change?: ChangeSet }) {
   const cur = r.input.currency;
-  const total = r.budget.total;
+  const total = r.input.budget;
   const lines = [...r.budget.lines].sort((a, b) => b.amount - a.amount);
-  const sum = lines.reduce((s, l) => s + l.amount, 0);
+  const sum = Math.round(lines.reduce((s, l) => s + l.amount, 0) * 100) / 100;
   const rounds = roundsFor(r, "budget", change);
-  const top = lines[0]?.amount || 1;
+  const state = partState(r, "budget");
+  const whole = (n: number) => new Intl.NumberFormat("en-US", { style: "currency", currency: cur, maximumFractionDigits: 0 }).format(Math.abs(n));
+  const diff = Math.round((total - sum) * 100) / 100;
   return (
     <Page
       title="Budget"
       round={rounds}
-      state="go"
+      state={state}
       owner="workhorse"
-      callWord={change?.touched.has("budget") ? "Revised for the change" : returnsWord(rounds)}
-      headingLevel={3}
+      callWord={callWord(state, rounds, !!change?.touched.has("budget"))}
+      fill={total ? sum / total : undefined}
       className="rs-budget"
     >
-      <div role="table" aria-label="Budget by category, largest first, with each share of the budget" className="rs-ledger">
-        <div role="row" className="rs-ledger__head">
-          <span role="columnheader">Where the money goes, with its share</span>
-          <span role="columnheader">Amount</span>
-          <span role="columnheader">
-            <span className="sr-only">Changed</span>
-          </span>
-        </div>
+      <p className="rs-figure">
+        <span className="rs-figure__n display">{money(sum, cur)}</span>
+        <span className={`rs-figure__of${diff === 0 ? "" : " rs-figure__of--off"}`}>
+          {diff === 0 ? `all of your ${money(total, cur)}` : diff > 0 ? `${money(diff, cur)} not assigned` : `${money(-diff, cur)} over your budget`}
+        </span>
+      </p>
+      <Measure
+        bare
+        caption="Each line laid against the budget, largest first"
+        verdict={diff === 0 ? "Exactly to the budget" : undefined}
+        parts={lines.map((l) => ({ key: l.category, label: l.label, value: l.amount }))}
+        limit={total}
+        limitLabel={`Budget ${whole(total)}`}
+        format={whole}
+      />
+      <div role="table" aria-label="Budget by line, largest first, with each line's share of the budget" className="rs-lines">
         {lines.map((l) => {
           const was = change?.budgetWas.get(l.category);
           return (
             <PlanLine
               key={l.category}
-              label={
+              label={l.label}
+              detail={l.note || undefined}
+              figure={
                 <>
-                  <span className="rs-share-row">
-                    <span>{l.label}</span>
-                    <span className="rs-share-row__pct display">{sharePct(l.amount, total)}</span>
-                  </span>
-                  <span className="rs-bar" aria-hidden="true">
-                    <span style={{ width: `${(l.amount / top) * 100}%` }} />
-                  </span>
-                  <small>
-                    {l.note ? `${l.note} ` : ""}
-                    <Why why={l.why} subject={`for ${l.label}`} />
-                  </small>
+                  {money(l.amount, cur)}
+                  <span className="rs-share">{sharePct(l.amount, total)}</span>
                 </>
               }
-              figure={money(l.amount, cur)}
               was={was !== undefined ? money(was, cur) : undefined}
+              why={l.why}
             />
           );
         })}
@@ -67,7 +112,7 @@ export function BudgetPart({ r, change }: { r: PlanResult; change?: ChangeSet })
       {change?.changes
         .filter((c) => c.item === "budget" && c.kind !== "changed")
         .map((c) => (
-          <p key={c.text} className="rs-change-line">
+          <p key={c.text} className="rs-note">
             {c.text}
           </p>
         ))}
@@ -76,155 +121,117 @@ export function BudgetPart({ r, change }: { r: PlanResult; change?: ChangeSet })
 }
 
 /* ------------------------------------------------------------------ */
-/* The day: the run of show as it ran in the final rehearsal          */
+/* The day: the run of show as the last run lived it                   */
 /* ------------------------------------------------------------------ */
 
 export function DayPart({ r, change }: { r: PlanResult; change?: ChangeSet }) {
-  const { first, final, verdicts } = r.dayRun;
-  const last = verdicts[verdicts.length - 1];
+  const { first, final } = r.dayRun;
   const holds = final.incidents.filter((i) => i.severity === "blocker");
-  const holdAt = new Map<string, Issue | (typeof holds)[number]>();
+  const holdAt = new Map<string, (typeof holds)[number]>();
   for (const i of holds) {
     const id = blockAt(final, i.at);
     if (id && !holdAt.has(id)) holdAt.set(id, i);
   }
-  const fixed = fixedIncidents(first, final);
+  const fixedAt = new Map<string, string[]>();
+  for (const i of fixedIncidents(first, final)) {
+    const id = blockAt(first, i.at) ?? final.blocks.at(-1)?.id;
+    if (id) fixedAt.set(id, [...(fixedAt.get(id) ?? []), i.fix]);
+  }
+  const old = new Map((change?.before.schedule.blocks ?? []).map((b) => [b.title, b]));
   const staffing = r.schedule.staffing ?? final.staffing;
   const m = final.metrics;
-  const changed = new Set((change?.changes ?? []).filter((c) => c.item === "schedule").map((c) => c.text.split(":")[0]));
+  const rounds = roundsFor(r, "schedule", change);
+  const state = partState(r, "schedule");
+  const start = r.schedule.blocks[0]?.start;
+  const fill = start ? span(start, m.actualFinish) / Math.max(1, span(start, m.plannedFinish)) : undefined;
 
   const rows: RunRow[] = r.schedule.blocks.map((b) => {
     const hold = holdAt.get(b.id);
+    const o = change ? old.get(b.title) : undefined;
+    const moved = o && (o.start !== b.start || o.end !== b.end) ? `Was ${o.start} to ${o.end}.` : change && !o ? "New in this version." : "";
+    const fixes = fixedAt.get(b.id);
     return {
       id: b.id,
       start: b.start,
       end: b.end,
-      title: changed.has(b.title) ? `${b.title} *` : b.title,
-      who: b.owner,
+      title: b.title,
+      who: [b.owner, b.note, moved].filter(Boolean).join(". ").replace(/\.\./g, "."),
       hold: hold ? `${hold.title}. ${hold.evidence}` : undefined,
-      fixed: (
-        <>
-          <span className="rs-run__note">
-            {b.note ? `${b.note} ` : ""}
-            <Why why={b.why} subject={`for ${b.title}`} />
-          </span>
-        </>
-      ),
+      fixed: fixes ? `Fixed after the first run: ${fixes.join(" ")}` : undefined,
+      why: b.why,
     };
   });
 
-  const held = last?.outcome !== "approved";
-  const runs = verdicts.length;
-  const word = held
-    ? `Still breaks in ${holds.length} place${holds.length === 1 ? "" : "s"}`
-    : runs > 1
-      ? `Ran without stops on run ${runs}`
-      : "Ran without stops";
+  const staff: [string, number][] = [
+    ["Bartenders", staffing.bartenders],
+    ["Servers", staffing.servers],
+    ...(staffing.checkin > 0 ? [["Check-in desks", staffing.checkin] as [string, number]] : []),
+    ...(staffing.service !== "plated" ? [["Serving lines", staffing.buffetLines] as [string, number]] : []),
+  ];
+  const measured: [string, string][] = [
+    ["Longest bar wait", `${m.peakBarWait} min`],
+    ...(m.peakCheckinWait > 0 ? [["Longest wait at the door", `${m.peakCheckinWait} min`] as [string, string]] : []),
+    ...(m.mealPlanned > 0 ? [["Meal needs", `${m.mealNeeded} of ${m.mealPlanned} min`] as [string, string]] : []),
+    ["Venue empty at", m.overtimeMinutes > 0 ? `${m.actualFinish}, ${m.overtimeMinutes} min late` : m.actualFinish],
+  ];
 
   return (
-    <section className="rs-day" aria-labelledby="rs-day-h">
-      <header className="rs-day__head">
-        <h3 id="rs-day-h" className="rs-h">
-          The day
-        </h3>
-        <Call kind={held ? "hold" : "go"} word={word} />
-      </header>
-      <div className="rs-day__body">
-        <RunSheet rows={rows} label="The day, block by block" />
-        <aside className="rs-day__side" aria-label="How the rehearsal checked the day">
-          <div className="rs-staff">
-            <h4 className="rs-sub">Staff on the day</h4>
-            <dl className="rs-facts">
-              <div>
-                <dt>Bartenders</dt>
-                <dd className="display">{staffing.bartenders}</dd>
+    <Page
+      title="The day"
+      round={rounds}
+      state={state}
+      owner="workhorse"
+      callWord={callWord(state, rounds, !!change?.touched.has("schedule"))}
+      fill={fill}
+      className="rs-day"
+    >
+      <RunSheet rows={rows} label="The day, block by block" />
+      <div className="rs-day__facts">
+        <div>
+          <h4 className="rs-sub">Staff on the day</h4>
+          <dl className="rs-rows">
+            {staff.map(([k, v]) => (
+              <div key={k}>
+                <dt>{k}</dt>
+                <dd className="display">{v}</dd>
               </div>
-              <div>
-                <dt>Servers</dt>
-                <dd className="display">{staffing.servers}</dd>
-              </div>
-              {staffing.checkin > 0 && (
-                <div>
-                  <dt>Check-in desks</dt>
-                  <dd className="display">{staffing.checkin}</dd>
-                </div>
-              )}
-              {staffing.service !== "plated" && (
-                <div>
-                  <dt>Serving lines</dt>
-                  <dd className="display">{staffing.buffetLines}</dd>
-                </div>
-              )}
-            </dl>
-            <Why
-              why={staffing.why}
-              subject="for the day's staff"
-              extra={
-                <span className="rs-norms">
-                  <span className="rs-norms__h">What the rehearsal measures against</span>
+            ))}
+          </dl>
+          <Reason
+            about="the day's staff"
+            why={{
+              agent: staffing.why.agent,
+              reason: (
+                <>
+                  {staffing.why.reason}
                   {final.norms.map((n) => (
                     <span key={n.label} className="rs-norm">
-                      <strong>{n.label}:</strong> {n.value}. <em>{n.source}</em>
+                      {n.label}: {n.value}. <span className="rs-norm__src">{n.source}</span>
                     </span>
                   ))}
-                </span>
-              }
-            />
-          </div>
-          <div className="rs-measures">
-            <h4 className="rs-sub">In the last rehearsal</h4>
-            <dl className="rs-facts rs-facts--rows">
-              <div>
-                <dt>Longest bar wait</dt>
-                <dd className="display">{m.peakBarWait} min</dd>
+                </>
+              ),
+            }}
+          />
+        </div>
+        <div>
+          <h4 className="rs-sub">In the last run of the day</h4>
+          <dl className="rs-rows">
+            {measured.map(([k, v]) => (
+              <div key={k}>
+                <dt>{k}</dt>
+                <dd className="display">{v}</dd>
               </div>
-              {m.peakCheckinWait > 0 && (
-                <div>
-                  <dt>Longest wait at the door</dt>
-                  <dd className="display">{m.peakCheckinWait} min</dd>
-                </div>
-              )}
-              {m.mealPlanned > 0 && (
-                <div>
-                  <dt>Meal needs of the time it has</dt>
-                  <dd className="display">
-                    {m.mealNeeded} of {m.mealPlanned} min
-                  </dd>
-                </div>
-              )}
-              <div>
-                <dt>Venue empty at</dt>
-                <dd className="display">
-                  {m.actualFinish}
-                  {m.overtimeMinutes > 0 ? ` (+${m.overtimeMinutes} min)` : ""}
-                </dd>
-              </div>
-            </dl>
-          </div>
-          {fixed.length > 0 && (
-            <div className="rs-fixed">
-              <h4 className="rs-sub">Where the first run broke, and the fix</h4>
-              <ol>
-                {fixed.map((i) => (
-                  <li key={i.id} className="rs-fixed__item">
-                    <span className="rs-fixed__at display">{i.at}</span>
-                    <div>
-                      <p className="rs-fixed__title">{i.title}</p>
-                      <p className="rs-fixed__fix">{i.fix}</p>
-                    </div>
-                  </li>
-                ))}
-              </ol>
-            </div>
-          )}
-        </aside>
+            ))}
+          </dl>
+        </div>
       </div>
-    </section>
+    </Page>
   );
 }
 
 /* ------------------------------------------------------------------ */
-/* Checklist: dated from today, this week first                       */
+/* Checklist: dated from today, this week first                        */
 /* ------------------------------------------------------------------ */
 
 function useDone(key: string) {
@@ -258,15 +265,32 @@ export function ChecklistPart({ r, change }: { r: PlanResult; change?: ChangeSet
   const now = week.length ? week : tasks.slice(0, 3);
   const later = tasks.filter((t) => !now.includes(t));
   const rounds = roundsFor(r, "checklist", change);
+  const state = partState(r, "checklist");
   const [done, toggle] = useDone(`dryrun-done-${r.input.date}-${r.input.eventType}`);
-  const changed = new Set((change?.changes ?? []).filter((c) => c.item === "checklist").map((c) => c.text.split(/[:,]/)[0]));
+  const old = new Map((change?.before.checklist.tasks ?? []).map((t) => [t.title, t]));
   const daysLeft = daysBetween(today, r.input.date);
+  const lastDue = tasks.at(-1)?.due;
+  const fill = lastDue && daysLeft > 0 ? Math.max(0, daysBetween(today, lastDue)) / daysLeft : undefined;
 
-  const list = (items: typeof tasks) => (
-    <ul className="rs-tasks">
-      {items.map((t) => (
-        <TaskRow key={t.id} t={t} today={today} done={!!done[t.id]} onToggle={(v) => toggle(t.id, v)} changed={changed.has(t.title)} />
-      ))}
+  const list = (items: typeof tasks, label: string) => (
+    <ul className="rs-tasks" aria-label={label}>
+      {items.map((t) => {
+        const o = change ? old.get(t.title) : undefined;
+        const note = change ? (!o ? ", new in this version" : o.due !== t.due ? `, was ${shortDay(o.due)}` : "") : "";
+        return (
+          <TaskItem
+            key={t.id}
+            title={t.title}
+            who={t.owner}
+            due={shortDay(t.due)}
+            left={`${leftWords(today, t.due)}${note}`}
+            rush={t.rush}
+            done={!!done[t.id]}
+            onToggle={(v) => toggle(t.id, v)}
+            why={t.why}
+          />
+        );
+      })}
     </ul>
   );
 
@@ -274,126 +298,151 @@ export function ChecklistPart({ r, change }: { r: PlanResult; change?: ChangeSet
     <Page
       title="Checklist"
       round={rounds}
-      state="go"
+      state={state}
       owner="workhorse"
-      callWord={change?.touched.has("checklist") ? "Revised for the change" : returnsWord(rounds)}
-      headingLevel={3}
+      callWord={callWord(state, rounds, !!change?.touched.has("checklist"))}
+      fill={fill}
       className="rs-check"
     >
-      <p className="rs-check__left">
-        <span className="rs-check__days display">{daysLeft}</span>
-        <span>
-          {daysLeft === 1 ? "day" : "days"} until {shortDay(r.input.date)}, every date counted from today, {shortDay(today)}
+      <p className="rs-figure">
+        <span className="rs-figure__n display">
+          {daysLeft} {daysLeft === 1 ? "day" : "days"}
+        </span>
+        <span className="rs-figure__of">
+          until {shortDay(r.input.date)}, every date counted from today, {shortDay(today)}
         </span>
       </p>
-      <h4 className="rs-sub rs-sub--paper">{week.length ? "This week" : "Start with these"}</h4>
-      {list(now)}
-      {later.length > 0 && (
-        <>
-          <h4 className="rs-sub rs-sub--paper">After that</h4>
-          {list(later)}
-        </>
-      )}
+      <div className="rs-check__lists">
+        <h4 className="rs-sub">{week.length ? "This week" : "Start with these"}</h4>
+        {list(now, week.length ? "This week" : "Start with these")}
+        {later.length > 0 && (
+          <>
+            <h4 className="rs-sub">After that</h4>
+            {list(later, "After that")}
+          </>
+        )}
+      </div>
+      {change?.changes
+        .filter((c) => c.item === "checklist" && c.kind === "removed")
+        .map((c) => (
+          <p key={c.text} className="rs-note">
+            {c.text}
+          </p>
+        ))}
     </Page>
   );
 }
 
-function TaskRow({
-  t,
-  today,
-  done,
-  onToggle,
-  changed,
-}: {
-  t: PlanResult["checklist"]["tasks"][number];
-  today: string;
-  done: boolean;
-  onToggle: (v: boolean) => void;
-  changed: boolean;
-}) {
-  return (
-    <>
-      <TaskItem
-        title={changed ? `${t.title} *` : t.title}
-        who={t.owner}
-        due={shortDay(t.due)}
-        left={leftWords(today, t.due)}
-        rush={t.rush}
-        done={done}
-        onToggle={onToggle}
-      />
-      <li className="rs-taskwhy">
-        <Why why={t.why} subject={`for ${t.title}`} />
-      </li>
-    </>
-  );
-}
-
 /* ------------------------------------------------------------------ */
-/* Risks and readiness                                                */
+/* What can still stop the day: a held board above the rest            */
 /* ------------------------------------------------------------------ */
 
 const PART: Record<ItemId, string> = { budget: "Budget", schedule: "The day", checklist: "Checklist" };
 
-export function RisksPart({ r }: { r: PlanResult }) {
+export function HoldPart({ r }: { r: PlanResult }) {
   const blockers = r.openIssues.filter((i) => i.severity === "blocker");
+  if (!blockers.length) return null;
+  return (
+    <Page
+      title={blockers.length === 1 ? "One problem can still stop the day" : `${blockers.length} problems can still stop the day`}
+      state="hold"
+      owner="devil"
+      callWord="Fix before the day"
+      className="rs-hold"
+    >
+      <ol className="rs-slips">
+        {blockers.map((i) => (
+          <NoteSlip key={`${i.checkId}-${i.title}`} title={`${PART[i.itemId]}: ${i.title}`} evidence={i.evidence} fix={i.fix} />
+        ))}
+      </ol>
+    </Page>
+  );
+}
+
+/* ------------------------------------------------------------------ */
+/* What was checked: what holds, and what is worth watching            */
+/* ------------------------------------------------------------------ */
+
+export function ChecksPart({ r }: { r: PlanResult }) {
+  const final = r.dayRun.final;
   const warnings = r.openIssues.filter((i) => i.severity === "warning");
-  const issues = [...blockers, ...warnings];
-  const m = r.dayRun.final.metrics;
+  const blockers = r.openIssues.filter((i) => i.severity === "blocker");
   const sum = r.budget.lines.reduce((s, l) => s + l.amount, 0);
+  const cur = r.input.currency;
+  const food = r.budget.lines.find((l) => l.category === "catering")?.amount ?? 0;
+  const tasks = r.checklist.tasks;
+  const inTime = tasks.every((t) => t.due >= r.brief.context.today && t.due <= r.input.date);
+  const passed = final.checks.filter((c) => c.status === "ok");
+
   const verdict = blockers.length
-    ? `${blockers.length} problem${blockers.length === 1 ? "" : "s"} can still stop the day. Each one says what to change.`
+    ? `${blockers.length === 1 ? "One problem" : `${blockers.length} problems`} can still stop the day. Each says what to change, above.`
     : warnings.length
       ? `Nothing stops the day. ${warnings.length === 1 ? "One thing is" : `${warnings.length} things are`} worth watching.`
       : "Nothing is left to fix. Every check on the budget, the day and the checklist passes.";
 
   return (
-    <section className="rs-risks" aria-labelledby="rs-risks-h">
-      <div className="rs-ready">
-        <h3 id="rs-risks-h" className="rs-h">
-          Risks and readiness
+    <section className="rs-checks" aria-labelledby="rs-checks-h">
+      <div className="rs-checks__lead">
+        <h3 id="rs-checks-h" className="rs-h">
+          What Devil&apos;s Advocate checked
         </h3>
-        <p className="rs-ready__score">
+        <p className="rs-ready">
           <span className="rs-ready__n display">{r.health}</span>
           <span className="rs-ready__of">ready out of 100</span>
         </p>
         <p className="rs-ready__text">{verdict}</p>
-        <p className="rs-ready__how">Each problem that can stop the day takes 25 points off, each risk to watch takes 6.</p>
+        <p className="rs-ready__how">Each problem that can stop the day takes 25 points off, each thing worth watching takes 6.</p>
       </div>
-      {issues.length ? (
-        <ol className="rs-issues">
-          {issues.map((i) => (
-            <li key={`${i.checkId}-${i.title}`} className="rs-issue">
-              <div className="rs-issue__top">
-                <Call kind={i.severity === "blocker" ? "hold" : "standby"} word={i.severity === "blocker" ? "Can stop the day" : "Worth watching"} />
-                <span className="rs-issue__part">{PART[i.itemId]}</span>
-              </div>
-              <p className="rs-issue__title">{i.title}</p>
-              <p className="rs-issue__ev">{i.evidence}</p>
-              <p className="rs-issue__fix">{i.fix}</p>
-              <p className="rs-issue__by">
-                <AgentSign agent="devil" />
-                {i.source === "llm" ? "Devil's Advocate, reading the plan" : "Devil's Advocate, checked in numbers"}
+      <div className="rs-checks__lists">
+        {warnings.length > 0 && (
+          <div className="rs-group">
+            <h4 className="rs-sub">Worth watching</h4>
+            <ul>
+              {warnings.map((i) => (
+                <li key={`${i.checkId}-${i.title}`} className="rs-check-row rs-check-row--watch">
+                  <span className="rs-check-row__part">{PART[i.itemId]}</span>
+                  <p className="rs-check-row__t">{i.title}</p>
+                  <p className="rs-check-row__d">{i.evidence}</p>
+                  <p className="rs-check-row__fix">{i.fix}</p>
+                </li>
+              ))}
+            </ul>
+          </div>
+        )}
+        <div className="rs-group">
+          <h4 className="rs-sub">Holds</h4>
+          <ul>
+            <li className="rs-check-row">
+              <span className="rs-check-row__part">Budget</span>
+              <p className="rs-check-row__t">The lines add up to {money(sum, cur)}</p>
+              <p className="rs-check-row__d">
+                Your budget is {money(r.input.budget, cur)}. {food > 0 && `${CATEGORY_LABEL.catering} come to ${money(food / r.input.guests, cur)} a guest.`}
               </p>
             </li>
-          ))}
-        </ol>
-      ) : (
-        <div className="rs-clear">
-          <h4 className="rs-sub">What was checked</h4>
-          <ul className="rs-clear__list">
-            <li>
-              The budget lines add up to {money(sum, r.input.currency)}, your whole budget, and {CATEGORY_LABEL.catering.toLowerCase()} come to{" "}
-              {money((r.budget.lines.find((l) => l.category === "catering")?.amount ?? 0) / r.input.guests, r.input.currency)} a guest.
-            </li>
-            <li>
-              The day ran from {r.schedule.blocks[0]?.start} to {m.actualFinish} with {r.input.guests} guests: the longest bar wait was {m.peakBarWait} minutes
-              {m.mealPlanned > 0 ? `, and the meal needs ${m.mealNeeded} of its ${m.mealPlanned} minutes` : ""}.
-            </li>
-            <li>Every checklist deadline falls between today and the event day.</li>
+            {passed.map((c) => (
+              <li key={c.id} className="rs-check-row">
+                <span className="rs-check-row__part">The day</span>
+                <p className="rs-check-row__t">{c.label}</p>
+                <p className="rs-check-row__d">{c.detail}</p>
+                <Reason about={c.label} label="Against what?" why={{ agent: "devil", reason: `${c.norm}. ${c.source}` }} />
+              </li>
+            ))}
+            {inTime && (
+              <li className="rs-check-row">
+                <span className="rs-check-row__part">Checklist</span>
+                <p className="rs-check-row__t">Every deadline falls between today and the event</p>
+                <p className="rs-check-row__d">
+                  {tasks.length} tasks from {shortDay(tasks[0]?.due ?? r.input.date)} to {shortDay(tasks.at(-1)?.due ?? r.input.date)}.
+                </p>
+              </li>
+            )}
           </ul>
         </div>
-      )}
+        <p className="rs-by">
+          <AgentSign agent="devil" />
+          Sums, times and dates are checked by code; the day is run in five-minute steps.
+        </p>
+      </div>
     </section>
   );
 }

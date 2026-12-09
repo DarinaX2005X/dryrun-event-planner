@@ -1,6 +1,7 @@
 import { Brand, Measure, type MeasurePart } from "@/components/kit";
+import type { DayIncident, DayRun } from "@/lib/domain";
 import { FollowSpot } from "./FollowSpot";
-import { blockAt, roundMoney, sampleHref, type Rehearsal } from "./story";
+import { blockAt, clock, sampleHref, span, toMin, wholeMoney, type Landing } from "./story";
 
 export const PLAN_HREF = "/plan";
 
@@ -12,7 +13,7 @@ export function TopBar() {
         <a className="lp-link" href="#how">
           How it works
         </a>
-        <a className="btn btn--secondary lp-btn" href={PLAN_HREF}>
+        <a className="btn btn--secondary" href={PLAN_HREF}>
           Plan my event
         </a>
       </nav>
@@ -21,53 +22,55 @@ export function TopBar() {
 }
 
 /** The two ways in, the same everywhere on the page. */
-export function Actions({ r, className = "lp-actions" }: { r: Rehearsal; className?: string }) {
+export function Actions({ sampleId, className = "lp-actions" }: { sampleId: string; className?: string }) {
   return (
     <div className={className}>
-      <a className="btn btn--primary lp-btn" href={PLAN_HREF}>
+      <a className="btn btn--primary" href={PLAN_HREF}>
         Plan my event
       </a>
-      <a className="btn btn--secondary lp-btn" href={sampleHref(r.sampleId)}>
+      <a className="btn btn--secondary" href={sampleHref(sampleId)}>
         Try a sample
       </a>
     </div>
   );
 }
 
-const toMin = (hhmm: string) => {
-  const [h, m] = hhmm.split(":").map(Number);
-  return h * 60 + m;
-};
-const hhmm = (min: number) => {
-  const t = ((min % 1440) + 1440) % 1440;
-  return `${String(Math.floor(t / 60)).padStart(2, "0")}:${String(t % 60).padStart(2, "0")}`;
-};
-
 /**
- * The first screen: the promise in the lamp's light, and under it one object across the whole frame,
- * the sample's day laid along a tape against the hour the venue closes. The blade pulls out on load
- * and runs past the limit; the overflow is the part of the day that does not fit. All of it is read from a real run.
+ * A day of the run laid along the tape: each block is a length from its start to the next block's start,
+ * so the gaps between blocks stay inside the day and the tape ends exactly where the venue empties.
+ * The limit is the hour the venue closes; what runs past it is the overrun.
  */
-export function Hero({ r }: { r: Rehearsal }) {
-  const first = r.result.dayRun.first;
-  const hold = r.hold;
-  const holdBlock = hold ? blockAt(first.blocks, hold.at) : undefined;
-  const blocks = first.blocks.filter((b) => b.kind !== "setup");
-  const m = first.metrics;
-  const origin = blocks.length ? toMin(blocks[0].actualStart) : 0;
-  const span = (from: string, to: string) => {
-    let d = toMin(to) - toMin(from);
-    if (d < 0) d += 1440;
-    return d;
-  };
-  const parts: MeasurePart[] = blocks.map((b) => ({
+export function dayTape(run: DayRun, incidents: DayIncident[]) {
+  const blocks = run.blocks.filter((b) => b.kind !== "setup");
+  const origin = blocks[0]?.actualStart ?? "00:00";
+  const at = (hhmm: string) => span(origin, hhmm);
+  const held = new Set(incidents.map((i) => blockAt(blocks, i.at)?.id).filter(Boolean));
+  const parts: MeasurePart[] = blocks.map((b, i) => ({
     key: b.id,
     label: b.title,
-    value: span(b.actualStart, b.actualEnd),
-    hold: b.id === holdBlock?.id || b.slip > 0,
+    value: at(blocks[i + 1]?.actualStart ?? b.actualEnd) - at(b.actualStart),
+    hold: held.has(b.id),
   }));
-  const limit = blocks.length ? span(blocks[0].actualStart, m.plannedFinish) : 0;
+  return {
+    parts,
+    origin,
+    limit: at(run.metrics.plannedFinish),
+    marks: incidents.filter((i) => at(i.at) <= at(run.metrics.actualFinish)).map((i) => ({ at: at(i.at), label: i.title })),
+  };
+}
+
+/**
+ * The first screen: the promise under the lamp, and one object across the whole frame:
+ * the sample's day pulled out of the tape's case against the hour the venue closes.
+ * The blade is pulled on load; a red cut marks where the day does not hold. All of it is read from a real run.
+ */
+export function Hero({ data }: { data: Landing }) {
+  const { day, incidents } = data;
+  const run = day.result.dayRun.first;
+  const m = run.metrics;
+  const tape = dayTape(run, incidents.slice(0, 1));
   const late = m.overtimeMinutes > 0;
+  const problems = incidents.length;
 
   return (
     <section className="lp-hero" aria-labelledby="lp-h1">
@@ -77,29 +80,30 @@ export function Hero({ r }: { r: Rehearsal }) {
           Rehearse your event before it happens
         </h1>
         <p className="lp-lead">
-          Tell Dry Run the date, the budget and the guests. Three agents write the budget, the day and a checklist, then run the day minute by minute, so you
-          see where it runs past what you have while you can still fix it.
+          Enter the date, the budget and the guests. Three agents write the budget, the day and a checklist. Dry Run then plays the day minute by minute and
+          shows where it does not fit.
         </p>
-        <Actions r={r} />
+        <Actions sampleId={day.sampleId} />
       </div>
       <div className="lp-hero__tape">
         <Measure
           size="hero"
-          caption={`Sample: ${r.label}, the day as Dry Run first ran it`}
-          parts={parts}
-          limit={limit}
+          housing
+          caption={`Sample: ${day.label}. The day as Dry Run played it`}
+          parts={tape.parts}
+          limit={tape.limit}
           limitLabel={`Venue until ${m.plannedFinish}`}
           format={(n) => `${Math.round(Math.abs(n))} min`}
-          scaleFormat={(n) => hhmm(origin + n)}
+          scaleFormat={(n) => clock(toMin(tape.origin) + n)}
           step={15}
           majorEvery={4}
-          marks={hold ? [{ at: span(blocks[0].actualStart, hold.at), label: hold.title }] : []}
+          marks={tape.marks}
           verdict={
             late
-              ? `Ends at ${m.actualFinish}: ${m.overtimeMinutes} min past closing${m.overtimeCost > 0 ? `, ${roundMoney(m.overtimeCost, r.currency)} in overtime` : ""}`
-              : hold
-                ? `Ends in time, but breaks at ${hold.at}`
-                : undefined
+              ? `Ends at ${m.actualFinish}, ${m.overtimeMinutes} min past closing${m.overtimeCost > 0 ? `: ${wholeMoney(m.overtimeCost, day.input.currency)} in overtime` : ""}`
+              : problems > 0
+                ? `Ends at ${m.actualFinish} as booked, ${problems === 1 ? "with one place that does not hold" : `with ${problems} places that do not hold`}`
+                : `Ends at ${m.actualFinish} as booked`
           }
         />
       </div>

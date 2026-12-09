@@ -1,5 +1,8 @@
-/* Working screen (/plan): the desk at the left, the stage with the plan's pages.
-   Layout only. Every value is a token from app/globals.css. */
+/* Working screen (/plan): the agents' desk at the left, the bench under the lamp at the right.
+   On the bench one part lies large (the one sent back, being checked or being drafted), the other two
+   stand beside it a step lower. Before the run the brief stands where the main part will lie.
+   Layout only: every value is a token from app/globals.css. Nothing that holds a Page clips it,
+   so a tape can run past a board's edge onto the mat. */
 
 .ws {
   min-height: 100vh;
@@ -7,7 +10,7 @@
   grid-template-rows: auto 1fr;
 }
 
-/* ---- Top: brand, the event as the screen title, its facts, the mode ---- */
+/* ---- Top: brand, the event as the screen title, its three figures, the mode ---- */
 .ws-top {
   display: grid;
   grid-template-columns: auto 1fr auto;
@@ -44,53 +47,164 @@
   font-variation-settings: "wdth" var(--wdth-amount);
   font-variant-numeric: tabular-nums lining-nums;
 }
+.ws-top__actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--s-3) var(--s-5);
+}
 
-/* ---- The scene fills the screen ---- */
-.ws .scene {
+/* ---- The scene fills the screen and never clips: tapes cross the boards' edges ---- */
+.ws .ws-scene {
+  overflow: visible;
   border-radius: 0;
   box-shadow: none;
   align-items: stretch;
 }
-.ws-desk {
+
+/* ---- The desk: quieter than the bench. Agents and Mastermind's board stay in view, the log scrolls ---- */
+.ws .ws-desk {
+  padding: 0;
+  display: block;
+}
+.ws-desk__inner {
   position: sticky;
   top: 0;
-  align-self: start;
   max-height: 100vh;
-  overflow-y: auto;
-  min-height: 100%;
+  display: flex;
+  flex-direction: column;
+  gap: var(--s-5);
+  padding: var(--s-5);
 }
 .ws-desk__lead {
   font: var(--t-note);
   color: var(--on-field-2);
 }
-.ws-desk__title {
+.ws-desk__agents {
+  gap: var(--s-3);
+}
+.ws-desk__log {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  border-top: 1px solid var(--field-line);
+  margin: 0 calc(var(--s-5) * -1);
+  padding: 0 var(--s-5);
+}
+
+/* Mastermind's board: one row per part, a row brings its part forward onto the bench */
+.ws-board {
+  display: grid;
+  gap: var(--s-2);
+}
+.ws-board__head {
+  display: flex;
+  align-items: center;
+  gap: var(--s-2);
+  color: var(--on-field-2);
+}
+.ws-board__head svg {
+  width: 20px;
+  height: 20px;
+}
+.ws-board__title {
   font: var(--t-label);
   color: var(--on-field-2);
 }
+.ws-board__rows {
+  display: grid;
+  gap: var(--s-1);
+  margin: 0 calc(var(--s-3) * -1);
+}
+.ws-job {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: baseline;
+  gap: var(--s-1) var(--s-3);
+  width: 100%;
+  min-height: var(--target);
+  padding: var(--s-2) var(--s-3);
+  border: 0;
+  border-radius: var(--corner);
+  background: transparent;
+  text-align: left;
+  cursor: pointer;
+  box-shadow: inset 0 0 0 1px transparent;
+  transition:
+    background-color var(--d-hover) ease,
+    box-shadow var(--d-hover) ease;
+}
+.ws-job:hover {
+  box-shadow: inset 0 0 0 1px var(--field-line-strong);
+}
+.ws-job[aria-pressed="true"] {
+  background: var(--field-inset);
+  box-shadow: inset 0 0 0 1px var(--field-line);
+}
+.ws-job__title {
+  font: var(--t-strong);
+  color: var(--on-field-2);
+}
+.ws-job[aria-pressed="true"] .ws-job__title {
+  color: var(--on-field);
+}
+.ws-job__meta {
+  grid-column: 1 / -1;
+  font: var(--t-note);
+  color: var(--on-field-3);
+}
+
+/* ---- The bench ---- */
 .ws-stage {
   display: grid;
   align-content: start;
-  gap: var(--s-7);
+  gap: var(--s-8);
   min-width: 0;
 }
-.ws-h2 {
+.ws-bench {
+  align-items: start;
+}
+.ws-bench__main,
+.ws-bench__side {
+  min-width: 0;
+}
+.ws-work,
+.ws-record {
+  display: grid;
+  gap: var(--s-8);
+  min-width: 0;
+}
+.ws-record {
+  padding-top: var(--s-8);
+  border-top: 1px solid var(--field-line);
+}
+.ws-h3 {
   font: var(--t-heading);
 }
 .ws-lead {
   max-width: var(--reading);
   color: var(--on-field-2);
 }
-
-/* ---- The brief: the form is the subject, the empty pages wait beside it ---- */
-.ws-brief {
-  display: grid;
-  grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr);
-  gap: var(--s-7);
-  align-items: start;
+.ws-alert {
+  display: flex;
+  gap: var(--s-2);
+  font: var(--t-note);
+  color: var(--hold);
 }
+.ws-alert > span {
+  font-weight: 700;
+}
+
+/* ---- The brief: a board lying where the main part will lie ---- */
 .ws-form {
   display: grid;
   gap: var(--s-6);
+  padding: var(--s-6);
+  border-radius: var(--corner);
+  background: var(--board-light), var(--field-raised);
+  box-shadow:
+    inset 0 0 0 1px var(--field-line),
+    var(--lie);
 }
 .ws-form__head {
   display: grid;
@@ -99,189 +213,139 @@
 .ws-form__title {
   font: var(--t-title);
 }
-.ws-grid {
+.ws-form__rule {
+  height: 1px;
+  margin: 0 calc(var(--s-6) * -1);
+  background: var(--field-line);
+}
+.ws-type {
+  display: grid;
+  gap: var(--s-2);
+}
+.ws-grid,
+.ws-figures {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: var(--s-5);
   align-items: start;
 }
-.ws-grid--3 {
-  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) minmax(0, 1fr);
-}
-.ws-span {
-  grid-column: 1 / -1;
-}
 .ws-money {
+  grid-column: 1 / -1;
   display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(0, 0.8fr);
-  gap: var(--s-3);
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: var(--s-5);
   align-items: start;
-}
-.ws-textarea {
-  min-height: 96px;
-  resize: vertical;
-}
-.ws-checks {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--s-2);
-  border: 0;
-  padding: 0;
-  margin: 0;
-}
-.ws-check {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--s-2);
-  min-height: var(--target);
-  padding: 0 var(--s-4);
-  border: 1px solid var(--field-line-strong);
-  border-radius: var(--corner);
-  font: var(--t-label);
-  color: var(--on-field-2);
-  cursor: pointer;
-  transition:
-    border-color var(--d-hover) ease,
-    color var(--d-hover) ease;
-}
-.ws-check:hover {
-  color: var(--on-field);
-  border-color: var(--on-field-3);
-}
-.ws-check input {
-  width: 16px;
-  height: 16px;
-  margin: 0;
-  accent-color: var(--gel);
-}
-.ws-check:has(input:checked) {
-  color: var(--on-field);
-  border-color: var(--gel-bright);
 }
 .ws-form__foot {
   display: grid;
   gap: var(--s-3);
 }
-.ws-alert {
-  display: flex;
-  gap: var(--s-2);
-  font: var(--t-note);
-  color: var(--hold);
-}
-.ws-waiting {
-  display: grid;
-  gap: var(--s-5);
-  padding-top: var(--s-6);
-}
 
-/* ---- Mastermind's board: one row per part of the plan ---- */
-.ws-board {
-  display: grid;
-  gap: var(--s-3);
-}
-.ws-board__head {
-  display: flex;
-  align-items: center;
-  gap: var(--s-3);
-}
-.ws-board__head svg {
-  width: 28px;
-  height: 28px;
-}
-.ws-board__rows {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: var(--s-4);
-}
-.ws-job {
-  display: grid;
-  gap: var(--s-1);
-  padding: var(--s-3) 0 0;
-  border-top: 2px solid var(--field-line-strong);
-  transition: border-color var(--d-local) ease;
-}
-.ws-job--live {
-  border-top-color: var(--gel-bright);
-}
-.ws-job__title {
-  font: var(--t-label);
-  font-size: 16px;
-}
-.ws-job__meta {
-  font: var(--t-note);
-  color: var(--on-field-2);
-}
-.ws-job__meta--quiet {
-  color: var(--on-field-3);
-}
-
-/* ---- Pages on the stage ---- */
-.ws-pages {
-  display: grid;
-  grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr);
-  gap: var(--s-7);
-  align-items: start;
-}
+/* the empty bench: the three parts as places on the mat */
 .ws-pagetext {
   font: var(--t-body);
 }
+.ws-pagetext--quiet {
+  font: var(--t-note);
+  color: var(--on-field-2);
+}
+
+/* ---- Inside a part ---- */
 .ws-more {
   font: var(--t-note);
-  color: var(--ink-2);
-  padding-top: var(--s-2);
+  color: var(--on-field-2);
+}
+.ws-more--hold {
+  color: var(--hold);
 }
 .ws-held {
   display: grid;
   gap: var(--s-3);
-  margin-bottom: var(--s-4);
   padding-bottom: var(--s-4);
-  border-bottom: 1px solid var(--paper-edge);
-  animation: line-open var(--d-page) var(--ease-file) both;
-}
-.ws-held:last-child {
-  margin-bottom: 0;
-  padding-bottom: 0;
-  border-bottom: 0;
+  border-bottom: 1px solid var(--field-line);
+  animation: check-open var(--d-page) var(--ease-pull) both;
 }
 .ws-held__item {
   display: grid;
   gap: var(--s-1);
 }
 .ws-held__title {
-  font: var(--t-label);
-  font-size: 16px;
-  color: var(--hold-ink);
+  font: var(--t-strong);
 }
-.ws-held__title--warn {
-  color: var(--standby-ink);
+.ws-held--hold .ws-held__title {
+  color: var(--hold);
 }
-.ws-held__title--fixed {
-  color: var(--go-ink);
+.ws-held--standby .ws-held__title {
+  color: var(--standby);
+}
+.ws-held--go .ws-held__title {
+  color: var(--go);
 }
 
-/* ---- Needs your decision ---- */
-.ws-decide {
+/* A question only the person can answer stands on its part's board */
+.ws-ask {
+  display: grid;
+  gap: var(--s-3);
+  padding-bottom: var(--s-4);
+  border-bottom: 1px solid var(--field-line);
+  animation: check-open var(--d-page) var(--ease-pull) both;
+}
+.ws-ask__q {
+  font: var(--t-heading);
+  color: var(--on-field);
+  max-width: 28ch;
+}
+.ws-bench__main .ws-ask__q {
+  font: var(--t-title);
+  font-family: var(--font-d);
+  font-variation-settings: "wdth" var(--wdth-display);
+}
+.ws-ask__detail {
+  font: var(--t-note);
+  color: var(--on-field-2);
+  max-width: var(--reading);
+}
+.ws-ask__opts li {
+  font: var(--t-strong);
+  color: var(--tape-bright);
+  padding: var(--s-2) 0;
+}
+.ws-ask__opts li + li {
+  border-top: 1px solid var(--field-line);
+}
+.ws-ask__when {
+  font: var(--t-note);
+  color: var(--on-field-3);
+}
+
+/* ---- The run stopped ---- */
+.ws-stop {
   display: grid;
   gap: var(--s-4);
-  padding: var(--s-5);
-  border: 1px solid var(--gel-bright);
+  justify-items: start;
+  max-width: 720px;
+  padding: var(--s-6);
   border-radius: var(--corner);
-  background: var(--desk-light), var(--field-raised);
+  background: var(--board-light), var(--field-raised);
+  box-shadow:
+    inset 0 0 0 1px var(--hold),
+    var(--lie);
 }
-.ws-decide__q {
-  font: var(--t-title);
-  max-width: 24ch;
+.ws-stop__text {
+  font: var(--t-heading);
+  max-width: var(--reading);
 }
-.ws-decide__opts {
+.ws-stop__actions {
   display: flex;
   flex-wrap: wrap;
   gap: var(--s-3);
 }
 
-/* ---- Run the day ---- */
+/* ---- Run the day: the tape pulled along the day, the run sheet under it ---- */
 .ws-day {
   display: grid;
-  gap: var(--s-5);
+  gap: var(--s-6);
+  min-width: 0;
 }
 .ws-day__head {
   display: flex;
@@ -292,6 +356,23 @@
 }
 .ws-day__title {
   font: var(--t-title);
+}
+.ws-daytape {
+  min-width: 0;
+}
+/* the big tape leaves the bench at the right, as on the first screen: the day goes on past the frame */
+.ws-daytape--hero {
+  margin-right: calc(var(--s-7) * -1);
+}
+.ws-daytape--flush .measure__end {
+  display: none;
+}
+/* while the run walks the day, the blade is pulled block by block and the hook rides its end */
+.ws-daytape .measure__blade {
+  transition: width var(--d-page) var(--ease-pull);
+}
+.ws-daytape .measure__hook {
+  transition: left var(--d-page) var(--ease-pull);
 }
 .ws-day__grid {
   display: grid;
@@ -306,11 +387,12 @@
 }
 .ws-day__side {
   display: grid;
-  gap: var(--s-5);
+  gap: var(--s-6);
   align-content: start;
 }
-.ws-day__clock {
-  font: var(--t-figure);
+.ws-day__group {
+  display: grid;
+  gap: var(--s-2);
 }
 .ws-incident {
   display: grid;
@@ -319,6 +401,10 @@
 }
 .ws-incident + .ws-incident {
   border-top: 1px solid var(--field-line);
+}
+.ws-incident__evidence {
+  font: var(--t-note);
+  color: var(--on-field);
 }
 .ws-incident__fix {
   font: var(--t-note);
@@ -362,27 +448,13 @@
   color: var(--on-field);
 }
 
-/* ---- Result ---- */
-.ws-result {
-  display: grid;
-  gap: var(--s-5);
-}
-.ws-actions {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--s-3);
-}
-.ws-record {
-  display: grid;
-  gap: var(--s-7);
-  padding-top: var(--s-7);
-  border-top: 1px solid var(--field-line);
-}
-
 @media (max-width: 1100px) {
-  .ws-desk {
+  .ws-desk__inner {
     position: static;
     max-height: none;
+  }
+  .ws-desk__log {
+    overflow: visible;
   }
   .ws-top {
     grid-template-columns: auto 1fr;
@@ -391,36 +463,53 @@
     grid-column: 1 / -1;
     order: 3;
   }
+  .ws-top__actions {
+    justify-content: flex-end;
+  }
 }
 @media (max-width: 760px) {
   .ws-top {
     padding: var(--s-3) var(--s-4);
     gap: var(--s-3);
   }
-  .ws-brief,
-  .ws-pages,
-  .ws-day__grid,
-  .ws-grid,
-  .ws-grid--3,
-  .ws-board__rows {
-    grid-template-columns: minmax(0, 1fr);
-  }
-  .ws-board__rows {
-    gap: var(--s-2);
-  }
-  .ws-waiting {
-    display: none;
-  }
-  .ws-stage {
-    gap: var(--s-6);
-  }
-  .ws-decide__opts > * {
-    width: 100%;
-  }
   .ws-top .mode__detail {
     display: none;
   }
-  .ws-top > .ws-actions {
-    justify-content: flex-end;
+  .ws-desk__inner {
+    padding: var(--s-4);
+    gap: var(--s-3);
+  }
+  /* On a phone the desk is the board's three rows and the agents' last line; the parts follow, the main one first */
+  .ws-job__meta {
+    display: none;
+  }
+  .ws-desk__log {
+    margin: 0;
+    padding: 0;
+  }
+  .ws-stage {
+    gap: var(--s-7);
+  }
+  .ws-work,
+  .ws-record {
+    gap: var(--s-7);
+  }
+  .ws-record {
+    padding-top: var(--s-7);
+  }
+  .ws-form {
+    padding: var(--s-5) var(--s-4);
+    gap: var(--s-5);
+  }
+  .ws-form__rule {
+    margin: 0 calc(var(--s-4) * -1);
+  }
+  .ws-grid,
+  .ws-figures,
+  .ws-day__grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .ws-daytape--hero {
+    margin-right: 0;
   }
 }

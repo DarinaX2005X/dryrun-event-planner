@@ -1,15 +1,19 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { AGENT, AgentSign, Brand } from "@/components/kit";
+import { AGENT, AgentSign, Brand, Page, callFor, type PageState } from "@/components/kit";
 import { PlanSheet } from "@/components/result";
 import { streamPlan } from "@/lib/client/api";
 import { decodeBrief } from "@/lib/client/runState";
-import { EventInputSchema, type AgentName, type PlanResult } from "@/lib/domain";
+import { EventInputSchema, type AgentName, type ItemId, type ItemState, type PlanResult } from "@/lib/domain";
 import "@/components/result/result.css";
 
+type Items = Partial<Record<ItemId, ItemState>>;
 type View =
-  { kind: "reading" } | { kind: "running"; agent: AgentName; line: string } | { kind: "done"; result: PlanResult } | { kind: "broken"; message: string };
+  | { kind: "reading" }
+  | { kind: "running"; agent: AgentName; line: string; items: Items }
+  | { kind: "done"; result: PlanResult }
+  | { kind: "broken"; message: string };
 
 /** Reads the brief from the link's fragment (it never reaches a server log) and rehearses the plan again. */
 function readBrief(hash: string) {
@@ -23,6 +27,21 @@ function readBrief(hash: string) {
   }
 }
 
+const BOARDS: { id: ItemId; title: string; waiting: string }[] = [
+  { id: "budget", title: "Budget", waiting: "Every line, laid against the budget." },
+  { id: "schedule", title: "The day", waiting: "The day by the clock, then run minute by minute." },
+  { id: "checklist", title: "Checklist", waiting: "Every task dated from today." },
+];
+
+const WORD: Record<PageState, string> = {
+  queued: "Waits for its turn.",
+  drafting: "Workhorse is writing it.",
+  standby: "Devil's Advocate is checking it.",
+  hold: "Sent back, being redone.",
+  go: "Approved.",
+  yours: "Needs a decision.",
+};
+
 export function ShareView() {
   const [view, setView] = useState<View>({ kind: "reading" });
 
@@ -34,15 +53,23 @@ export function ShareView() {
       setView({ kind: "broken", message: "This link does not hold a plan. It may have been cut short when it was copied." });
       return;
     }
-    setView({ kind: "running", agent: "mastermind", line: "Reading the brief from the link." });
+    let items: Items = {};
+    let agent: AgentName = "mastermind";
+    let line = "Reading the brief from the link.";
+    setView({ kind: "running", agent, line, items });
     let result: PlanResult | undefined;
     let failed = "";
     streamPlan(
       { input },
       (ev) => {
-        if (ev.t === "log") setView({ kind: "running", agent: ev.agent, line: ev.text });
+        if (ev.t === "item") items = { ...items, [ev.id]: ev.state };
+        if (ev.t === "log") {
+          agent = ev.agent;
+          line = ev.text;
+        }
         if (ev.t === "result") result = ev.result;
         if (ev.t === "error") failed = ev.message;
+        if (ev.t === "item" || ev.t === "log") setView({ kind: "running", agent, line, items });
       },
       ctrl.signal,
     ).then((out) => {
@@ -63,7 +90,7 @@ export function ShareView() {
       </a>
       <header className="rs-share__bar">
         <Brand />
-        <a className="rs-share__own" href="/plan">
+        <a className="btn btn--secondary" href="/plan">
           Plan your own event
         </a>
       </header>
@@ -71,28 +98,45 @@ export function ShareView() {
         <h1 className="sr-only">Shared event plan</h1>
         {view.kind === "done" && <PlanSheet result={view.result} />}
         {(view.kind === "reading" || view.kind === "running") && (
-          <section className="rs-wait" aria-live="polite" aria-busy="true">
-            <p className="rs-wait__h display">Rehearsing this plan again</p>
-            <p className="rs-wait__text">
-              The link carries only the brief. The three agents rebuild the plan from it now, so every date is counted from today.
-            </p>
-            {view.kind === "running" && (
-              <p className="rs-wait__line">
-                <AgentSign agent={view.agent} />
-                <span>
-                  <strong>{AGENT[view.agent].name}</strong> {view.line}
-                </span>
-              </p>
-            )}
+          <section className="rs-wait" aria-live="polite" aria-busy="true" aria-labelledby="rs-wait-h">
+            <div className="rs-wait__text">
+              <h2 id="rs-wait-h" className="rs-wait__h display">
+                Rehearsing this plan again
+              </h2>
+              <p className="rs-wait__p">The link carries only the brief. The three agents rebuild the plan from it now, so every date is counted from today.</p>
+              {view.kind === "running" && (
+                <p className="rs-wait__line">
+                  <AgentSign agent={view.agent} />
+                  <span>
+                    <strong>{AGENT[view.agent].name}:</strong> {view.line}
+                  </span>
+                </p>
+              )}
+            </div>
+            <div className="rs-wait__boards">
+              {BOARDS.map((b) => {
+                const now = view.kind === "running" ? view.items[b.id] : undefined;
+                const state: PageState = now ? callFor(now) : "queued";
+                return (
+                  <Page key={b.id} title={b.title} state={state} owner={state === "standby" ? "devil" : "workhorse"}>
+                    <p>{state === "queued" ? b.waiting : WORD[state]}</p>
+                  </Page>
+                );
+              })}
+            </div>
           </section>
         )}
         {view.kind === "broken" && (
-          <section className="rs-wait" role="alert">
-            <p className="rs-wait__h display">This plan could not open</p>
-            <p className="rs-wait__text">{view.message}</p>
-            <p className="rs-wait__text">
-              <a href="/plan">Start a plan of your own</a>, or ask for the link again.
-            </p>
+          <section className="rs-wait" role="alert" aria-labelledby="rs-broken-h">
+            <div className="rs-wait__text">
+              <h2 id="rs-broken-h" className="rs-wait__h display">
+                This plan could not open
+              </h2>
+              <p className="rs-wait__p">{view.message}</p>
+              <p className="rs-wait__p">
+                <a href="/plan">Start a plan of your own</a>, or ask for the link again.
+              </p>
+            </div>
           </section>
         )}
       </main>

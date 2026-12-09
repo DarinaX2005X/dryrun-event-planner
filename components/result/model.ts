@@ -73,6 +73,128 @@ export function fixedIncidents(first: DayRun, final: DayRun): DayIncident[] {
   return first.incidents.filter((i) => !still.has(`${i.kind}|${i.title}`) && !stillKinds.has(i.kind));
 }
 
+const toMin = (hhmm: string) => {
+  const [h, m] = hhmm.split(":").map(Number);
+  return h * 60 + m;
+};
+/** Minutes from one clock time to a later one, across midnight if needed. */
+export function span(from: string, to: string): number {
+  const d = toMin(to) - toMin(from);
+  return d < 0 ? d + 1440 : d;
+}
+export function clockAfter(origin: string, minutes: number): string {
+  const t = (((toMin(origin) + minutes) % 1440) + 1440) % 1440;
+  return `${String(Math.floor(t / 60)).padStart(2, "0")}:${String(t % 60).padStart(2, "0")}`;
+}
+
+export interface DayTape {
+  origin: string;
+  parts: { key: string; label: string; value: number; hold?: boolean }[];
+  limit: number;
+  /** Minutes the day ends before the venue must be empty (negative when it runs over). */
+  spare: number;
+  was?: number;
+  wasLabel?: string;
+  marks: { at: number; label: string }[];
+  verdict: string;
+  finish: string;
+  closes: string;
+  /** Where the final run still breaks inside the day, first one. */
+  breakAt?: string;
+}
+
+/**
+ * The day as the last run lived it, laid along the venue's hours: each block of the main sequence
+ * runs to the start of the next one, so pauses stay inside the length and nothing parallel is counted twice.
+ */
+export function dayTape(r: PlanResult): DayTape | undefined {
+  const { first, final } = r.dayRun;
+  const seq = (run: DayRun) => {
+    const main = run.blocks.filter((b) => b.kind !== "kids" && b.kind !== "weather");
+    if (!main.length) return main;
+    const o = main[0].actualStart;
+    return [...main].sort((a, b) => span(o, a.actualStart) - span(o, b.actualStart));
+  };
+  const blocks = seq(final);
+  if (!blocks.length) return undefined;
+  const origin = blocks[0].actualStart;
+  const m = final.metrics;
+  // Only breaks that happen at a moment of the day are cut into the tape; overtime is the overflow itself,
+  // and unpaid staff is a money problem, said on its own board.
+  const blockers = final.incidents.filter((i) => i.severity === "blocker" && i.kind !== "overtime" && i.kind !== "staffCost");
+  const parts = blocks.map((b, i) => ({
+    key: b.id,
+    label: b.title,
+    value: Math.max(1, i < blocks.length - 1 ? span(b.actualStart, blocks[i + 1].actualStart) : span(b.actualStart, b.actualEnd)),
+    hold: blockers.some((x) => b.actualStart <= x.at && x.at < b.actualEnd) || undefined,
+  }));
+  const limit = span(origin, m.plannedFinish);
+  const total = parts.reduce((s, p) => s + p.value, 0);
+  const spare = limit - total;
+  const firstBlocks = seq(first);
+  const firstTotal = firstBlocks.length ? span(firstBlocks[0].actualStart, first.metrics.actualFinish) : total;
+  const was = firstTotal !== total && first !== final ? firstTotal : undefined;
+  const marks = blockers.map((i) => ({ at: span(origin, i.at), label: i.title }));
+  const verdict =
+    spare < 0
+      ? `Ends at ${m.actualFinish}, ${-spare} min past closing`
+      : blockers.length
+        ? `Ends in time, but breaks at ${blockers[0].at}`
+        : spare === 0
+          ? `Ends at ${m.actualFinish}, the hour the venue must be empty`
+          : `Ends at ${m.actualFinish}, ${spare} min before the venue must be empty`;
+  return {
+    origin,
+    parts,
+    limit,
+    spare,
+    was,
+    wasLabel: was !== undefined ? `First run ended ${first.metrics.actualFinish}` : undefined,
+    marks,
+    verdict,
+    finish: m.actualFinish,
+    closes: m.plannedFinish,
+    breakAt: blockers[0]?.at,
+  };
+}
+
+/** The one line under the total: does the money add up, and does the day fit the venue. */
+export function sheetSay(r: PlanResult, tape: DayTape | undefined): { kind: "go" | "hold"; text: string } {
+  const sum = Math.round(r.budget.lines.reduce((s, l) => s + l.amount, 0) * 100) / 100;
+  const diff = Math.round((r.input.budget - sum) * 100) / 100;
+  const cur = r.input.currency;
+  const fmt = (n: number) => new Intl.NumberFormat("en-US", { style: "currency", currency: cur, maximumFractionDigits: 0 }).format(n);
+  const money =
+    diff === 0
+      ? "Every line adds up to your budget"
+      : diff > 0
+        ? `${fmt(diff)} of your budget is not assigned yet`
+        : `The lines run ${fmt(-diff)} over your budget`;
+  let day = "";
+  let dayOk = true;
+  const decisions = r.escalations.length;
+  const blockers = r.openIssues.filter((i) => i.severity === "blocker").length;
+  if (decisions) {
+    day = decisions === 1 ? "one decision is yours before the plan holds" : `${decisions} decisions are yours before the plan holds`;
+    dayOk = false;
+  } else if (blockers) {
+    day = blockers === 1 ? "one problem can still stop the day" : `${blockers} problems can still stop the day`;
+    dayOk = false;
+  } else if (tape) {
+    if (tape.spare < 0) {
+      day = `the day runs ${-tape.spare} minutes past the venue's ${tape.closes}`;
+      dayOk = false;
+    } else if (tape.breakAt) {
+      day = `the day still breaks at ${tape.breakAt}`;
+      dayOk = false;
+    } else if (tape.spare === 0) day = `the day is done by ${tape.closes}, when the venue must be empty`;
+    else day = `the day ends ${tape.spare} minutes before the venue must be empty`;
+  }
+  const ok = diff === 0 && dayOk;
+  const join = (diff === 0) === dayOk ? ", and " : ", but ";
+  return { kind: ok ? "go" : "hold", text: day ? `${money}${join}${day}.` : `${money}.` };
+}
+
 /** The block running at a clock time, by its planned times. */
 export function blockAt(run: DayRun, at: string): string | undefined {
   const b = run.blocks.find((x) => x.plannedStart <= at && at < x.plannedEnd);

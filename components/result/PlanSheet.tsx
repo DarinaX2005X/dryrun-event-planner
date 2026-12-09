@@ -1,14 +1,14 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { Button, Call, ModePlate, money } from "@/components/kit";
+import { Button, ModePlate, Page, money } from "@/components/kit";
 import type { Curveball } from "@/lib/agents/mastermind";
 import type { PlanResult } from "@/lib/domain";
 import { CURVEBALL_MENU } from "@/lib/curveballs";
 import { changeRequest, streamPlan } from "@/lib/client/api";
 import { formatDay } from "@/lib/tools/dates";
-import { BudgetPart, ChecklistPart, DayPart, RisksPart } from "./parts";
-import { changeSet, downloadIcs, eventName, shareUrl, type ChangeSet } from "./model";
+import { BudgetPart, ChecklistPart, ChecksPart, DayPart, DayTapePart, HoldPart } from "./parts";
+import { changeSet, dayTape, downloadIcs, eventName, sheetSay, shareUrl, type ChangeSet } from "./model";
 import "./result.css";
 
 export interface PlanSheetProps {
@@ -26,7 +26,13 @@ export interface PlanSheetProps {
   onRestore?: () => void;
 }
 
-/** The plan a person takes away: budget, the day, the checklist, risks, changes and exports. */
+const ITEM_WORD = { budget: "Budget", schedule: "The day", checklist: "Checklist" } as const;
+
+/**
+ * The plan a person takes away. The total and the day laid along the venue's hours lead;
+ * anything still waiting on the person or failing a check stands above the approved parts;
+ * then the budget, the day and the checklist as boards, and what was checked.
+ */
 export function PlanSheet({ result, before, onCurveball, changing, onRestore }: PlanSheetProps) {
   const own = !onCurveball;
   // Every version of the plan on this sheet, oldest first; the last one is shown.
@@ -61,9 +67,11 @@ export function PlanSheet({ result, before, onCurveball, changing, onRestore }: 
     h.scrollIntoView({ block: "start", behavior: still ? "auto" : "smooth" });
     h.focus({ preventScroll: true });
   }, [r]);
+
   const cur = r.input.currency;
-  const sum = r.budget.lines.reduce((s, l) => s + l.amount, 0);
-  const diff = Math.round((r.input.budget - sum) * 100) / 100;
+  const sum = Math.round(r.budget.lines.reduce((s, l) => s + l.amount, 0) * 100) / 100;
+  const tape = dayTape(r);
+  const say = sheetSay(r, tape);
 
   async function applyChange(ball: Curveball, label: string) {
     if (busy) return;
@@ -120,99 +128,39 @@ export function PlanSheet({ result, before, onCurveball, changing, onRestore }: 
     { k: "Guests", v: String(r.input.guests) },
     ...(r.input.city ? [{ k: "Where", v: r.input.city }] : []),
   ];
+  const held = r.escalations.length > 0 || r.openIssues.some((i) => i.severity === "blocker");
 
   return (
     <article className="rs" aria-labelledby="rs-title">
-      <header className="rs-head">
-        <div className="rs-head__name">
-          <h2 id="rs-title" className="rs-title display">
-            {name}
-          </h2>
-          <dl className="rs-head__facts">
-            {facts.map((f) => (
-              <div key={f.k}>
-                <dt>{f.k}</dt>
-                <dd>{f.v}</dd>
-              </div>
-            ))}
-          </dl>
-        </div>
-        <div className="rs-head__total">
-          <p className="rs-total display">{money(sum, cur)}</p>
-          <p className="rs-total__check">
-            <Call
-              kind={diff === 0 ? "go" : "hold"}
-              word={
-                diff === 0
-                  ? `Adds up to your ${money(r.input.budget, cur)} budget`
-                  : diff > 0
-                    ? `${money(diff, cur)} of your budget not assigned`
-                    : `${money(-diff, cur)} over your budget`
-              }
-            />
-          </p>
-        </div>
-        <div className="rs-actions" role="group" aria-label="Take the plan with you">
-          <Button variant="primary" onClick={() => downloadIcs(r)}>
-            Add to calendar
-          </Button>
-          <Button variant="secondary" onClick={copyLink} aria-live="polite">
-            {copied ? "Link copied" : "Copy link to this plan"}
-          </Button>
-          <Button variant="quiet" onClick={() => window.print()}>
-            Print the plan
-          </Button>
-          <ModePlate mode={r.mode} detail={r.mode === "live" ? undefined : "sums and the day by code"} />
-        </div>
-      </header>
-
-      <section className="rs-whatif" aria-labelledby="rs-whatif-h">
-        <h3 id="rs-whatif-h" className="rs-whatif__h">
-          If something changes
-        </h3>
-        <div className="rs-whatif__opts">
-          {CURVEBALL_MENU.map((c) => (
-            <Button
-              key={c.label}
-              variant="secondary"
-              pending={busy && (run?.label === c.label || (!own && changing))}
-              aria-disabled={busy || undefined}
-              onClick={() => applyChange(c.ball, c.label)}
-            >
-              {c.label}
-            </Button>
-          ))}
-        </div>
-        <p className="rs-whatif__status" aria-live="polite">
-          {run ? `${run.label}. ${run.line}` : error}
-        </p>
-      </section>
-
-      {r.escalations.length > 0 && (
-        <section className="rs-decide" aria-labelledby="rs-decide-h">
-          <h3 id="rs-decide-h" className="rs-h">
-            Needs your decision
-          </h3>
-          {r.escalations.map((e) => (
-            <div key={e.question} className="rs-decide__item">
-              <p className="rs-decide__q">{e.question}</p>
-              <p className="rs-decide__d">{e.detail}</p>
-              <div className="rs-whatif__opts">
-                {e.options.map((o) => (
-                  <Button
-                    key={o.label}
-                    variant="secondary"
-                    aria-disabled={busy || undefined}
-                    onClick={() => applyChange({ kind: "decision", label: o.label, patch: o.patch }, o.label)}
-                  >
-                    {o.label}
-                  </Button>
-                ))}
-              </div>
+      <header className="rs-top">
+        <h2 id="rs-title" className="rs-title display">
+          {name}
+        </h2>
+        <dl className="rs-facts">
+          {facts.map((f) => (
+            <div key={f.k}>
+              <dt>{f.k}</dt>
+              <dd>{f.v}</dd>
             </div>
           ))}
-        </section>
-      )}
+        </dl>
+        <p className="rs-total display">{money(sum, cur)}</p>
+        <p className={`rs-say rs-say--${say.kind}`}>{say.text}</p>
+        <div className="rs-actions" role="group" aria-label="Take the plan with you">
+          <Button variant="primary" onClick={() => downloadIcs(r)}>
+            Add to my calendar
+          </Button>
+          <Button variant="secondary" onClick={copyLink} aria-live="polite">
+            {copied ? "Link copied" : "Copy the plan link"}
+          </Button>
+          <Button variant="quiet" onClick={() => window.print()}>
+            Print
+          </Button>
+        </div>
+        <ModePlate mode={r.mode} detail="sums, dates and the day by code" />
+      </header>
+
+      {tape && <DayTapePart tape={tape} />}
 
       {change && (
         <section className="rs-diff" aria-labelledby="rs-diff-h">
@@ -232,13 +180,10 @@ export function PlanSheet({ result, before, onCurveball, changing, onRestore }: 
                 if (!list.length) return null;
                 return (
                   <div key={item} className="rs-diff__col">
-                    <h4 className="rs-sub">{item === "budget" ? "Budget" : item === "schedule" ? "The day" : "Checklist"}</h4>
+                    <h4 className="rs-sub">{ITEM_WORD[item]}</h4>
                     <ul>
                       {list.map((c) => (
                         <li key={c.text} className={`rs-diff__line rs-diff__line--${c.kind}`}>
-                          <span className="rs-diff__mark" aria-hidden="true">
-                            *
-                          </span>
                           {c.text}
                         </li>
                       ))}
@@ -253,17 +198,65 @@ export function PlanSheet({ result, before, onCurveball, changing, onRestore }: 
         </section>
       )}
 
-      <div className="rs-pages">
-        <div className="rs-pages__budget">
+      {held && (
+        <div className="rs-open">
+          {r.escalations.map((e) => (
+            <Page key={e.question} title={e.question} state="yours" owner="mastermind" className="rs-decide">
+              <p className="rs-decide__d">{e.detail}</p>
+              <div className="rs-opts">
+                {e.options.map((o) => (
+                  <Button
+                    key={o.label}
+                    variant="secondary"
+                    pending={busy && run?.label === o.label}
+                    aria-disabled={busy || undefined}
+                    onClick={() => applyChange({ kind: "decision", label: o.label, patch: o.patch }, o.label)}
+                  >
+                    {o.label}
+                  </Button>
+                ))}
+              </div>
+            </Page>
+          ))}
+          <HoldPart r={r} />
+        </div>
+      )}
+
+      <section className="rs-whatif" aria-labelledby="rs-whatif-h">
+        <h3 id="rs-whatif-h" className="rs-whatif__h">
+          Rehearse a change
+        </h3>
+        <div className="rs-opts">
+          {CURVEBALL_MENU.map((c) => (
+            <Button
+              key={c.label}
+              variant="secondary"
+              pending={busy && (run?.label === c.label || (!own && changing))}
+              aria-disabled={busy || undefined}
+              onClick={() => applyChange(c.ball, c.label)}
+            >
+              {c.label}
+            </Button>
+          ))}
+        </div>
+        <p className="rs-whatif__status" aria-live="polite">
+          {run ? `${run.label}. ${run.line}` : error}
+        </p>
+      </section>
+
+      <div className="rs-boards">
+        <div className="rs-boards__budget">
           <BudgetPart r={r} change={change} />
         </div>
-        <div className="rs-pages__check">
+        <div className="rs-boards__side">
+          <DayPart r={r} change={change} />
+        </div>
+        <div className="rs-boards__check">
           <ChecklistPart r={r} change={change} />
         </div>
       </div>
 
-      <DayPart r={r} change={change} />
-      <RisksPart r={r} />
+      <ChecksPart r={r} />
     </article>
   );
 }

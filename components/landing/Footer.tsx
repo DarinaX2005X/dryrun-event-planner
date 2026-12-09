@@ -4,13 +4,11 @@ import { sampleHref } from "./story";
 
 const REPO = "https://github.com/DarinaX2005X/dryrun-event-planner";
 
-/** The stage after the show: the ghost light left on, and the links. */
+/** The foot of the bench: the mark large on the same mat, the name and the links. */
 export function Footer({ sampleId }: { sampleId: string }) {
   return (
     <footer className="lp-foot">
-      <div className="lp-foot__lamp" aria-hidden="true">
-        <Mark />
-      </div>
+      <Mark className="lp-foot__mark" />
       <div className="lp-foot__body">
         <p className="lp-foot__line">
           <span className="brand__word">Dry Run</span>

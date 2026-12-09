@@ -1,21 +1,28 @@
 "use client";
 
-import { AGENT, AgentSign, Call, Ledger, Page, PlanLine, TaskItem, money, type LedgerLine, type PageState } from "@/components/kit";
-import type { BudgetDraft, ChecklistDraft, Draft, Issue, ItemId, ItemState, ScheduleDraft, WorkItem } from "@/lib/domain";
+import { AGENT, AgentSign, Call, Ledger, Page, PlanLine, TaskItem, money, type LedgerLine, type LineCheck, type PageState } from "@/components/kit";
+import type { BudgetDraft, ChecklistDraft, Draft, Escalation, Issue, ItemId, ItemState, PlanContext, ScheduleDraft, WorkItem } from "@/lib/domain";
 import type { RunState } from "@/lib/client/runState";
-import { daysBetween, formatDay } from "@/lib/tools/dates";
+import { daysBetween, formatDay, toMinutes } from "@/lib/tools/dates";
 
 const PAGE_STATE: Record<ItemState, PageState> = {
   queued: "queued",
   in_progress: "drafting",
   in_review: "standby",
   sent_back: "hold",
-  escalated: "hold",
+  escalated: "yours",
   approved: "go",
   unchanged: "go",
 };
 
 export const PART_NAME: Record<ItemId, string> = { budget: "Budget", schedule: "The day", checklist: "Checklist" };
+
+/** What each part will hold, said on the empty board before the run. */
+export const PART_PROMISE: Record<ItemId, string> = {
+  budget: "Every line of spending, added up against your budget.",
+  schedule: "The day block by block, run minute by minute against the hour the venue closes.",
+  checklist: "What to book and by when, counted back from the date.",
+};
 
 /** Words for how far a date is from today. */
 export function fromToday(today: string, due: string): string {
@@ -36,34 +43,62 @@ function lastIssues(run: RunState, id: ItemId, round: number): Issue[] {
   return [];
 }
 
-function callWord(state: ItemState, round: number): string | undefined {
-  if (state === "escalated") return "Your decision";
-  if ((state === "approved" || state === "unchanged") && round > 1) return `Approved after ${round - 1} return${round > 2 ? "s" : ""}`;
+function callWord(state: PageState, round: number): string | undefined {
+  if (state === "yours") return "Needs your decision";
+  if (state === "go" && round > 1) return `Approved after ${round - 1} return${round > 2 ? "s" : ""}`;
   return undefined;
+}
+
+/** Minutes from one clock time to a later one, across midnight if needed. */
+function span(from: string, to: string): number {
+  const d = toMinutes(to) - toMinutes(from);
+  return d < 0 ? d + 1440 : d;
+}
+
+/**
+ * How much of its limit a part uses, from the real numbers, for the length of the tape on its board:
+ * the budget's lines against the budget, the day's run against the hour the venue must be empty,
+ * the last deadline of the checklist against the days left to the event.
+ */
+function fillOf(draft: Draft | undefined, run: RunState, budget: number, ctx: PlanContext): number | undefined {
+  if (!draft) return undefined;
+  if (draft.kind === "budget") return budget > 0 ? draft.total / budget : undefined;
+  if (draft.kind === "schedule") {
+    const day = run.dayRuns[run.dayRuns.length - 1];
+    const startAt = day?.blocks[0]?.actualStart;
+    if (!day || !startAt) return undefined;
+    const hours = span(startAt, day.metrics.plannedFinish);
+    return hours > 0 ? span(startAt, day.metrics.actualFinish) / hours : undefined;
+  }
+  const last = draft.tasks.reduce((m, t) => Math.max(m, daysBetween(ctx.today, t.due)), 0);
+  return ctx.daysLeft > 0 ? last / ctx.daysLeft : undefined;
 }
 
 export function PartPage({
   item,
   run,
   first,
-  today,
+  context,
   budget,
   currency,
+  guests,
   compact,
 }: {
   item: WorkItem;
   run: RunState;
   first?: Draft;
-  today: string;
+  context: PlanContext;
   budget: number;
   currency: string;
+  guests: number;
   compact?: boolean;
 }) {
   const st = run.states[item.id] ?? { state: "queued" as ItemState, round: 0 };
   const draft = run.drafts[item.id];
   const round = Math.max(draft?.round ?? 1, 1);
-  const pageState = PAGE_STATE[st.state];
-  const held = st.state === "sent_back" || st.state === "escalated";
+  const asks = run.result ? [] : run.escalations.filter((e) => e.itemId === item.id);
+  const pageState: PageState = asks.length ? "yours" : PAGE_STATE[st.state];
+  const held = st.state === "sent_back";
   const done = st.state === "approved" || st.state === "unchanged";
   // The return stays on the revised page: what was sent back, with its numbers, and that it is now fixed.
   const returned = held ? lastIssues(run, item.id, st.round) : round > 1 ? lastIssues(run, item.id, round - 1).filter((i) => i.severity === "blocker") : [];
@@ -71,6 +106,10 @@ export function PartPage({
   const risks = done ? lastIssues(run, item.id, st.round).filter((i) => i.severity === "warning") : [];
   const blockers = returned.filter((i) => i.severity === "blocker").length;
   const old = round > 1 ? first : undefined;
+  // A held figure opens inside its own line as a small tape: your figure against the least that holds.
+  const lineChecks = held && !compact && draft?.draft.kind === "budget" ? checksOnLines(returned, draft.draft, context, guests, currency, st.round) : {};
+  const onLines = new Set(Object.values(lineChecks).map((c) => c.checkId));
+  const inHeld = returned.filter((i) => !onLines.has(i.checkId));
 
   return (
     <Page
@@ -78,16 +117,20 @@ export function PartPage({
       title={PART_NAME[item.id]}
       round={round}
       state={pageState}
-      owner={st.state === "in_review" || st.state === "sent_back" ? "devil" : "workhorse"}
-      callWord={callWord(st.state, round)}
+      owner={st.state === "in_review" || st.state === "sent_back" || st.state === "escalated" ? "devil" : "workhorse"}
+      callWord={callWord(pageState, round)}
       arrive={round > 1 && st.state === "in_progress"}
       headingLevel={3}
+      fill={pageState === "yours" ? undefined : fillOf(draft?.draft, run, budget, context)}
     >
+      {asks.map((e) => (
+        <Ask key={e.question} ask={e} compact={compact} />
+      ))}
       {draft ? (
         <>
-          {returned.length > 0 && !compact && (
+          {inHeld.length > 0 && !compact && (
             <Held
-              issues={returned}
+              issues={inHeld}
               round={returnedRound}
               kind={held ? "hold" : done ? "go" : "standby"}
               word={
@@ -95,14 +138,24 @@ export function PartPage({
               }
             />
           )}
+          {held && onLines.size > 0 && !compact && <Call kind="hold" word={`Sent back after check ${returnedRound}`} />}
           {draft.draft.kind === "budget" && (
-            <BudgetBody draft={draft.draft} old={old as BudgetDraft | undefined} budget={budget} currency={currency} compact={compact} />
+            <BudgetBody
+              draft={draft.draft}
+              old={old as BudgetDraft | undefined}
+              budget={budget}
+              currency={currency}
+              compact={compact}
+              checks={lineChecks}
+            />
           )}
           {draft.draft.kind === "schedule" && <ScheduleBody draft={draft.draft} old={old as ScheduleDraft | undefined} compact={compact} />}
-          {draft.draft.kind === "checklist" && <ChecklistBody draft={draft.draft} old={old as ChecklistDraft | undefined} today={today} compact={compact} />}
+          {draft.draft.kind === "checklist" && (
+            <ChecklistBody draft={draft.draft} old={old as ChecklistDraft | undefined} today={context.today} compact={compact} />
+          )}
           {risks.length > 0 && !compact && <Held issues={risks} round={st.round} kind="standby" word="Risks to watch" />}
           {compact && (returned.length > 0 || risks.length > 0) && (
-            <p className="ws-more">
+            <p className={`ws-more${held ? " ws-more--hold" : ""}`}>
               {held
                 ? `Sent back: ${returned[0].title}`
                 : blockers
@@ -122,14 +175,39 @@ export function PartPage({
   );
 }
 
-/** Devil's Advocate's check, opened inside the page under the lines it is about. */
+/** Before a run, and while Mastermind reads the brief: the three parts as empty boards, saying what each will hold. */
+export function WaitingPage({ id }: { id: ItemId }) {
+  return (
+    <Page title={PART_NAME[id]} state="queued">
+      <p className="ws-pagetext ws-pagetext--quiet">{PART_PROMISE[id]}</p>
+    </Page>
+  );
+}
+
+/** A question the agents cannot settle: it stands on the part's board until the plan is finished and offers it. */
+function Ask({ ask, compact }: { ask: Escalation; compact?: boolean }) {
+  return (
+    <div className="ws-ask">
+      <p className="ws-ask__q">{ask.question}</p>
+      {!compact && <p className="ws-ask__detail">{ask.detail}</p>}
+      <ul className="ws-ask__opts" aria-label="Your options">
+        {ask.options.map((o) => (
+          <li key={o.label}>{o.label}</li>
+        ))}
+      </ul>
+      <p className="ws-ask__when">You pick one when the plan is finished, and the agents re-plan with it.</p>
+    </div>
+  );
+}
+
+/** Devil's Advocate's check, opened inside the page above the lines it is about. */
 function Held({ issues, round, kind, word }: { issues: Issue[]; round: number; kind: "hold" | "go" | "standby"; word: string }) {
   return (
-    <div className="ws-held">
+    <div className={`ws-held ws-held--${kind}`}>
       <Call kind={kind} word={word} />
       {issues.map((i) => (
         <div className="ws-held__item" key={i.checkId + i.title}>
-          <p className={`ws-held__title${i.severity === "warning" ? " ws-held__title--warn" : kind === "go" ? " ws-held__title--fixed" : ""}`}>{i.title}</p>
+          <p className="ws-held__title">{i.title}</p>
           <p className="pline__evidence">{i.evidence}</p>
           <p className="pline__fix">{i.fix}</p>
         </div>
@@ -142,7 +220,38 @@ function Held({ issues, round, kind, word }: { issues: Issue[]; round: number; k
   );
 }
 
-function BudgetBody({ draft, old, budget, currency, compact }: { draft: BudgetDraft; old?: BudgetDraft; budget: number; currency: string; compact?: boolean }) {
+type PlacedCheck = LineCheck & { checkId: string };
+
+/** Checks that measure one line's figure per guest get placed on that line, with the scale they were judged on. */
+function checksOnLines(issues: Issue[], draft: BudgetDraft, ctx: PlanContext, guests: number, currency: string, round: number): Record<string, PlacedCheck> {
+  const out: Record<string, PlacedCheck> = {};
+  const perGuest = (n: number) =>
+    `${new Intl.NumberFormat("en-US", { style: "currency", currency, maximumFractionDigits: 0, notation: n >= 100000 ? "compact" : "standard" }).format(n)} a guest`;
+  for (const i of issues) {
+    const category = i.checkId === "budget.cateringFloor" ? "catering" : i.checkId === "budget.venueFloor" ? "venue" : undefined;
+    const need = category === "catering" ? ctx.cateringBand.min : category === "venue" ? ctx.venueMinPerGuest : 0;
+    const line = category && draft.lines.find((l) => l.category === category);
+    if (!line || !need || guests <= 0 || out[line.category]) continue;
+    out[line.category] = { checkId: i.checkId, mine: line.amount / guests, need, format: perGuest, evidence: i.evidence, fix: i.fix, round };
+  }
+  return out;
+}
+
+function BudgetBody({
+  draft,
+  old,
+  budget,
+  currency,
+  compact,
+  checks,
+}: {
+  draft: BudgetDraft;
+  old?: BudgetDraft;
+  budget: number;
+  currency: string;
+  compact?: boolean;
+  checks: Record<string, LineCheck>;
+}) {
   const before = new Map(old?.lines.map((l) => [l.category, l.amount]));
   const lines: LedgerLine[] = draft.lines.map((l) => {
     const was = before.get(l.category);
@@ -152,9 +261,10 @@ function BudgetBody({ draft, old, budget, currency, compact }: { draft: BudgetDr
       detail: compact ? undefined : l.note || undefined,
       amount: l.amount,
       was: old && was !== l.amount ? (was ?? 0) : undefined,
+      check: checks[l.category],
     };
   });
-  if (!compact) return <Ledger lines={lines} budget={budget} currency={currency} />;
+  if (!compact) return <Ledger lines={lines} budget={budget} currency={currency} caption="Budget lines" />;
   const changed = lines.filter((l) => l.was !== undefined);
   const few = (changed.length ? changed : lines).slice(0, 3);
   const rest = draft.lines.length - few.length;

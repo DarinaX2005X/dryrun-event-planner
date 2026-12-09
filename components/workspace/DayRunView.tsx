@@ -1,9 +1,20 @@
 "use client";
 
-import { useEffect, useState } from "react";
-import { Call, RunSheet, type RunRow } from "@/components/kit";
+import { useEffect, useState, type ReactNode } from "react";
+import { Call, Measure, RunSheet, type MeasurePart, type RunRow } from "@/components/kit";
 import type { DayIncident, DayRun, Staffing } from "@/lib/domain";
 import { toMinutes } from "@/lib/tools/dates";
+
+/** Minutes from one clock time to a later one, across midnight if needed. */
+function span(from: string, to: string): number {
+  const d = toMinutes(to) - toMinutes(from);
+  return d < 0 ? d + 1440 : d;
+}
+
+function clockAfter(origin: string, minutes: number): string {
+  const t = (((toMinutes(origin) + minutes) % 1440) + 1440) % 1440;
+  return `${String(Math.floor(t / 60)).padStart(2, "0")}:${String(t % 60).padStart(2, "0")}`;
+}
 
 /** Minutes from the start of the day, carrying past midnight ("00:09" after "23:50"). */
 function clock(day: DayRun) {
@@ -56,6 +67,39 @@ function rowsFor(day: DayRun, withHolds: boolean, before?: DayRun): RunRow[] {
   });
 }
 
+/**
+ * The day laid along the tape against the hour the venue must be empty. Each block of the main sequence
+ * runs to the start of the next one, so pauses stay inside the length and nothing parallel is counted twice.
+ */
+function tapeOf(day: DayRun) {
+  const main = day.blocks.filter((b) => b.kind !== "kids" && b.kind !== "weather");
+  if (!main.length) return undefined;
+  const origin = main[0].actualStart;
+  const blocks = [...main].sort((a, b) => span(origin, a.actualStart) - span(origin, b.actualStart));
+  const blockers = day.incidents.filter((i) => i.severity === "blocker" && i.kind !== "overtime");
+  const parts: MeasurePart[] = blocks.map((b, i) => ({
+    key: b.id,
+    label: b.title,
+    value: Math.max(1, i < blocks.length - 1 ? span(b.actualStart, blocks[i + 1].actualStart) : span(b.actualStart, b.actualEnd)),
+    hold: blockers.some((x) => b.actualStart <= x.at && x.at < b.actualEnd) || undefined,
+  }));
+  const limit = span(origin, day.metrics.plannedFinish);
+  const total = parts.reduce((s, p) => s + p.value, 0);
+  return { origin, parts, limit, total, spare: limit - total, marks: blockers.map((i) => ({ at: span(origin, i.at), label: i.title })), blockers };
+}
+
+/** The parts of the tape up to a minute of the day: the blade is pulled as far as the run has got. */
+function cut(parts: MeasurePart[], upTo: number): MeasurePart[] {
+  const out: MeasurePart[] = [];
+  let start = 0;
+  for (const p of parts) {
+    if (start >= upTo) break;
+    out.push({ ...p, value: Math.min(p.value, upTo - start), hold: undefined });
+    start += p.value;
+  }
+  return out.length ? out : [{ ...parts[0], value: 1, hold: undefined }];
+}
+
 const STAFF: { key: keyof Pick<Staffing, "bartenders" | "checkin" | "servers" | "buffetLines">; label: string }[] = [
   { key: "bartenders", label: "Bartenders" },
   { key: "checkin", label: "Check-in desks" },
@@ -75,17 +119,32 @@ function useReducedMotion() {
   return reduce;
 }
 
+function useNarrow() {
+  const [narrow, setNarrow] = useState(false);
+  useEffect(() => {
+    const mq = window.matchMedia("(max-width: 760px)");
+    const on = () => setNarrow(mq.matches);
+    on();
+    mq.addEventListener("change", on);
+    return () => mq.removeEventListener("change", on);
+  }, []);
+  return narrow;
+}
+
 /**
- * Run the day: the first run walks hour by hour and stops on the row where the day breaks (Hold),
- * the fixed run under it shows what changed. A day that holds runs to the end and says what was checked.
+ * Run the day: the tape is pulled along the day as the run walks it block by block and stops on the block
+ * where the day breaks (Hold). When a fix comes back, the tape shows the fixed day with the first run's end
+ * left as a pencil line, and the second run sheet under it shows what moved. A day that holds runs to the end
+ * and says what was checked.
  */
-export function DayRunView({ runs, fixer, finished }: { runs: DayRun[]; fixer: string[]; finished: boolean }) {
+export function DayRunView({ runs, fixer, finished, big }: { runs: DayRun[]; fixer: string[]; finished: boolean; big?: boolean }) {
   const first = runs[0];
   const last = runs.length > 1 ? runs[runs.length - 1] : undefined;
   const firstRows = rowsFor(first, true);
   const holdIndex = firstRows.findIndex((r) => r.hold);
   const target = holdIndex >= 0 ? holdIndex : firstRows.length - 1;
   const reduce = useReducedMotion();
+  const narrow = useNarrow();
   const [step, setStep] = useState(0);
   useEffect(() => {
     if (reduce) return;
@@ -101,8 +160,48 @@ export function DayRunView({ runs, fixer, finished }: { runs: DayRun[]; fixer: s
   const holdAt = blockers[0]?.at;
   const m = (last ?? first).metrics;
 
+  // The tape: the first run as far as it has got; once a fix is back, the fixed day with the first end in pencil.
+  const firstTape = tapeOf(first);
+  const shown = last && arrived ? tapeOf(last) : firstTape;
+  const hero = big && !narrow;
+  let tape: ReactNode = null;
+  if (firstTape && shown) {
+    const walking = !arrived && shown === firstTape;
+    const reached = walking ? span(firstTape.origin, firstRows[at]?.end ?? firstRows[at]?.start ?? firstTape.origin) : shown.total;
+    const fixedTape = shown !== firstTape;
+    const verdict = walking
+      ? `Running ${firstRows[at]?.start ?? ""}`
+      : shown.spare < 0
+        ? `Ends at ${clockAfter(shown.origin, shown.total)}, ${-shown.spare} min past closing`
+        : shown.blockers.length
+          ? `Ends in time, but breaks at ${shown.blockers[0].at}`
+          : shown.spare === 0
+            ? `Ends at ${clockAfter(shown.origin, shown.total)}, the hour the venue must be empty`
+            : `Ends at ${clockAfter(shown.origin, shown.total)}, ${shown.spare} min before the venue must be empty`;
+    tape = (
+      <div className={`ws-daytape${hero ? " ws-daytape--hero" : ""}${shown.spare === 0 || walking ? " ws-daytape--flush" : ""}`}>
+        <Measure
+          size={hero ? "hero" : "row"}
+          housing={hero}
+          caption={fixedTape ? `Run ${last?.round} of the day, after the fix` : "The day by the clock, as the first run lives it"}
+          parts={walking ? cut(shown.parts, Math.max(reached, 1)) : shown.parts}
+          limit={shown.limit}
+          limitLabel={`Venue until ${clockAfter(shown.origin, shown.limit)}`}
+          format={(n) => `${Math.round(Math.abs(n))} min`}
+          scaleFormat={(n) => clockAfter(shown.origin, n)}
+          step={15}
+          majorEvery={4}
+          was={fixedTape && firstTape.total !== shown.total ? firstTape.total : undefined}
+          wasLabel={fixedTape && firstTape.total !== shown.total ? `First run ended ${clockAfter(firstTape.origin, firstTape.total)}` : undefined}
+          marks={walking ? [] : shown.marks}
+          verdict={verdict}
+        />
+      </div>
+    );
+  }
+
   return (
-    <section className="ws-day" aria-labelledby="day-title">
+    <section className={`ws-day${big ? " ws-day--big" : ""}`} aria-labelledby="day-title">
       <div className="ws-day__head">
         <h2 className="ws-day__title display" id="day-title">
           Run the day
@@ -115,6 +214,8 @@ export function DayRunView({ runs, fixer, finished }: { runs: DayRun[]; fixer: s
           <Call kind="go" word="The day ran with no stops" />
         )}
       </div>
+
+      {tape}
 
       <div className="ws-day__grid">
         <div className="ws-day__runs">
@@ -129,13 +230,13 @@ export function DayRunView({ runs, fixer, finished }: { runs: DayRun[]; fixer: s
 
         <div className="ws-day__side" aria-live="polite">
           {arrived && breaks && (
-            <div>
-              <h3 className="ws-h2">Where the day breaks</h3>
+            <div className="ws-day__group">
+              <h3 className="ws-h3">Where the day breaks</h3>
               <ol>
                 {blockers.map((i) => (
                   <li className="ws-incident" key={i.id}>
                     <Call kind="hold" word={i.title} />
-                    <p className="note__evidence">{i.evidence}</p>
+                    <p className="ws-incident__evidence">{i.evidence}</p>
                     <p className="ws-incident__fix">{i.fix}</p>
                   </li>
                 ))}
@@ -144,8 +245,8 @@ export function DayRunView({ runs, fixer, finished }: { runs: DayRun[]; fixer: s
           )}
 
           {arrived && last && (
-            <div>
-              <h3 className="ws-h2">How it was fixed</h3>
+            <div className="ws-day__group">
+              <h3 className="ws-h3">How it was fixed</h3>
               {fixer.map((t) => (
                 <p className="ws-norm" key={t}>
                   {t}
@@ -175,8 +276,8 @@ export function DayRunView({ runs, fixer, finished }: { runs: DayRun[]; fixer: s
           )}
 
           {arrived && !breaks && (
-            <div>
-              <h3 className="ws-h2">What the run checked</h3>
+            <div className="ws-day__group">
+              <h3 className="ws-h3">What the run checked</h3>
               <div className="ws-facts-list" role="table" aria-label="What the run checked">
                 <Fact label="Most guests on site at once" value={`${m.peakOnSite}`} />
                 <Fact label="Longest wait at the bar" value={m.peakBarWait ? `${m.peakBarWait} min at ${m.peakBarWaitAt}` : "No line"} />
@@ -187,9 +288,24 @@ export function DayRunView({ runs, fixer, finished }: { runs: DayRun[]; fixer: s
             </div>
           )}
 
+          {arrived && warnings.length > 0 && (
+            <div className="ws-day__group">
+              <h3 className="ws-h3">Risks to watch on the day</h3>
+              <ol>
+                {warnings.map((i) => (
+                  <li className="ws-incident" key={i.id}>
+                    <Call kind="standby" word={i.title} />
+                    <p className="ws-incident__evidence">{i.evidence}</p>
+                    <p className="ws-incident__fix">{i.fix}</p>
+                  </li>
+                ))}
+              </ol>
+            </div>
+          )}
+
           {arrived && !breaks && first.norms.length > 0 && (
-            <div>
-              <h3 className="ws-h2">Why it holds</h3>
+            <div className="ws-day__group">
+              <h3 className="ws-h3">Why it holds</h3>
               <ul>
                 {first.norms.slice(0, 5).map((n) => (
                   <li className="ws-incident" key={n.label}>
@@ -200,21 +316,6 @@ export function DayRunView({ runs, fixer, finished }: { runs: DayRun[]; fixer: s
                   </li>
                 ))}
               </ul>
-            </div>
-          )}
-
-          {arrived && warnings.length > 0 && (
-            <div>
-              <h3 className="ws-h2">Risks to watch on the day</h3>
-              <ol>
-                {warnings.map((i) => (
-                  <li className="ws-incident" key={i.id}>
-                    <Call kind="standby" word={i.title} />
-                    <p className="note__evidence">{i.evidence}</p>
-                    <p className="ws-incident__fix">{i.fix}</p>
-                  </li>
-                ))}
-              </ol>
             </div>
           )}
         </div>
