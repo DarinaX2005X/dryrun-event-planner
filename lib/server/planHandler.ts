@@ -4,15 +4,17 @@ import { applyCurveball } from "../curveballs";
 import { affectedItems } from "../agents/mastermind";
 import { runPipeline, type AgentModel } from "../agents/orchestrator";
 import { todayIso } from "../tools/dates";
-import { LruCache, RateLimiter, clientKey, sha256 } from "./guards";
+import { LruCache, RateLimiter, clientKey, readBodyLimited, sha256 } from "./guards";
 
 export interface HandlerDeps {
   model?: AgentModel;
   limiter: RateLimiter;
   cache: LruCache<TraceEvent[]>;
+  /** Global spend guard, consumed only right before a real model run. */
+  liveBudget?: RateLimiter;
   now?: () => Date;
-  /** Milliseconds between streamed events. */
-  pace?: number;
+  /** Milliseconds between streamed events when the rules engine runs (it is instant otherwise). */
+  offlinePace?: number;
 }
 
 const MAX_BODY = 64 * 1024;
@@ -33,8 +35,8 @@ export async function handlePlan(req: Request, deps: HandlerDeps): Promise<Respo
   if (!(req.headers.get("content-type") ?? "").includes("application/json")) {
     return json(415, { error: "Send the brief as JSON." });
   }
-  const raw = await req.text();
-  if (raw.length > MAX_BODY) return json(413, { error: "The request is too large." });
+  const raw = await readBodyLimited(req, MAX_BODY);
+  if (raw === null) return json(413, { error: "The request is too large." });
 
   let body: unknown;
   try {
@@ -63,7 +65,10 @@ export async function handlePlan(req: Request, deps: HandlerDeps): Promise<Respo
 
   const key = await sha256(JSON.stringify({ today, mode: deps.model?.name ?? "offline", body: parsed.data }));
   const cached = deps.cache.get(key);
-  const pace = deps.pace ?? 0;
+  // The hourly live budget is spent only on a real model run: never on rejected, invalid or cached requests.
+  const model = !cached && deps.model && (!deps.liveBudget || deps.liveBudget.check("global") === 0) ? deps.model : undefined;
+  const pace = model ? 0 : (deps.offlinePace ?? 0);
+  const cacheable = Boolean(model) === Boolean(deps.model);
 
   const encoder = new TextEncoder();
   const stream = new ReadableStream<Uint8Array>({
@@ -79,7 +84,7 @@ export async function handlePlan(req: Request, deps: HandlerDeps): Promise<Respo
           const trace: TraceEvent[] = [];
           for await (const ev of runPipeline(input, {
             today,
-            model: deps.model,
+            model,
             previous: parsed.data.previous,
             dirty,
             changeNote,
@@ -88,7 +93,7 @@ export async function handlePlan(req: Request, deps: HandlerDeps): Promise<Respo
             trace.push(ev);
             send(ev);
           }
-          deps.cache.set(key, trace);
+          if (cacheable) deps.cache.set(key, trace);
         }
       } catch {
         send({ t: "error", message: "The planning run stopped unexpectedly. Your brief is still in the form; run it again." });

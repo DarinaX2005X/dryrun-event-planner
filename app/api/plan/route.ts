@@ -16,9 +16,8 @@ const config = llmConfigFromEnv();
 const model = config ? createOpenRouterModel(config) : undefined;
 
 export async function POST(req: Request) {
-  // Offline runs are instant, so they are paced for people to follow; live runs are paced by the model.
-  const useModel = model && liveBudget.check("global") === 0 ? model : undefined;
-  return handlePlan(req, { model: useModel, limiter, cache, pace: useModel ? 0 : 420 });
+  // Rules-engine runs are instant, so they are paced for people to follow; live runs are paced by the model.
+  return handlePlan(req, { model, limiter, cache, liveBudget, offlinePace: 420 });
 }
 
 export async function GET() {
