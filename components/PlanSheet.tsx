@@ -63,12 +63,44 @@ export function PlanSheet({ run, previous, onCurveball, onShare, shareNote, busy
 
   const changes = useMemo(() => (r && previous ? diffPlans(previous, r, r.input.currency) : []), [r, previous]);
 
+  const reading = run.brief ? (
+    <details className="reading" open>
+      <summary>How Mastermind read your brief</summary>
+      <dl>
+        {run.brief.decisions.map((d) => (
+          <div key={d.id}>
+            <dt>{d.topic}</dt>
+            <dd>{d.text}</dd>
+          </div>
+        ))}
+      </dl>
+    </details>
+  ) : null;
+
   if (!r) {
+    const latest = [...run.lines].reverse().find((l) => l.verdict && l.verdict.outcome !== "approved");
     return (
       <section className="sheet sheet-empty" aria-labelledby="sheet-title">
         <div className="clip" aria-hidden="true" />
         <h2 id="sheet-title">The plan</h2>
-        <p>{run.status === "error" ? run.error : "The plan lands here once Devil's Advocate has checked every piece."}</p>
+        <p className="sheet-wait">{run.status === "error" ? run.error : "The plan lands here once Devil's Advocate has checked every piece."}</p>
+        {reading}
+        {latest?.verdict ? (
+          <div className="redpen">
+            <p className="redpen-head">
+              Devil&apos;s Advocate, round {latest.round}: {latest.text}
+            </p>
+            <ul>
+              {latest.verdict.issues
+                .filter((i) => i.severity === "blocker")
+                .map((i, n) => (
+                  <li key={n}>
+                    <strong>{i.title}.</strong> {i.evidence}
+                  </li>
+                ))}
+            </ul>
+          </div>
+        ) : null}
       </section>
     );
   }
@@ -150,6 +182,8 @@ export function PlanSheet({ run, previous, onCurveball, onShare, shareNote, busy
           </ul>
         </section>
       ) : null}
+
+      {reading}
 
       <div className="sheet-tools">
         <label className="check check-marks">

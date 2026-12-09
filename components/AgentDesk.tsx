@@ -1,5 +1,6 @@
 "use client";
 
+import { useEffect, useRef } from "react";
 import type { ItemState, WorkItem } from "@/lib/domain";
 import type { RunState } from "@/lib/client/runState";
 import { AgentMark, AGENT_NAME } from "./AgentMark";
@@ -58,10 +59,19 @@ function ItemRow({ item, state, round, sentBack }: { item: WorkItem; state: Item
 
 export function AgentDesk({ run }: { run: RunState }) {
   const brief = run.brief;
+  const deskRef = useRef<HTMLElement>(null);
+  const count = run.lines.length;
+  // Keep the newest message in view while the agents talk, unless the reader scrolled up.
+  useEffect(() => {
+    const el = deskRef.current;
+    if (!el || count === 0) return;
+    const nearBottom = el.scrollHeight - el.scrollTop - el.clientHeight < 240;
+    if (nearBottom) el.scrollTop = el.scrollHeight;
+  }, [count]);
   const sentBack = (id: string) => run.lines.filter((l) => l.verdict?.itemId === id && l.verdict.outcome === "sent_back").length;
 
   return (
-    <aside className="desk" aria-labelledby="desk-title">
+    <aside ref={deskRef} className="desk" aria-labelledby="desk-title">
       <h2 id="desk-title">The agents at work</h2>
 
       {brief ? (
@@ -75,17 +85,6 @@ export function AgentDesk({ run }: { run: RunState }) {
               <ItemRow key={item.id} item={item} state={run.states[item.id]?.state ?? item.state} round={run.states[item.id]?.round ?? 0} sentBack={sentBack(item.id)} />
             ))}
           </ul>
-          <details className="decisions" open>
-            <summary>How Mastermind read your brief</summary>
-            <dl>
-              {brief.decisions.map((d) => (
-                <div key={d.id}>
-                  <dt>{d.topic}</dt>
-                  <dd>{d.text}</dd>
-                </div>
-              ))}
-            </dl>
-          </details>
         </section>
       ) : (
         <p className="desk-wait">{run.status === "error" ? run.error : "Mastermind is reading the brief."}</p>

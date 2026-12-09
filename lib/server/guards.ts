@@ -61,18 +61,26 @@ export async function sha256(text: string): Promise<string> {
 }
 
 /**
- * Client identity for rate limiting. The leftmost X-Forwarded-For entry is set
- * by the client and can be spoofed, so it is never used: on Vercel the edge
- * sets x-vercel-forwarded-for and x-real-ip; elsewhere the rightmost entry is
- * the one appended by the nearest proxy.
+ * Client identity for rate limiting. Forwarding headers are only believed when
+ * a known proxy sets them: on Vercel (VERCEL is set) the edge writes
+ * x-vercel-forwarded-for; behind another proxy such as Cloud Run, set
+ * TRUSTED_PROXY=1 to use x-real-ip or the rightmost X-Forwarded-For entry.
+ * The leftmost X-Forwarded-For entry is client-controlled and never used.
+ * Without a trusted proxy every caller shares one bucket, so spoofed headers
+ * cannot buy extra requests.
  */
-export function clientKey(headers: Headers): string {
-  const vercel = headers.get("x-vercel-forwarded-for")?.split(",")[0]?.trim();
-  if (vercel) return vercel;
-  const real = headers.get("x-real-ip")?.trim();
-  if (real) return real;
-  const chain = headers.get("x-forwarded-for")?.split(",").map((s) => s.trim()).filter(Boolean) ?? [];
-  return chain[chain.length - 1] ?? "local";
+export function clientKey(headers: Headers, env: Record<string, string | undefined> = process.env): string {
+  if (env.VERCEL) {
+    const vercel = headers.get("x-vercel-forwarded-for")?.split(",")[0]?.trim();
+    if (vercel) return vercel;
+  }
+  if (env.TRUSTED_PROXY === "1") {
+    const real = headers.get("x-real-ip")?.trim();
+    if (real) return real;
+    const chain = headers.get("x-forwarded-for")?.split(",").map((s) => s.trim()).filter(Boolean) ?? [];
+    if (chain.length) return chain[chain.length - 1];
+  }
+  return "anonymous";
 }
 
 /** Reads a request body as text, refusing to buffer more than `max` bytes. */

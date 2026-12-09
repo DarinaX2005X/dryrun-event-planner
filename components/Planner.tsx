@@ -44,7 +44,6 @@ export function Planner({ initialMode }: { initialMode: "live" | "offline" }) {
       setErrors({});
       setPrevious(prev);
       dispatch({ type: "reset" });
-      requestAnimationFrame(() => workspace.current?.scrollIntoView({ behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth", block: "start" }));
       try {
         const res = await fetch("/api/plan", {
           method: "POST",
@@ -112,6 +111,13 @@ export function Planner({ initialMode }: { initialMode: "live" | "offline" }) {
     const timer = setTimeout(() => void start({ input: toDraft(brief) }, undefined, brief), 0);
     return () => clearTimeout(timer);
   }, [start]);
+
+  // Bring the workspace into view when a run starts.
+  const running = run.status === "running";
+  useEffect(() => {
+    if (!running) return;
+    workspace.current?.scrollIntoView({ behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth", block: "start" });
+  }, [running]);
 
   const share = async () => {
     const r = run.result;

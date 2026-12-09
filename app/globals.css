@@ -303,10 +303,11 @@ a {
 .f-notes {
   grid-column: 1 / -1;
 }
-.f input,
+.f input:not([type="checkbox"]),
 .f select,
 .f textarea {
   width: 100%;
+  min-width: 0;
   min-height: 2.75rem;
   border: 1px solid #c9bda2;
   border-radius: 8px;
@@ -543,28 +544,51 @@ details > summary {
   margin: 0.4rem 0 0;
   padding-left: 1.1rem;
 }
-.decisions {
-  margin-top: 1rem;
-  border-top: 1px solid var(--rule-dark);
-  padding-top: 0.8rem;
+.reading {
+  margin-top: 1.25rem;
 }
-.decisions summary {
-  font-weight: 700;
+.reading summary {
+  font-weight: 800;
+  font-size: 1.05rem;
 }
-.decisions dl {
-  margin: 0.6rem 0 0;
+.reading dl {
+  margin: 0.75rem 0 0;
   display: grid;
-  gap: 0.6rem;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.75rem 1.5rem;
 }
-.decisions dt {
-  font-weight: 700;
+.reading dt {
+  font-weight: 800;
   font-size: 0.85rem;
-  color: var(--amber);
+  color: #9a5f0a;
 }
-.decisions dd {
-  margin: 0;
-  font-size: 0.92rem;
-  color: var(--on-dark-soft);
+.reading dd {
+  margin: 0.1rem 0 0;
+  font-size: 0.93rem;
+  color: var(--ink);
+}
+.sheet-wait {
+  color: var(--ink-soft);
+}
+.redpen {
+  margin-top: 1.5rem;
+  border-left: 0;
+  background: #fbe9e3;
+  border-radius: 10px;
+  padding: 1rem 1.2rem;
+  color: #5c1b0e;
+  animation: rise 0.35s ease-out both;
+}
+.redpen-head {
+  font-weight: 800;
+  color: var(--pen);
+  font-size: 1.1rem;
+}
+.redpen ul {
+  margin: 0.5rem 0 0;
+  padding-left: 1.1rem;
+  display: grid;
+  gap: 0.35rem;
 }
 .trace-title {
   font-size: 1rem;
@@ -1207,6 +1231,9 @@ button:disabled {
 }
 
 @media (max-width: 600px) {
+  .reading dl {
+    grid-template-columns: 1fr;
+  }
   .wrap {
     width: min(100% - 1.5rem, 1240px);
   }

@@ -9,11 +9,13 @@ import { z } from "zod";
 import { TODAY, brief } from "../support/fixtures";
 
 describe("guards", () => {
-  it("never trusts the leftmost X-Forwarded-For entry", () => {
-    expect(clientKey(new Headers({ "x-forwarded-for": "6.6.6.6, 10.0.0.1" }))).toBe("10.0.0.1");
-    expect(clientKey(new Headers({ "x-forwarded-for": "6.6.6.6", "x-real-ip": "8.8.8.8" }))).toBe("8.8.8.8");
-    expect(clientKey(new Headers({ "x-vercel-forwarded-for": "9.9.9.9", "x-real-ip": "8.8.8.8" }))).toBe("9.9.9.9");
-    expect(clientKey(new Headers())).toBe("local");
+  it("believes forwarding headers only behind a known proxy, never the leftmost entry", () => {
+    const spoofed = new Headers({ "x-forwarded-for": "6.6.6.6, 10.0.0.1", "x-real-ip": "8.8.8.8", "x-vercel-forwarded-for": "9.9.9.9" });
+    expect(clientKey(spoofed, {})).toBe("anonymous");
+    expect(clientKey(spoofed, { VERCEL: "1" })).toBe("9.9.9.9");
+    expect(clientKey(spoofed, { TRUSTED_PROXY: "1" })).toBe("8.8.8.8");
+    expect(clientKey(new Headers({ "x-forwarded-for": "6.6.6.6, 10.0.0.1" }), { TRUSTED_PROXY: "1" })).toBe("10.0.0.1");
+    expect(clientKey(new Headers(), { VERCEL: "1" })).toBe("anonymous");
   });
   it("stops reading a body past the limit", async () => {
     const big = new Request("http://t", { method: "POST", body: "x".repeat(2000) });
