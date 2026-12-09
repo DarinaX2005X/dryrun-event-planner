@@ -100,7 +100,7 @@ export function Measure({
 }: MeasureProps) {
   const total = parts.reduce((s, p) => s + p.value, 0);
   const over = total - limit;
-  const fits = over <= 0;
+  const fits = over <= 1e-6;
   const max = Math.max(limit, total, was ?? 0) * 1.08 || 1;
   const pct = (n: number) => (Math.min(Math.max(n / max, 0), 1) * 100).toFixed(3) + "%";
   const sf = scaleFormat ?? format;
@@ -115,7 +115,9 @@ export function Measure({
 
   const segs = parts.map((p, i) => ({ ...p, start: parts.slice(0, i).reduce((s, q) => s + q.value, 0) }));
 
-  const said = verdict ?? (fits ? `Fits, ${format(-over)} to spare` : `Runs ${format(over)} past the limit`);
+  // Nothing to spare is not "0 min left": the blade ends right on the limit line, and the words say that.
+  const flush = Math.abs(over) < 1e-6;
+  const said = verdict ?? (flush ? "Exactly to the limit" : fits ? `Fits, ${format(-over)} to spare` : `Runs ${format(over)} past the limit`);
   const style = {
     "--m-len": pct(Math.min(total, limit)),
     "--m-total": pct(Math.max(total, limit)),
@@ -194,7 +196,7 @@ export function Measure({
               {wasLabel && <span className="measure__waslab">{wasLabel}</span>}
             </>
           )}
-          {size === "hero" && <span className="measure__end">{fits ? format(-over) + " left" : "+" + format(over)}</span>}
+          {size === "hero" && <span className="measure__end">{flush ? "On the line" : fits ? format(-over) + " left" : "+" + format(over)}</span>}
         </div>
       </div>
       <ul className="sr-only">

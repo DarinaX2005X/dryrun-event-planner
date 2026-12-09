@@ -51,7 +51,8 @@ export function Ledger({
 }) {
   const sum = Math.round(lines.reduce((s, l) => s + l.amount, 0) * 100) / 100;
   const diff = Math.round((budget - sum) * 100) / 100;
-  const hold = held ?? lines.some((l) => l.check);
+  const checked = lines.filter((l) => l.check).length;
+  const hold = held ?? checked > 0;
   return (
     <div className={`ledger${hold ? " ledger--hold" : ""}`}>
       <div className="ledger__sum">
@@ -72,7 +73,9 @@ export function Ledger({
           caption="Laid against the budget"
           verdict={
             hold
-              ? `${lines.filter((l) => l.check).length || 1} line${lines.filter((l) => l.check).length > 1 ? "s" : ""} sent back`
+              ? checked
+                ? `${checked} line${checked > 1 ? "s" : ""} sent back`
+                : "Sent back for a fix"
               : diff === 0
                 ? "Exactly to the budget"
                 : undefined

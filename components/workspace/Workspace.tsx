@@ -8,6 +8,7 @@ import type { AgentName, Draft, EventInputDraft, ItemId, PlanResult, TraceEvent 
 import { formatDay } from "@/lib/tools/dates";
 import { BriefForm } from "./BriefForm";
 import { EVENT_LABEL, formFromDraft, parseStoredForm, sampleForm, serverErrors, validateBrief, type BriefForm as Form, type FieldErrors } from "./brief";
+import { CheckRounds } from "./CheckRounds";
 import { DayRunView } from "./DayRunView";
 import { PART_NAME, PartPage, WaitingPage } from "./PlanPages";
 import { PlanSheet } from "@/components/result";
@@ -363,8 +364,17 @@ export function Workspace({ sample: sampleParam }: { sample?: string }) {
                 <PlanSheet result={run.result} before={before} onCurveball={onCurveball} changing={running} onRestore={before ? onRestore : undefined} />
               )}
 
-              <div className={run.result ? "ws-record" : "ws-work"}>
-                {run.result && <h2 className="ws-title display">How the agents checked it</h2>}
+              {run.result ? (
+                // The sheet above holds the parts; under it only what the sheet does not: the rounds of checks and the runs of the day.
+                <section className="ws-record" aria-labelledby="record-title">
+                  <h2 className="ws-title display" id="record-title">
+                    How the agents checked it
+                  </h2>
+                  <CheckRounds result={run.result} />
+                  {hasDay && <DayRunView runs={run.dayRuns} fixer={fixer} finished={!running} part />}
+                </section>
+              ) : (
+              <div className="ws-work">
                 {asking ? (
                   <>
                     {pages}
@@ -377,6 +387,7 @@ export function Workspace({ sample: sampleParam }: { sample?: string }) {
                   </>
                 )}
               </div>
+              )}
             </>
           )}
         </div>

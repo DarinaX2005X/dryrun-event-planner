@@ -156,8 +156,8 @@ export function dayTape(r: PlanResult): DayTape | undefined {
         : held
           ? `Ends at ${m.actualFinish} in time, but ${inSentence(openIssue?.title ?? asked?.question ?? "the day waits on your decision")}`
           : spare === 0
-          ? `Ends at ${m.actualFinish}, the hour the venue must be empty`
-          : `Ends at ${m.actualFinish}, ${spare} min before the venue must be empty`;
+            ? `Ends at ${m.actualFinish}, the hour the venue must be empty`
+            : `Ends at ${m.actualFinish}, ${spare} min before the venue must be empty`;
   return {
     origin,
     parts,
